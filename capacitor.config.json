@@ -1,0 +1,8 @@
+{
+  "appId": "tr.sanaldeneymasasi.app",
+  "appName": "Sanal Deney Masası",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  }
+}
