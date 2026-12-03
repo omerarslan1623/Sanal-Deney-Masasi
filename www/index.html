@@ -785,46 +785,52 @@ const DENEY3=[
     _L([5,13],[5,19],'red','ÇIKIŞ'),_W([2,19],[1,19],BLK)])})]
 ];
 
-// ---- Deney 5: mux / demux (föydeki 74LS04 + 74LS10 + 74LS32 devreleri) ----
+// ---- 2 girişli entegrelerle otomatik yerleşim ----
+// Laboratuvarda 3 girişli 74LS10/74LS11 yok; bu örnekler 7404, 7408, 7432 gibi 2 girişli entegrelerle kurulur.
+// spec: {ics:[çip...], ins:[giriş adları], conns:[[kaynak,hedef],...], outs:[[kaynak,'etiket'],...]}
+// kaynak/hedef: giriş adı ('A') ya da [entegre sırası, bacak no].
+function autoLogic(spec){
+  const nIn=spec.ins.length,parts=[],used=new Set(),hk=(r,c)=>r+','+c;
+  const COL=[ '#1f6fd1',GRN,ORG,PUR,'#e0452b','#2b2b2b'];
+  const inCol={};spec.ins.forEach((n,i)=>{const c=1+2*i;inCol[n]=c;parts.push(_SW(11,c,false,n),_W([7,c],[6,c],'#2b2b2b'));[11,7,6].forEach(r=>used.add(hk(r,c)))});
+  const icx=[];let x=2*nIn+2;
+  spec.ics.forEach(ch=>{icx.push(x);parts.push(_IC(ch,x),_W([2,x],[0,x],RED),_W([11,x+6],[13,x+6],BLK));used.add(hk(2,x));used.add(hk(11,x+6));x+=ICS[ch].n/2+3});
+  const holes=e=>{if(typeof e==='string'){const c=inCol[e];return [2,3,4,5,8,9,10].map(r=>[r,c])}
+    const q=icPin({chip:spec.ics[e[0]],a:{c:icx[e[0]]}},e[1]);return (q.r===6?[2,3,4,5]:[8,9,10,11]).map(r=>[r,q.c])};
+  const take=e=>{const h=holes(e).find(([r,c])=>!used.has(hk(r,c)));if(!h)throw new Error('yer yok');used.add(hk(...h));return h};
+  const ci={};let k=0;const col=src=>{const key=JSON.stringify(src);if(!(key in ci))ci[key]=COL[k++%COL.length];return ci[key]};
+  for(const [s2,d] of spec.conns)parts.push(_W(take(s2),take(d),col(s2)));
+  spec.outs.forEach(([src,lab],j)=>{const c=x+1+2*j;parts.push(_L(take(src),[8,c],'red',lab),_R([10,c],[13,c],330))});
+  const cols=x+2*spec.outs.length+1>30?60:30;
+  return {cols,parts};
+}
+// 7404: 1→2, 3→4, 5→6, 9→8, 11→10, 13→12   7408/7432/7486: (1,2)→3, (4,5)→6, (9,10)→8, (12,13)→11
 const DENEY5=[
-  ['Deney 5: 1’e 4 demux (Devre 2)',()=>({parts:[
-    _IC('7404',1),_IC('7410',10),_IC('7410',20),
-    _W([2,1],[0,1],RED),_W([11,7],[13,7],BLK),_W([2,10],[0,10],RED),_W([11,16],[13,16],BLK),_W([2,20],[0,20],RED),_W([11,26],[13,26],BLK),
-    _SW(11,1,false,'D1'),_SW(11,3,false,'S1'),_SW(11,5,false,'S0'),
-    _W([8,2],[8,10],GRN),_W([9,2],[9,12],GRN),_W([10,2],[10,20],GRN),_W([11,12],[11,22],GRN),
-    _W([8,4],[8,11],ORG),_W([9,4],[9,13],ORG),_W([8,3],[8,21],PUR),_W([9,3],[9,23],PUR),
-    _W([8,6],[5,11],'#1f6fd1'),_W([9,6],[5,21],'#1f6fd1'),_W([8,5],[8,14],RED),_W([9,5],[9,24],RED),
-    _L([3,12],[3,18],'red','F0'),_R([2,18],[1,18],330),
-    _L([10,15],[10,18],'red','F1'),_R([11,18],[13,18],330),
-    _L([3,22],[3,28],'red','F2'),_R([2,28],[1,28],330),
-    _L([10,25],[10,28],'red','F3'),_R([11,28],[13,28],330)]})],
-  ['Deney 5: 4’e 1 mux (Devre 1, 60 sütun)',()=>({cols:60,parts:[
-    _IC('7410',6),_IC('7410',18),_IC('7404',30),_IC('7432',42),
-    _W([2,6],[0,6],RED),_W([11,12],[13,12],BLK),_W([2,18],[0,18],RED),_W([11,24],[13,24],BLK),
-    _W([2,30],[0,30],RED),_W([11,36],[13,36],BLK),_W([2,42],[0,42],RED),_W([11,48],[13,48],BLK),
-    _SW(11,30,false,'S1'),_SW(11,32,false,'S0'),
-    _SW(4,7,false,'D0'),_SW(11,10,false,'D1'),_SW(4,19,false,'D2'),_SW(11,22,false,'D3'),
-    _W([8,33],[8,6],'#1f6fd1'),_W([9,33],[9,18],'#1f6fd1'),
-    _W([8,31],[8,7],ORG),_W([9,31],[9,9],ORG),
-    _W([8,32],[8,8],RED),_W([9,32],[9,20],RED),
-    _W([8,30],[8,19],PUR),_W([9,30],[9,21],PUR),
-    _W([2,8],[2,31],GRN),_W([3,20],[3,33],GRN),_W([8,11],[10,34],GRN),_W([8,23],[4,35],GRN),
-    _W([4,32],[8,42],'#2b2b2b'),_W([8,35],[8,43],'#2b2b2b'),_W([5,34],[9,45],'#2b2b2b'),_W([5,36],[9,46],'#2b2b2b'),
-    _W([8,44],[4,47],ORG),_W([9,47],[5,46],ORG),
-    _L([3,48],[3,52],'red','F'),_R([2,52],[1,52],330)]})]
+  ['Deney 5: 1’e 4 demux (2 girişli kapılarla)',()=>autoLogic({ics:['7404','7408','7408'],ins:['D','S1','S0'],
+    conns:[['S1',[0,1]],['S0',[0,3]],
+      [[0,2],[1,1]],[[0,4],[1,2]],      // S1'·S0'
+      [[0,2],[1,4]],['S0',[1,5]],       // S1'·S0
+      ['S1',[1,9]],[[0,4],[1,10]],      // S1·S0'
+      ['S1',[1,12]],['S0',[1,13]],      // S1·S0
+      ['D',[2,1]],[[1,3],[2,2]],['D',[2,4]],[[1,6],[2,5]],['D',[2,9]],[[1,8],[2,10]],['D',[2,12]],[[1,11],[2,13]]],
+    outs:[[[2,3],'F0'],[[2,6],'F1'],[[2,8],'F2'],[[2,11],'F3']]})],
+  ['Deney 5: 4’e 1 mux (2 girişli kapılarla, 60 sütun)',()=>autoLogic({ics:['7404','7408','7408','7432'],ins:['D0','D1','D2','D3','S1','S0'],
+    conns:[['S1',[0,1]],['S0',[0,3]],
+      [[0,2],[1,1]],[[0,4],[1,2]],[[0,2],[1,4]],['S0',[1,5]],['S1',[1,9]],[[0,4],[1,10]],['S1',[1,12]],['S0',[1,13]],
+      ['D0',[2,1]],[[1,3],[2,2]],['D1',[2,4]],[[1,6],[2,5]],['D2',[2,9]],[[1,8],[2,10]],['D3',[2,12]],[[1,11],[2,13]],
+      [[2,3],[3,1]],[[2,6],[3,2]],[[2,8],[3,4]],[[2,11],[3,5]],[[3,3],[3,9]],[[3,6],[3,10]]],
+    outs:[[[3,8],'F']]})]
 ];
 // ---- Deney 2: Boole cebri, S.4 a, b, c tabloları ----
 const _ABC=()=>[_SW(11,1,false,'A'),_SW(11,3,false,'B'),_SW(11,5,false,'C')];
 const DENEY2=[
-  ['Deney 2a: Q = A’BC + AB’C + ABC’',()=>({parts:[
-    _IC('7404',1),_IC('7411',10),_IC('7432',20),
-    _W([2,1],[0,1],RED),_W([11,7],[13,7],BLK),_W([2,10],[0,10],RED),_W([11,16],[13,16],BLK),_W([2,20],[0,20],RED),_W([11,26],[13,26],BLK),
-    ..._ABC(),
-    _W([8,2],[8,10],GRN),_W([8,3],[8,11],ORG),_W([8,5],[5,11],PUR),
-    _W([8,1],[9,12],'#1f6fd1'),_W([8,4],[9,13],GRN),_W([9,5],[9,14],PUR),
-    _W([9,1],[5,13],'#1f6fd1'),_W([9,3],[5,14],ORG),_W([8,6],[5,15],GRN),
-    _W([4,12],[8,20],RED),_W([8,15],[8,21],RED),_W([8,22],[8,23],RED),_W([4,16],[9,24],RED),
-    _L([8,25],[8,28],'red','Q'),_R([9,28],[13,28],330)]})],
+  ['Deney 2a: Q = A’BC + AB’C + ABC’ (2 girişli kapılarla)',()=>autoLogic({ics:['7404','7408','7408','7432'],ins:['A','B','C'],
+    conns:[['A',[0,1]],['B',[0,3]],['C',[0,5]],
+      [[0,2],[1,1]],['B',[1,2]],[[1,3],[1,4]],['C',[1,5]],          // A’·B·C
+      ['A',[1,9]],[[0,4],[1,10]],[[1,8],[1,12]],['C',[1,13]],       // A·B’·C
+      ['A',[2,1]],['B',[2,2]],[[2,3],[2,4]],[[0,6],[2,5]],          // A·B·C’
+      [[1,6],[3,1]],[[1,11],[3,2]],[[3,3],[3,4]],[[2,6],[3,5]]],
+    outs:[[[3,6],'Q']]})],
   ['Deney 2b: Q = C·(A + B)',()=>({parts:[
     _IC('7432',8),_IC('7408',18),
     _W([2,8],[0,8],RED),_W([11,14],[13,14],BLK),_W([2,18],[0,18],RED),_W([11,24],[13,24],BLK),
@@ -1084,7 +1090,7 @@ function redo(){if(!H.future.length){toast('Yinelenecek adım yok');return}sfx('
 // ---- doğruluk tablosu ----
 // Giriş anahtarlarının bütün 0/1 durumlarını tek tek dener ve LED'lerin yanıp yanmadığına bakar.
 function computeTruth(){
-  const sws=S.parts.filter(p=>p.type==='sw').sort((a,b)=>(a.label||'~').localeCompare(b.label||'~','tr')||a.a.c-b.a.c||a.a.r-b.a.r);
+  const sws=S.parts.filter(p=>p.type==='sw').sort((a,b)=>a.a.c-b.a.c||a.a.r-b.a.r);
   const leds=S.parts.filter(p=>p.type==='led').sort((a,b)=>(a.label||'~').localeCompare(b.label||'~','tr')||a.a.c-b.a.c);
   if(!sws.length||!leds.length)return {err:'Tablo için devrede en az bir <b>giriş anahtarı</b> ve çıkışı gösteren bir <b>LED</b> olmalı. Anahtarlar girişler, LED’ler çıkışlar olarak alınır.'};
   if(sws.length>6)return {err:'En fazla 6 giriş anahtarıyla tablo çıkarabilirim. Bu devrede '+sws.length+' anahtar var.'};
@@ -1233,7 +1239,7 @@ function schLadder(){
 function schLogic(){
   const {N,use,VCC,GND}=schNets(),nm=partNames();
   const els=[],drv={};
-  const sws=S.parts.filter(p=>p.type==='sw').sort((a,b)=>(a.label||'~').localeCompare(b.label||'~','tr')||a.a.c-b.a.c);
+  const sws=S.parts.filter(p=>p.type==='sw').sort((a,b)=>a.a.c-b.a.c||a.a.r-b.a.r);
   let gi=0;
   sws.forEach(p=>{const e={kind:'in',label:p.label||'G'+(++gi),ins:[],outs:[{n:N(nodeA(p))}],w:34,h:24};els.push(e)});
   const GT={'7400':'nand','7402':'nor','7404':'not','7408':'and','7410':'nand','7411':'and','7432':'or','7433':'nor','7486':'xor'};
