@@ -154,6 +154,10 @@ h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 .v3d-open,.v3d-open body{overflow:hidden}
 .open3d{font-weight:800}
 [hidden].view{display:none!important}
+.edcard{background:#fff;border-radius:14px;padding:6px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+#edSvg{display:block;width:100%;height:auto;max-height:78vh;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#edSvg .edot{fill:transparent;cursor:pointer}#edSvg .ehit{stroke:transparent;stroke-width:22;fill:transparent;pointer-events:none}
+#edSvg.deling .edot{pointer-events:none}#edSvg.deling .ehit{pointer-events:stroke;cursor:pointer}#edSvg.deling circle.ehit{pointer-events:all}
 .back{min-height:40px;padding:0 12px;margin-bottom:8px;font-size:15px}
 .home{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
 .homein{width:min(100%,520px);display:grid;gap:14px;text-align:center}
@@ -199,6 +203,15 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
       <div class="opts" id="setWireCols"></div></div>
     <div class="setrow"><div><b>Sesi dene</b><p class="hint">Ses açıkken bir örnek çalar.</p></div><button class="btn" id="setTest">Çal</button></div>
   </div>
+</section>
+<section class="view page" id="v-sema" hidden>
+  <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Şema çiz</h1></div>
+  <p class="hint" style="margin-bottom:10px">Devreyi derste çizdiğin gibi sembollerle çiz. “Breadboard’a kur”a dokununca uygulama parçaları breadboard’a kendisi yerleştirir.</p>
+  <div class="tools" id="edTools"></div>
+  <div class="opts" id="edOpts" style="margin-top:8px"></div>
+  <p class="hint" id="edHint" style="margin:8px 0"></p>
+  <div class="edcard"><svg id="edSvg" role="img" aria-label="Şema çizim alanı"></svg></div>
+  <div class="opts" style="margin-top:12px"><button class="btn" id="edUndo">Geri al</button><button class="btn" id="edClear">Temizle</button><button class="btn pri" id="edBuild">Breadboard’a kur</button></div>
 </section>
 <div class="view" id="v-masa" hidden>
 <header>
@@ -1897,6 +1910,130 @@ $('slist').addEventListener('click',e=>{
 $('delNo').addEventListener('click',()=>{delId=null;closeDlg('delDlg')});
 $('delYes').addEventListener('click',()=>{const a=loadSaved().filter(q=>q.id!==delId);storeSaved(a);delId=null;closeDlg('delDlg');renderSaved();toast('Devre silindi')});
 
+// ---- şema çiz: sembollerle çizilen devreyi breadboard'a kurar ----
+const EKEY='sanal-deney-sema',EG=56,ECOL=9,EROW=13;
+const ED=Object.assign({parts:[],nid:1},(()=>{try{return JSON.parse(localStorage.getItem(EKEY))||{}}catch(e){return {}}})());
+const edUi={tool:'res',pending:null,res:330,cap:100e-9,ind:4.7e-3,vdc:5,psu:5,led:'red'};
+const PSUV=[1.5,3,5,6,9,10,12,15,20];
+const ETOOLS=[['wire','Kablo'],['res','Direnç'],['led','LED'],['cap','Kondansatör'],['ind','Bobin'],['psu','Güç kaynağı'],['vdc','DC kaynak'],['gnd','Toprak'],['del','Sil']];
+const EHINT={wire:'Kablonun iki ucu için sırayla iki noktaya dokun.',res:'Direncin iki ucu için sırayla iki noktaya dokun.',led:'Önce + (anot), sonra − (katot) ucu için noktaya dokun.',cap:'Kondansatörün iki ucu için sırayla iki noktaya dokun.',ind:'Bobinin iki ucu için sırayla iki noktaya dokun.',psu:'Önce + ucu, sonra − ucu için noktaya dokun. Breadboard’da ana güç kaynağı olur: + uç kırmızı raya, − uç mavi raya bağlanır.',vdc:'İkinci kaynak. Önce + ucu, sonra − ucu için noktaya dokun.',gnd:'Toprak sembolünü koymak için bir noktaya dokun. Toprak, güç kaynağının − ucuyla aynı yerdir.',del:'Silmek istediğin parçaya dokun.'};
+const edSave=()=>{try{localStorage.setItem(EKEY,JSON.stringify({parts:ED.parts,nid:ED.nid}))}catch(e){}};
+const ex=i=>28+i*EG,ey=i=>28+i*EG;
+// bir kablonun üstünden geçtiği ızgara noktaları (uçlar hariç): oraya gelen parça kabloya bağlı sayılır
+function edInner(p){const dx=p.b.x-p.a.x,dy=p.b.y-p.a.y,g=(a,b)=>b?g(b,a%b):Math.abs(a),n=g(dx,dy),out=[];for(let i=1;i<n;i++)out.push({x:p.a.x+dx/n*i,y:p.a.y+dy/n*i});return out}
+function edNames(){const c={},n={};const pre={res:'R',led:'LED',cap:'C',ind:'L',vdc:'V',psu:'E'};for(const p of ED.parts){const k=pre[p.type];if(!k)continue;c[k]=(c[k]||0)+1;n[p.id]=k+c[k]}return n}
+function edLabel(p,nm){
+  if(p.type==='res')return [nm[p.id],fmtR(p.value)];if(p.type==='cap')return [nm[p.id],fmtC(p.value)];if(p.type==='ind')return [nm[p.id],fmtL(p.value)];
+  if(p.type==='vdc')return [nm[p.id],t2(p.value)+' V'];if(p.type==='psu')return ['Güç kaynağı',t2(p.value)+' V'];if(p.type==='led')return [nm[p.id],LEDS[p.color].name];return ['',''];
+}
+function edDraw(){
+  const nm=edNames(),W=ex(ECOL-1)+28,H=ey(EROW-1)+28,k=SCH.ink;let g='';
+  for(const p of ED.parts){
+    if(p.type==='gnd'){g+=`<g>${schGround(ex(p.a.x),ey(p.a.y))}<circle class="ehit" data-sid="${p.id}" cx="${ex(p.a.x)}" cy="${ey(p.a.y)+10}" r="16"/></g>`;continue}
+    const x1=ex(p.a.x),y1=ey(p.a.y),x2=ex(p.b.x),y2=ey(p.b.y),L=Math.hypot(x2-x1,y2-y1),mx=(x1+x2)/2,my=(y1+y2)/2,ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI-90;
+    if(p.type==='wire')g+=schLine([[x1,y1],[x2,y2]]);
+    else{
+      const sp={...p,type:p.type==='psu'?'psu':p.type};
+      g+=`<g transform="translate(${mx} ${my}) rotate(${ang})"><path d="M0 ${-L/2}V-25M0 25V${L/2}" stroke="${k}" stroke-width="1.6"/><rect x="-16" y="-25" width="32" height="50" fill="#fff"/>${schSym(sp,0,0,false)}</g>`;
+      const [l1,l2]=edLabel(p,nm),ux=(x2-x1)/L,uy=(y2-y1)/L,horiz=Math.abs(ux)>Math.abs(uy);
+      const right=mx>W-110,lx=horiz?mx:right?mx-22:mx+22,ly=horiz?my-24:my-4,a=horiz?'middle':right?'end':'start';
+      g+=schTxt(lx,ly,l1,{fw:700,a,fs:12})+schTxt(lx,ly+13,l2,{a,fs:11});
+    }
+    g+=`<line class="ehit" data-sid="${p.id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  }
+  // bağlantı noktaları: üç ya da daha fazla uç buluşuyorsa siyah nokta
+  const cnt={},inner=new Set();for(const p of ED.parts){[p.a,p.b].forEach(q=>{if(!q)return;const key=q.x+','+q.y;cnt[key]=(cnt[key]||0)+1});if(p.type==='wire')edInner(p).forEach(q=>inner.add(q.x+','+q.y))}
+  for(const key of inner)if(cnt[key])cnt[key]+=2;
+  let dots='';for(let y=0;y<EROW;y++)for(let x=0;x<ECOL;x++){const key=x+','+y,pd=edUi.pending&&edUi.pending.x===x&&edUi.pending.y===y;
+    dots+=`<circle cx="${ex(x)}" cy="${ey(y)}" r="${pd?7:2.6}" fill="${pd?'#ff8a00':'#9aa7b0'}"/>`;
+    if((cnt[key]||0)>=3)dots+=schDot(ex(x),ey(y));
+    dots+=`<circle class="edot" data-x="${x}" data-y="${y}" cx="${ex(x)}" cy="${ey(y)}" r="22"/>`}
+  $('edSvg').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  $('edSvg').innerHTML=`<rect width="${W}" height="${H}" fill="#fff"/>${g}${dots}`;
+  $('edSvg').classList.toggle('deling',edUi.tool==='del');
+}
+function edOpts(){
+  const t=edUi.tool,sel=(id,list,cur,fmt)=>`<label for="${id}">Değer</label><select id="${id}">${list.map(v=>`<option value="${v}" ${v===cur?'selected':''}>${fmt(v)}</option>`).join('')}</select>`;
+  let o='';
+  if(t==='res')o=sel('edRes',RESV,edUi.res,fmtR);if(t==='cap')o=sel('edCap',CAPV,edUi.cap,fmtC);if(t==='ind')o=sel('edInd',LV,edUi.ind,fmtL);
+  if(t==='vdc')o=sel('edVdc',VDCV,edUi.vdc,v=>t2(v)+' V');if(t==='psu')o=sel('edPsu',PSUV,edUi.psu,v=>t2(v)+' V');
+  if(t==='led')o=`<label for="edLed">Renk</label><select id="edLed">${Object.entries(LEDS).map(([k,L])=>`<option value="${k}" ${k===edUi.led?'selected':''}>${L.name}</option>`).join('')}</select>`;
+  $('edOpts').innerHTML=o;$('edHint').textContent=EHINT[t];
+}
+function schEdRender(){
+  $('edTools').innerHTML=ETOOLS.map(([k,l])=>`<button class="tool" data-etool="${k}" aria-pressed="${edUi.tool===k}">${l}</button>`).join('');
+  edOpts();edDraw();
+}
+window.schEdRender=schEdRender;
+function edTap(x,y){
+  const t=edUi.tool;if(t==='del')return;
+  if(t==='gnd'){if(ED.parts.some(p=>p.type==='gnd'&&p.a.x===x&&p.a.y===y))return;ED.parts.push({id:ED.nid++,type:'gnd',a:{x,y}});sfx('tick');edSave();edDraw();return}
+  if(!edUi.pending){edUi.pending={x,y};sfx('tick');edDraw();return}
+  const a=edUi.pending;edUi.pending=null;
+  if(a.x===x&&a.y===y){edDraw();return}
+  const p={id:ED.nid++,type:t,a,b:{x,y}};
+  if(t==='res')p.value=edUi.res;if(t==='cap')p.value=edUi.cap;if(t==='ind')p.value=edUi.ind;if(t==='vdc')p.value=edUi.vdc;if(t==='psu')p.value=edUi.psu;if(t==='led')p.color=edUi.led;
+  if(t==='psu'&&ED.parts.some(q=>q.type==='psu')){toast('Bir şemada tek ana güç kaynağı olur. İkinci kaynak için DC kaynak kullan.');edDraw();return}
+  ED.parts.push(p);sfx(t==='psu'?'vdc':t);edSave();edDraw();
+}
+$('edSvg').addEventListener('click',e=>{
+  const h=e.target.closest('.ehit');
+  if(h&&edUi.tool==='del'){ED.parts=ED.parts.filter(p=>p.id!==+h.dataset.sid);sfx('del');edSave();edDraw();return}
+  const d=e.target.closest('.edot');if(d)edTap(+d.dataset.x,+d.dataset.y);
+});
+$('edTools').addEventListener('click',e=>{const b=e.target.closest('[data-etool]');if(!b)return;edUi.tool=b.dataset.etool;edUi.pending=null;schEdRender()});
+$('edOpts').addEventListener('change',e=>{const t=e.target;
+  if(t.id==='edRes')edUi.res=+t.value;if(t.id==='edCap')edUi.cap=+t.value;if(t.id==='edInd')edUi.ind=+t.value;if(t.id==='edVdc')edUi.vdc=+t.value;if(t.id==='edPsu')edUi.psu=+t.value;if(t.id==='edLed')edUi.led=t.value});
+$('edUndo').addEventListener('click',()=>{if(!ED.parts.length)return;ED.parts.pop();edUi.pending=null;sfx('undo');edSave();edDraw()});
+$('edClear').addEventListener('click',()=>{if(!ED.parts.length)return;if(!confirm('Şemadaki her şey silinsin mi?'))return;ED.parts=[];edUi.pending=null;edSave();edDraw()});
+$('edBuild').addEventListener('click',edBuild);
+
+// Şemayı breadboard'a kurar: her düğüm üst yarıda kendi 5'li sütununu alır,
+// + uç kırmızı raya, toprak mavi raya bağlanır, parçalar bu delikler arasına takılır.
+function edBuild(){
+  const comps=ED.parts.filter(p=>!['wire','gnd'].includes(p.type));
+  if(!comps.length){toast('Önce şemaya parça çiz');return}
+  const par={},f=n=>{while(par[n]!==undefined)n=par[n];return n},uni=(a,b)=>{a=f(a);b=f(b);if(a===b)return;if(b==='VCC'||b==='GND')par[a]=b;else par[b]=a};
+  const K=q=>q.x+','+q.y;
+  for(const p of ED.parts){if(p.type==='wire'){uni(K(p.a),K(p.b));edInner(p).forEach(q=>uni(K(q),K(p.a)))}if(p.type==='gnd')uni(K(p.a),'GND')}
+  const psu=ED.parts.find(p=>p.type==='psu');
+  if(psu){uni(K(psu.a),'VCC');uni(K(psu.b),'GND')}
+  if(f('VCC')===f('GND')&&psu){toast('Güç kaynağının iki ucu kısa devre. Şemayı kontrol et.');return}
+  const items=comps.filter(p=>p.type!=='psu').map(p=>({p,a:f(K(p.a)),b:f(K(p.b))})).filter(it=>it.a!==it.b);
+  const skipped=comps.filter(p=>p.type!=='psu').length-items.length;
+  if(!items.length){toast('Kurulacak parça yok. Parçaların iki ucu aynı yere bağlı olabilir.');return}
+  // düğümleri + uçtan başlayarak sırala, devre soldan sağa ilerlesin
+  const adj={};items.forEach(it=>{(adj[it.a]=adj[it.a]||[]).push(it.b);(adj[it.b]=adj[it.b]||[]).push(it.a)});
+  const order=[],seen=new Set(['VCC']),q=['VCC'];
+  const visit=()=>{while(q.length){const u=q.shift();order.push(u);for(const v of adj[u]||[])if(!seen.has(v)){seen.add(v);q.push(v)}}};
+  visit();for(const n of Object.keys(adj))if(!seen.has(n)){seen.add(n);q.push(n);visit()}
+  const nodes=order.filter(n=>n!=='VCC'&&n!=='GND');
+  const need={};items.forEach(it=>[it.a,it.b].forEach(n=>need[n]=(need[n]||0)+1));
+  if(nodes.some(n=>need[n]>8)){toast('Bir noktaya 8’den fazla parça bağlanmış, breadboard’a sığmıyor.');return}
+  const cols=nodes.length*3+2>30?60:30;
+  if(nodes.length*3+2>60){toast('Şema çok büyük, breadboard’a sığmıyor.');return}
+  const used=new Set(),hk=(r,c)=>r+','+c,take=(r,c)=>used.add(hk(r,c)),free=(r,c)=>!used.has(hk(r,c))&&c>=0&&c<cols;
+  const parts=[],wcol=ui.wireCol!=='auto'?ui.wireCol:'#1f6fd1';
+  const strip={};nodes.forEach((n,i)=>{const c=2+i*3;strip[n]={c,holes:[2,3,4,5,6].map(r=>[r,c])};
+    if(need[n]>5){take(6,c);take(7,c);parts.push(_P('wire',[6,c],[7,c],{col:wcol}));strip[n].holes=[2,3,4,5,8,9,10,11].map(r=>[r,c])}});
+  const hole=(n,near)=>{
+    if(n==='VCC'||n==='GND'){const r=n==='VCC'?0:1;for(let d=0;d<cols;d++)for(const c of [near+d,near-d])if(free(r,c)){take(r,c);return [r,c]}return null}
+    const h=strip[n].holes.find(([r,c])=>free(r,c));if(h)take(...h);return h};
+  for(const it of items){
+    const ca=strip[it.a]?strip[it.a].c:null,cb=strip[it.b]?strip[it.b].c:null;
+    const A=hole(it.a,cb??ca??1),B=hole(it.b,ca??(A?A[1]+1:1));
+    if(!A||!B){toast('Breadboard’da yer kalmadı.');return}
+    const p=it.p,x={};
+    if(p.type==='res'||p.type==='cap'||p.type==='ind'||p.type==='vdc')x.value=p.value;if(p.type==='led')x.color=p.color;
+    parts.push(_P(p.type,A,B,x));
+  }
+  const prot=S.protect;S=DEF();S.protect=prot;S.cols=cols;setCols(cols);
+  parts.forEach(p=>{p.id=S.nid++;S.parts.push(p)});
+  if(psu)S.supply.v=psu.value;S.supply.on=false;scBuf.length=0;setSel([]);ui.tool='select';ui.pending=null;ui.strip=null;
+  commit();navFromMenu=true;location.hash='masa';
+  setTimeout(()=>toast('Devre breadboard’a kuruldu'+(skipped?' ('+skipped+' parçanın iki ucu aynı yere bağlı olduğu için atlandı)':'')+'. Çalıştırmak için gücü aç.'),150);
+}
+
 // ---- ayarlar ----
 const SETKEY='sanal-deney-ayarlar';
 const SET=Object.assign({sound:true,wireMode:'auto',wireCol:'#e0452b'},(()=>{try{return JSON.parse(localStorage.getItem(SETKEY))||{}}catch(e){return {}}})());
@@ -1960,7 +2097,7 @@ function soundDiff(){
   if(now.pr!==pv.pr){sfx('probe');return}
   if(now.sw!==pv.sw){sfx('sw');return}
 }
-const NOUI=new Set(['power','toggle','undo','redo','del','delSel','renew','clear','setTest','setSound']);
+const NOUI=new Set(['edUndo','power','toggle','undo','redo','del','delSel','renew','clear','setTest','setSound']);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||NOUI.has(b.id)||b.dataset.pre||b.dataset.pre2||b.dataset.pre3)return;sfx('ui')},true);
 
 // ---- sayfalar: ana menü, deney masası, şema çiz, ayarlar ----
