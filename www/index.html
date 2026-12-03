@@ -49,6 +49,18 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .tt th{color:var(--mute);font-weight:700;position:sticky;top:0;background:#163a55}
 .tt .sep{border-left:2px solid rgba(255,255,255,.3)}
 .ttwrap{overflow:auto;overscroll-behavior:contain}
+.mbox.wide{width:min(100%,760px);max-height:94vh}
+.rpscroll{overflow-y:auto;overscroll-behavior:contain;display:grid;gap:12px;padding-right:2px}
+.rpf{display:grid;gap:4px}.rpf label{font-weight:600;font-size:15px}
+.mbox textarea{border-radius:10px;border:1px solid var(--line);background:#0f2a3d;color:inherit;font:inherit;font-size:16px;padding:10px 12px;width:100%;resize:vertical}
+.rp{background:#f7f6f1;color:#1d2a33;border-radius:12px;padding:14px;font-size:15px}
+.rp .rh{color:#123047;font-size:16px;font-weight:800;margin:14px 0 6px}.rp .rh:first-child{margin-top:0}
+.rp p{margin:4px 0;color:#1d2a33}.rp .hint{color:#5b6b75}
+.rp table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0;font-variant-numeric:tabular-nums}
+.rp th,.rp td{border:1px solid #c9c6bb;padding:5px 7px;text-align:left}.rp th{background:#e9e6dc}
+.schwrap{background:#fff;border-radius:12px;padding:8px;overflow:auto;overscroll-behavior:contain}.schwrap svg{display:block;max-width:none}
+.rp img{width:100%;height:auto;border-radius:8px;border:1px solid #d8d4c8;display:block}
+.rp .tt th,.rp .tt td{text-align:center}.rp .sep{border-left:3px solid #7d8a93}
 h1{font-size:clamp(26px,5vw,38px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
 header p{margin:0;color:var(--mute);max-width:62ch}
 main{max-width:1240px;margin:0 auto;padding:12px max(4vw,14px) 40px;display:grid;gap:14px}
@@ -165,6 +177,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
       <button class="btn" id="undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Geri al</button>
       <button class="btn" id="redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Yinele</button>
       <button class="btn" id="ttOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M12 4v16"/></svg>Doğruluk tablosu</button>
+      <button class="btn" id="scOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2-5 3 10 3-10 3 10 2-5h3"/></svg>Devre şeması</button>
+      <button class="btn" id="rpOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg>Rapor taslağı</button>
     </div>
     <div class="tools" id="tools"></div>
     <div class="opts" id="opts"></div>
@@ -236,6 +250,23 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <h2 id="ttT">Doğruluk tablosu</h2>
   <div id="ttBody"></div>
   <div class="mact"><button type="button" class="btn" data-close>Kapat</button></div>
+</div></div>
+<div class="modal" id="scDlg" hidden><div class="mbox wide" role="dialog" aria-modal="true" aria-labelledby="scT">
+  <h2 id="scT">Devre şeması</h2>
+  <div id="scBody" class="rpscroll"></div>
+  <div class="mact"><button type="button" class="btn" data-close>Kapat</button></div>
+</div></div>
+<div class="modal" id="rpDlg" hidden><div class="mbox wide" role="dialog" aria-modal="true" aria-labelledby="rpT">
+  <h2 id="rpT">Rapor taslağı</h2>
+  <div class="rpscroll">
+    <div class="rpf"><label for="rpName">Deneyin adı</label><input type="text" id="rpName" maxlength="120" autocomplete="off" placeholder="Örneğin: Deney 3, Kirchhoff yasaları"></div>
+    <div class="rpf"><label for="rpDate">Tarih</label><input type="text" id="rpDate" maxlength="40" autocomplete="off" placeholder="Örneğin: 3 Aralık 2026"></div>
+    <div class="rpf"><label for="rpAim">Deneyin amacı</label><textarea id="rpAim" rows="2" placeholder="Bu deneyde ne öğrenmek istediğini yaz"></textarea></div>
+    <div id="rpBody" class="rp"></div>
+    <div class="rpf"><label for="rpCom">Yorum ve sonuç</label><textarea id="rpCom" rows="4" placeholder="Sonuçlardan ne çıkardığını kendi cümlelerinle yaz"></textarea></div>
+  </div>
+  <p class="hint" style="font-size:14px">“Raporu kopyala” ile kopyalayıp Word ya da Google Dokümanlar’a yapıştırabilirsin, tablolar da gelir.</p>
+  <div class="mact"><button type="button" class="btn" data-close>Kapat</button><button type="button" class="btn pri" id="rpCopy">Raporu kopyala</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -927,29 +958,350 @@ function redo(){if(!H.future.length){toast('Yinelenecek adım yok');return}H.pas
 
 // ---- doğruluk tablosu ----
 // Giriş anahtarlarının bütün 0/1 durumlarını tek tek dener ve LED'lerin yanıp yanmadığına bakar.
-function showTruth(){
+function computeTruth(){
   const sws=S.parts.filter(p=>p.type==='sw').sort((a,b)=>(a.label||'~').localeCompare(b.label||'~','tr')||a.a.c-b.a.c||a.a.r-b.a.r);
   const leds=S.parts.filter(p=>p.type==='led').sort((a,b)=>(a.label||'~').localeCompare(b.label||'~','tr')||a.a.c-b.a.c);
-  let body;
-  if(!sws.length||!leds.length)body='<p>Tablo için devrede en az bir <b>giriş anahtarı</b> ve çıkışı gösteren bir <b>LED</b> olmalı. Anahtarlar girişler, LED’ler çıkışlar olarak alınır.</p>';
-  else if(sws.length>6)body='<p>En fazla 6 giriş anahtarıyla tablo çıkarabilirim. Bu devrede '+sws.length+' anahtar var.</p>';
-  else{
-    let g=0,c=0;
-    const inN=sws.map(p=>p.label||'G'+(++g)),outN=leds.map(p=>p.label||'Ç'+(++c));
-    const rows=[],n=sws.length,base=JSON.stringify(S);
-    for(let m=0;m<(1<<n);m++){
-      const T=JSON.parse(base);T.supply.on=true;
-      const bits=sws.map((p,i)=>(m>>(n-1-i))&1);
-      sws.forEach((p,i)=>{T.parts.find(q=>q.id===p.id).on=!!bits[i]});
-      let r;try{r=simulate(T)}catch(e){r=null}
-      rows.push([bits,leds.map(p=>{const d=r&&r.parts[p.id];return d?(d.on||d.i>2e-4?1:0):'?'})]);
-    }
-    const seq=S.parts.some(p=>p.type==='ic'&&!['gates','dec'].includes(ICS[p.chip].kind));
-    const L=v=>v==='?'?'<span class="lv lvx">?</span>':`<span class="lv lv${v}">${v}</span>`;
-    body=`<div class="ttwrap"><table class="tt"><thead><tr>${inN.map(x=>`<th>${esc(x)}</th>`).join('')}${outN.map((x,i)=>`<th${i?'':' class="sep"'}>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(([b,o])=>`<tr>${b.map(v=>`<td>${v}</td>`).join('')}${o.map((v,i)=>`<td${i?'':' class="sep"'}>${L(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`+
-      `<p class="hint" style="font-size:14px">Girişler anahtarlar, çıkışlar LED’ler. LED yanıyorsa 1, sönükse 0.${inN.some(x=>/^G\d/.test(x))||outN.some(x=>/^Ç\d/.test(x))?' Adı olmayan anahtarlar soldan sağa G1, G2…, LED’ler Ç1, Ç2… diye adlandırıldı.':''}${S.supply.on?'':' Güç kapalı olsa da tablo, güç açıkmış gibi hesaplandı.'}${seq?' Devrede flip-flop ya da 555 var. Böyle devrelerde çıkış önceki duruma da bağlıdır, tabloyu dikkatli yorumla.':''}</p>`;
+  if(!sws.length||!leds.length)return {err:'Tablo için devrede en az bir <b>giriş anahtarı</b> ve çıkışı gösteren bir <b>LED</b> olmalı. Anahtarlar girişler, LED’ler çıkışlar olarak alınır.'};
+  if(sws.length>6)return {err:'En fazla 6 giriş anahtarıyla tablo çıkarabilirim. Bu devrede '+sws.length+' anahtar var.'};
+  let g=0,c=0;
+  const inN=sws.map(p=>p.label||'G'+(++g)),outN=leds.map(p=>p.label||'Ç'+(++c));
+  const rows=[],n=sws.length,base=JSON.stringify(S);
+  for(let m=0;m<(1<<n);m++){
+    const T=JSON.parse(base);T.supply.on=true;
+    const bits=sws.map((p,i)=>(m>>(n-1-i))&1);
+    sws.forEach((p,i)=>{T.parts.find(q=>q.id===p.id).on=!!bits[i]});
+    let r;try{r=simulate(T)}catch(e){r=null}
+    rows.push([bits,leds.map(p=>{const d=r&&r.parts[p.id];return d?(d.on||d.i>2e-4?1:0):'?'})]);
   }
+  const seq=S.parts.some(p=>p.type==='ic'&&!['gates','dec'].includes(ICS[p.chip].kind));
+  const auto=inN.some(x=>/^G\d/.test(x))||outN.some(x=>/^Ç\d/.test(x));
+  return {inN,outN,rows,seq,auto};
+}
+function truthTable(t,plain){
+  const L=v=>plain?String(v):v==='?'?'<span class="lv lvx">?</span>':`<span class="lv lv${v}">${v}</span>`;
+  return `<table class="tt"><thead><tr>${t.inN.map(x=>`<th>${esc(x)}</th>`).join('')}${t.outN.map((x,i)=>`<th${i?'':' class="sep"'}>${esc(x)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(([b,o])=>`<tr>${b.map(v=>`<td>${v}</td>`).join('')}${o.map((v,i)=>`<td${i?'':' class="sep"'}>${L(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function showTruth(){
+  const t=computeTruth();let body;
+  if(t.err)body='<p>'+t.err+'</p>';
+  else body=`<div class="ttwrap">${truthTable(t)}</div><p class="hint" style="font-size:14px">Girişler anahtarlar, çıkışlar LED’ler. LED yanıyorsa 1, sönükse 0.${t.auto?' Adı olmayan anahtarlar soldan sağa G1, G2…, LED’ler Ç1, Ç2… diye adlandırıldı.':''}${S.supply.on?'':' Güç kapalı olsa da tablo, güç açıkmış gibi hesaplandı.'}${t.seq?' Devrede flip-flop ya da 555 var. Böyle devrelerde çıkış önceki duruma da bağlıdır, tabloyu dikkatli yorumla.':''}</p>`;
   $('ttBody').innerHTML=body;openDlg('ttDlg');
+}
+
+// ---- devre şeması ----
+// Breadboard'daki devreden okulda çizdiğimiz gibi iki boyutlu bir devre şeması çıkarır.
+// Analog devrelerde düğümler yatay çizgi olur (en üstte + besleme, en altta toprak), parçalar aralarına dikey çizilir.
+// Lojik kapılı devrelerde girişler solda, kapılar mantık derinliğine göre sütunlarda, LED çıkışları sağda olur.
+const SCH={ink:'#111',font:'Arial, Helvetica, sans-serif'};
+function schNets(){
+  const par={},f=n=>{while(par[n]!==undefined)n=par[n];return n};
+  const uni=(a,b)=>{a=f(a);b=f(b);if(a===b)return;if(b===0||b===1)par[a]=b;else par[b]=a};
+  for(const p of S.parts)if(p.type==='wire')uni(nodeA(p),nodeB(p));
+  const use={};
+  const add=n=>{n=f(n);use[n]=(use[n]||0)+1};
+  for(const p of S.parts){if(p.type==='wire')continue;
+    if(p.type==='ic'){for(let k=1;k<=ICS[p.chip].n;k++)add(icNode(p,k))}
+    else if(p.type==='seg')SEGS.concat(['com','com2']).forEach(s=>add(segNode(p,s)));
+    else if(p.type==='sw')add(nodeA(p));
+    else{add(nodeA(p));add(nodeB(p))}}
+  return {N:f,use,VCC:f(1),GND:f(0)};
+}
+const schTxt=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.fs||12}" font-weight="${o.fw||400}" text-anchor="${o.a||'start'}" fill="${o.c||SCH.ink}">${esc(t)}</text>`;
+const schLine=pts=>`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${SCH.ink}" stroke-width="1.6" stroke-linejoin="round"/>`;
+const schDot=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.2" fill="${SCH.ink}"/>`;
+function schGround(x,y){return `<path d="M${x} ${y}v10M${x-11} ${y+10}h22M${x-7} ${y+14}h14M${x-3} ${y+18}h6" stroke="${SCH.ink}" stroke-width="1.6" fill="none"/>`}
+// dikey sembol: (x, yc) merkezli, uçları yc-25 ve yc+25
+function schSym(p,x,yc,flip){
+  const k=SCH.ink,sw=`stroke="${k}" stroke-width="1.6" fill="none"`;
+  const t=p.type;let g='';
+  if(t==='res'){let d=`M${x} ${yc-25}V${yc-18}`;for(let i=0;i<6;i++)d+=`L${x+(i%2?-6:6)} ${yc-18+3+i*6}`;d+=`L${x} ${yc+18}V${yc+25}`;g=`<path d="${d}" ${sw} stroke-linejoin="round"/>`}
+  else if(t==='led'){const s=flip?-1:1,ty=yc-8*s,by=yc+8*s;
+    g=`<path d="M${x} ${yc-25}V${yc+25}" ${sw}/><path d="M${x-9} ${ty}H${x+9}L${x} ${by}Z" fill="#fff" stroke="${k}" stroke-width="1.6"/><path d="M${x-9} ${by}H${x+9}" ${sw}/>`+
+      [0,8].map(o=>`<path d="M${x+11} ${yc-4+o}l9 -7m-4 0h4v4" stroke="${k}" stroke-width="1.3" fill="none"/>`).join('')}
+  else if(t==='cap'){
+    if(p.value<1e-6)g=`<path d="M${x} ${yc-25}V${yc-4}M${x-12} ${yc-4}H${x+12}M${x-12} ${yc+4}H${x+12}M${x} ${yc+4}V${yc+25}" ${sw}/>`;
+    else{const s=flip?-1:1;g=`<path d="M${x} ${yc-25}V${yc-4}M${x} ${yc+4}V${yc+25}" ${sw}/><path d="M${x-12} ${yc-4*s}H${x+12}" ${sw}/><path d="M${x-12} ${yc+7*s}Q${x} ${yc+1*s} ${x+12} ${yc+7*s}" ${sw}/>`+schTxt(x-16,yc-6*s+4,'+',{fs:12,fw:700})}}
+  else if(t==='ind'){let d=`M${x} ${yc-25}V${yc-18}`;for(let i=0;i<4;i++)d+=`A5 4.5 0 0 1 ${x} ${yc-18+(i+1)*9}`;d+=`V${yc+25}`;g=`<path d="${d}" ${sw}/>`}
+  else if(t==='vdc'||t==='psu'){const s=flip?-1:1;g=`<path d="M${x} ${yc-25}V${yc-15}M${x} ${yc+15}V${yc+25}" ${sw}/><circle cx="${x}" cy="${yc}" r="15" fill="#fff" stroke="${k}" stroke-width="1.6"/>`+schTxt(x,yc-5*s+4,'+',{fs:13,fw:700,a:'middle'})+schTxt(x,yc+7*s+4,'−',{fs:13,fw:700,a:'middle'})}
+  else if(t==='sig')g=`<path d="M${x} ${yc-25}V${yc-15}M${x} ${yc+15}V${yc+25}" ${sw}/><circle cx="${x}" cy="${yc}" r="15" fill="#fff" stroke="${k}" stroke-width="1.6"/><path d="M${x-9} ${yc}q4.5 -9 9 0t9 0" ${sw}/>`;
+  return g;
+}
+function schLabel(p,nm){
+  if(p.type==='psu')return ['V',t2(S.supply.v)+' V'];
+  const n=nm[p.id]||'';
+  if(p.type==='res')return [n,fmtR(p.value)];if(p.type==='cap')return [n,fmtC(p.value)];if(p.type==='ind')return [n,fmtL(p.value)];
+  if(p.type==='vdc')return [n,t2(p.value)+' V'];if(p.type==='sig')return ['Vs',t2(p.amp)+' V, '+fmtF(p.freq)];
+  if(p.type==='led')return [n.replace(/ \(.*\)$/,''),LEDS[p.color].name+(p.label?' ('+p.label+')':'')];
+  return [n,''];
+}
+function schSvg(body,x0,y0,x1,y1){const P=24,W=Math.ceil(x1-x0+2*P),H=Math.ceil(y1-y0+2*P);
+  return {w:W,h:H,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0-P} ${y0-P} ${W} ${H}" width="${W}" height="${H}" font-family="${SCH.font}"><rect x="${x0-P}" y="${y0-P}" width="${W}" height="${H}" fill="#fff"/>${body}</svg>`}}
+
+function schematic(){
+  if(!S.parts.some(p=>p.type!=='wire'))return null;
+  const logic=S.parts.some(p=>p.type==='sw'||(p.type==='ic'&&ICS[p.chip].kind!=='555'));
+  return logic?schLogic():schLadder();
+}
+
+function schLadder(){
+  const {N,use,VCC,GND}=schNets(),nm=partNames();
+  const items=[];
+  if(use[VCC])items.push({p:{type:'psu',id:-1},a:VCC,b:GND});
+  const blocks=[];
+  for(const p of S.parts){
+    if(p.type==='wire'||p.type==='sw')continue;
+    if(p.type==='ic'||p.type==='seg'){
+      const pins=p.type==='ic'?Array.from({length:ICS[p.chip].n},(_,i)=>({k:i+1,lab:String(i+1),n:N(icNode(p,i+1))})):['a','b','c','d','e','f','g','dp','com'].map(s=>({k:s,lab:s==='com'?'+':s,n:N(segNode(p,s))}));
+      const used=pins.filter(q=>use[q.n]>1||q.n===VCC||q.n===GND);
+      blocks.push({p,pins:used,name:p.type==='ic'?ICS[p.chip].name:'7 segment'});continue;
+    }
+    items.push({p,a:N(nodeA(p)),b:N(nodeB(p))});
+  }
+  // düğüm sırası: +'ya yakın olanlar üstte, toprağa yakın olanlar altta
+  const adj={};const link=(a,b)=>{(adj[a]=adj[a]||[]).push(b);(adj[b]=adj[b]||[]).push(a)};
+  items.forEach(it=>link(it.a,it.b));blocks.forEach(b=>{for(let i=1;i<b.pins.length;i++)link(b.pins[0].n,b.pins[i].n)});
+  const bfs=src=>{const d={},q=[...src];src.forEach(s=>d[s]=0);while(q.length){const u=q.shift();for(const v of adj[u]||[])if(d[v]===undefined){d[v]=d[u]+1;q.push(v)}}return d};
+  const srcs=[VCC,...items.filter(it=>it.p.type==='vdc'||it.p.type==='sig').map(it=>it.a)];
+  const dV=bfs(srcs),dG=bfs([GND]);
+  const nodes=new Set();items.forEach(it=>{nodes.add(it.a);nodes.add(it.b)});blocks.forEach(b=>b.pins.forEach(q=>nodes.add(q.n)));
+  const key=n=>n===VCC&&use[VCC]?-1e9:n===GND?1e9:(dV[n]??50)-(dG[n]??50);
+  const order=[...nodes].sort((a,b)=>key(a)-key(b)||a-b),lev={};order.forEach((n,i)=>lev[n]=i);
+  const LG=96,Y=i=>i*LG;
+  // sütunlar
+  items.forEach(it=>{it.t=Math.min(lev[it.a],lev[it.b]);it.u=Math.max(lev[it.a],lev[it.b])});
+  const cols=[...items.filter(it=>it.p.type==='psu'),...items.filter(it=>it.p.type!=='psu').sort((x,y)=>x.t-y.t||x.u-y.u)];
+  let x=0;const att={};const A=(n,xx)=>(att[n]=att[n]||[]).push(xx);
+  const draw=[];
+  cols.forEach(it=>{it.x=x;A(it.a,x);A(it.b,x);x+=86});
+  blocks.forEach(b=>{b.x0=x;b.w=Math.max(70,b.pins.length*24);const ls=b.pins.map(q=>lev[q.n]).sort((a,c)=>a-c);b.g=Math.min(order.length-2,Math.max(0,ls[Math.floor((ls.length-1)/2)]));
+    b.cy=(Y(b.g)+Y(b.g+1))/2;b.pins.forEach((q,i)=>{q.x=b.x0+12+i*((b.w-24)/Math.max(1,b.pins.length-1));A(q.n,q.x)});x+=b.w+50});
+  // düğüm çizgileri
+  const ext={};for(const n of order){const xs=att[n]||[];ext[n]=[Math.min(...xs),Math.max(...xs)]}
+  for(const n of order){const [a,b]=ext[n];if(b>a)draw.push(schLine([[a,Y(lev[n])],[b,Y(lev[n])]]))}
+  // bir dikey hattın üstünden geçtiği (bağlı olmadığı) düğümler için atlama yayı
+  const vert=(xx,y1,y2,skip)=>{const lo=Math.min(y1,y2),hi=Math.max(y1,y2);let d=`M${xx} ${lo}`;
+    for(const n of order){const yy=Y(lev[n]);if(yy<=lo+1||yy>=hi-1||skip.includes(n))continue;const [a,b]=ext[n];if(xx<=a||xx>=b)continue;
+      if(skip.ignoreY&&yy>skip.ignoreY[0]&&yy<skip.ignoreY[1])continue;d+=`V${yy-6}A6 6 0 0 1 ${xx} ${yy+6}`}
+    return `<path d="${d}V${hi}" stroke="${SCH.ink}" stroke-width="1.6" fill="none"/>`};
+  for(const it of cols){
+    const top=it.t,yT=Y(top),yB=Y(it.u),yc=(Y(top)+Y(top+1))/2;
+    const flipped=lev[it.a]>lev[it.b];
+    const sk=[it.a,it.b];sk.ignoreY=[yc-26,yc+26];
+    draw.push(vert(it.x,yT,yc-25,sk),vert(it.x,yc+25,yB,sk));
+    draw.push(schSym(it.p,it.x,yc,flipped));
+    const [l1,l2]=schLabel(it.p,nm),lx=it.x+(it.p.type==='led'?26:17);draw.push(schTxt(lx,yc-3,l1,{fw:700}),schTxt(lx,yc+12,l2,{fs:11}));
+  }
+  for(const b of blocks){
+    const yt=b.cy-20,yb=b.cy+20;draw.push(`<rect x="${b.x0}" y="${yt}" width="${b.w}" height="40" fill="#fff" stroke="${SCH.ink}" stroke-width="1.6"/>`,schTxt(b.x0+b.w/2,b.cy+4,b.name,{fw:700,a:'middle',fs:11}));
+    for(const q of b.pins){const yy=Y(lev[q.n]),up=yy<b.cy;draw.push(vert(q.x,up?yy:yb,up?yt:yy,[q.n]),schTxt(q.x+3,up?yt-4:yb+11,q.lab,{fs:9}))}
+  }
+  // bağlantı noktaları
+  for(const n of order){const xs=att[n]||[],[a,b]=ext[n],yy=Y(lev[n]);
+    const cnt={};xs.forEach(v=>cnt[v]=(cnt[v]||0)+1);
+    for(const v of Object.keys(cnt).map(Number))if((v>a&&v<b)||cnt[v]>1)draw.push(schDot(v,yy));
+    if(xs.length===1&&n!==GND&&n!==VCC)draw.push(`<circle cx="${xs[0]}" cy="${yy}" r="3.5" fill="#fff" stroke="${SCH.ink}" stroke-width="1.5"/>`);
+  }
+  if(att[GND])draw.push(schGround((ext[GND][0]+ext[GND][1])/2,Y(lev[GND])));
+  return schSvg(draw.join(''),-20,-30,Math.max(x-30,120),Y(order.length-1)+30);
+}
+
+function schLogic(){
+  const {N,use,VCC,GND}=schNets(),nm=partNames();
+  const els=[],drv={};
+  const sws=S.parts.filter(p=>p.type==='sw').sort((a,b)=>(a.label||'~').localeCompare(b.label||'~','tr')||a.a.c-b.a.c);
+  let gi=0;
+  sws.forEach(p=>{const e={kind:'in',label:p.label||'G'+(++gi),ins:[],outs:[{n:N(nodeA(p))}],w:34,h:24};els.push(e)});
+  const GT={'7400':'nand','7402':'nor','7404':'not','7408':'and','7410':'nand','7411':'and','7432':'or','7433':'nor','7486':'xor'};
+  for(const p of S.parts){
+    if(p.type!=='ic')continue;const C=ICS[p.chip],pn=k=>N(icNode(p,k));
+    if(C.kind==='gates')C.gates.forEach(g=>{const o=g[g.length-1];if(!(use[pn(o)]>1))return;
+      const ins=g.slice(0,-1).map(k=>({n:pn(k),pin:k}));els.push({kind:'gate',g:GT[p.chip],chip:C.name,ins,outs:[{n:pn(o),pin:o}],w:44+(GT[p.chip]==='not'?0:0),h:Math.max(36,ins.length*16+8)})});
+    else if(C.kind==='jk')C.ffs.forEach((f,i)=>{if(!(use[pn(f.q)]>1||use[pn(f.qn)]>1||use[pn(f.ck)]>1))return;
+      els.push({kind:'box',title:C.name,ins:[['J',f.j],['CK',f.ck],['K',f.k],['PR',f.pr],['CLR',f.clr]].map(([l,k])=>({n:pn(k),pin:k,lab:l})),outs:[['Q',f.q],['Q′',f.qn]].map(([l,k])=>({n:pn(k),pin:k,lab:l})),w:70,h:5*18+14})});
+    else if(C.kind==='dec'){const I=C.ins;els.push({kind:'box',title:C.name,ins:[['A',I.A],['B',I.B],['C',I.C],['D',I.D]].map(([l,k])=>({n:pn(k),pin:k,lab:l})),outs:Object.entries(C.segs).map(([l,k])=>({n:pn(k),pin:k,lab:l})),w:70,h:7*16+14})}
+    else els.push({kind:'box',title:'NE555',sub:'kare dalga',ins:[],outs:[{n:pn(3),pin:3,lab:'OUT'}],w:70,h:44});
+  }
+  els.forEach(e=>e.outs.forEach((o,i)=>{if(!drv[o.n])drv[o.n]={e,i}}));
+  // dirençle bağlanmış bir uç: sürücüye kadar takip et (LED'in önündeki seri direnç gibi)
+  const resolve=n=>{if(drv[n]||n===VCC||n===GND)return n;for(const p of S.parts)if(p.type==='res'){const a=N(nodeA(p)),b=N(nodeB(p));const m=a===n?b:b===n?a:null;if(m!==null&&(drv[m]||m===VCC))return m}return n};
+  for(const p of S.parts){
+    if(p.type==='led'){let a=N(nodeA(p)),c=N(nodeB(p));const src=resolve(a)!==a||drv[a]?a:c;els.push({kind:'led',label:p.label||nm[p.id],ins:[{n:resolve(src)}],outs:[],w:40,h:52})}
+    if(p.type==='seg')els.push({kind:'box',title:'7 segment',sub:'display',ins:['a','b','c','d','e','f','g'].map(s=>({n:resolve(N(segNode(p,s))),lab:s})),outs:[],w:70,h:7*16+14});
+  }
+  els.forEach(e=>e.ins.forEach(q=>{if(q.n!==undefined&&e.kind!=='led'&&e.title==='7 segment')return}));
+  // derinlik: girişler 0, her eleman kendisini süren elemanların bir sağı
+  const dep=new Map(),stk=new Set();
+  const D=e=>{if(e.kind==='in')return 0;if(dep.has(e))return dep.get(e);if(stk.has(e))return 0;stk.add(e);
+    let m=0;for(const q of e.ins){const d=drv[q.n];if(d&&d.e!==e)m=Math.max(m,D(d.e))}stk.delete(e);dep.set(e,m+1);return m+1};
+  els.forEach(D);
+  const maxD=Math.max(1,...els.filter(e=>e.kind!=='led'&&!(e.kind==='box'&&e.title==='7 segment')).map(D));
+  els.forEach(e=>{e.col=e.kind==='in'?0:(e.kind==='led'||(e.kind==='box'&&e.title==='7 segment'))?maxD+1:D(e)});
+  const ncol=Math.max(...els.map(e=>e.col))+1;
+  // sütun genişlikleri ve kanallar
+  const cw=[];for(let c=0;c<ncol;c++)cw[c]=Math.max(40,...els.filter(e=>e.col===c).map(e=>e.w+(e.kind==='gate'?10:0)));
+  const GAP=110,cx=[];let xx=0;for(let c=0;c<ncol;c++){cx[c]=xx;xx+=cw[c]+GAP}
+  const pinY=(e,list,i)=>e.y+e.h*(i+1)/(list.length+1);
+  // satırlar
+  for(let c=0;c<ncol;c++){
+    const col=els.filter(e=>e.col===c);
+    col.forEach(e=>{const ys=e.ins.map(q=>drv[q.n]&&drv[q.n].e.y!==undefined?pinY(drv[q.n].e,drv[q.n].e.outs,drv[q.n].i):null).filter(v=>v!==null);e.want=ys.length?ys.reduce((a,b)=>a+b)/ys.length-e.h/2:null});
+    if(c>0)col.sort((a,b)=>(a.want??1e9)-(b.want??1e9));
+    let bot=-1e9;col.forEach(e=>{e.y=Math.max(e.want??-1e9,bot+26,0);if(c===0)e.y=Math.max(bot+26,0);bot=e.y+e.h;e.x=cx[c]+(cw[c]-e.w)/2})}
+  const draw=[],k=SCH.ink,sw=`stroke="${k}" stroke-width="1.6" fill="none"`;
+  const outPt=(e,i)=>{const bub=e.kind==='gate'&&['nand','nor','not'].includes(e.g);return [e.x+e.w+(bub?8:0)+(e.kind==='in'?0:0),e.kind==='in'?e.y+e.h/2:pinY(e,e.outs,i)]};
+  const inPt=(e,i)=>e.kind==='led'?[e.x,e.y+12]:[e.x,pinY(e,e.ins,i)];
+  // elemanlar
+  for(const e of els){
+    const {x,y,w,h}=e;
+    if(e.kind==='in'){draw.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#fff" stroke="${k}" stroke-width="1.6"/>`,schTxt(x+w/2,y+h/2+5,e.label,{fw:700,a:'middle',fs:13}))}
+    else if(e.kind==='gate'){
+      const W=w,g=e.g,base=g==='nand'?'and':g==='nor'?'or':g;let d;
+      const ox=g==='xor'?7:0;
+      if(base==='and')d=`M${x} ${y}H${x+W-h/2}A${h/2} ${h/2} 0 0 1 ${x+W-h/2} ${y+h}H${x}Z`;
+      else if(base==='not')d=`M${x} ${y+2}L${x+W} ${y+h/2}L${x} ${y+h-2}Z`;
+      else d=`M${x+ox} ${y}Q${x+W*0.62} ${y} ${x+W} ${y+h/2}Q${x+W*0.62} ${y+h} ${x+ox} ${y+h}Q${x+ox+W*0.3} ${y+h/2} ${x+ox} ${y}Z`;
+      draw.push(`<path d="${d}" fill="#fff" stroke="${k}" stroke-width="1.6"/>`);
+      if(g==='xor')draw.push(`<path d="M${x} ${y}Q${x+W*0.3} ${y+h/2} ${x} ${y+h}" ${sw}/>`);
+      if(['nand','nor','not'].includes(g))draw.push(`<circle cx="${x+W+4}" cy="${y+h/2}" r="4" fill="#fff" stroke="${k}" stroke-width="1.6"/>`);
+      draw.push(schTxt(x+W/2,y+h+12,e.chip,{fs:9,a:'middle',c:'#555'}));
+      e.ins.forEach((q,i)=>{const py=pinY(e,e.ins,i),t=(py-y)/h,ix=base==='or'||g==='xor'?x+W*0.6*t*(1-t):x;
+        if(ix>x)draw.push(schLine([[x,py],[ix,py]]));draw.push(schTxt(x-3,py-3,String(q.pin),{fs:8,a:'end',c:'#555'}))});
+      const [ox2,oy]=outPt(e,0);draw.push(schTxt(ox2+3,oy-3,String(e.outs[0].pin),{fs:8,c:'#555'}));
+    }
+    else if(e.kind==='box'){
+      draw.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="${k}" stroke-width="1.6"/>`,schTxt(x+w/2,y-6,e.title,{fw:700,a:'middle',fs:11}));
+      if(e.sub)draw.push(schTxt(x+w/2,y+h/2+4,e.sub,{fs:10,a:'middle',c:'#555'}));
+      e.ins.forEach((q,i)=>draw.push(schTxt(x+4,pinY(e,e.ins,i)+4,q.lab,{fs:10})));
+      e.outs.forEach((q,i)=>draw.push(schTxt(x+w-4,pinY(e,e.outs,i)+4,q.lab,{fs:10,a:'end'})));
+    }
+    else if(e.kind==='led'){const lx=x+16,ly=y+12;
+      draw.push(schLine([[x,ly],[lx,ly],[lx,ly+40]]),`<path d="M${lx-8} ${ly+12}H${lx+8}L${lx} ${ly+26}Z" fill="#fff" stroke="${k}" stroke-width="1.6"/><path d="M${lx-8} ${ly+26}H${lx+8}" ${sw}/>`,
+        [0,7].map(o=>`<path d="M${lx+10} ${ly+14+o}l8 -6m-4 0h4v4" stroke="${k}" stroke-width="1.2" fill="none"/>`).join(''),schGround(lx,ly+40),schTxt(lx+24,ly+26,e.label,{fw:700}));
+    }
+  }
+  // bağlantılar
+  const lanes={},lane=(gap,net)=>{const L=lanes[gap]=lanes[gap]||[];let i=L.indexOf(net);if(i<0){L.push(net);i=L.length-1}return i};
+  const top=Math.min(...els.map(e=>e.y)),bottom=Math.max(...els.map(e=>e.y+e.h+(e.kind==='gate'?14:0))),loopL={},botL={};let loops=0,bots=0;
+  // yatay bir hat, başka bir elemanın üstünden geçiyor mu?
+  const clear=(y,x1,x2,own)=>{const a=Math.min(x1,x2),b=Math.max(x1,x2);return !els.some(o=>o!==own&&y>o.y-5&&y<o.y+o.h+5&&o.x+o.w+10>a+1&&o.x-6<b-1)};
+  const nets={};
+  els.forEach(e=>e.ins.forEach((q,i)=>{const P=inPt(e,i);
+    const d=drv[q.n];
+    if(!d){const lab=q.n===VCC?'1':q.n===GND?'0':'boşta';draw.push(schLine([[P[0]-16,P[1]],P]),schTxt(P[0]-19,P[1]+4,lab,{fs:10,a:'end',fw:lab==='boşta'?400:700}));return}
+    (nets[q.n]=nets[q.n]||{d,sinks:[]}).sinks.push({e,P})}));
+  for(const [n,{d,sinks}] of Object.entries(nets)){
+    const Sp=outPt(d.e,d.i),segs=[];
+    for(const {e,P} of sinks){
+      if(e.col>d.e.col){const ch=cx[e.col]-18-lane(e.col,n)*11;
+        if(e.col===d.e.col+1||clear(Sp[1],Sp[0],ch,d.e))segs.push([Sp,[ch,Sp[1]]],[[ch,Sp[1]],[ch,P[1]]],[[ch,P[1]],P]);
+        else{const ca=cx[d.e.col]+cw[d.e.col]+18+lane(d.e.col+1,n)*11;
+          if(clear(P[1],ca,P[0],e))segs.push([Sp,[ca,Sp[1]]],[[ca,Sp[1]],[ca,P[1]]],[[ca,P[1]],P]);
+          else{if(botL[n]===undefined)botL[n]=bots++;const yl=bottom+24+botL[n]*12;segs.push([Sp,[ca,Sp[1]]],[[ca,Sp[1]],[ca,yl]],[[ca,yl],[ch,yl]],[[ch,yl],[ch,P[1]]],[[ch,P[1]],P])}}}
+      else{const cr=cx[d.e.col]+cw[d.e.col]+18+lane(d.e.col+1,n)*11,cl=cx[e.col]-18-lane(e.col,n)*11;
+        if(loopL[n]===undefined)loopL[n]=loops++;const yl=top-24-loopL[n]*12;
+        segs.push([Sp,[cr,Sp[1]]],[[cr,Sp[1]],[cr,yl]],[[cr,yl],[cl,yl]],[[cl,yl],[cl,P[1]]],[[cl,P[1]],P])}
+    }
+    const S2=segs.filter(([a,b])=>a[0]!==b[0]||a[1]!==b[1]);
+    S2.forEach(([a,b])=>draw.push(schLine([a,b])));
+    // üç ya da daha fazla yönün buluştuğu yere nokta
+    const pts=new Map();S2.forEach(([a,b])=>[a,b].forEach(p=>pts.set(p.join(),p)));
+    for(const p of pts.values()){const dirs=new Set();
+      for(const [a,b] of S2){const dir=(q,r)=>q[0]===r[0]?(r[1]>q[1]?'d':'u'):(r[0]>q[0]?'r':'l');
+        if(a[0]===p[0]&&a[1]===p[1])dirs.add(dir(a,b));else if(b[0]===p[0]&&b[1]===p[1])dirs.add(dir(b,a));
+        else if((a[0]===b[0]&&a[0]===p[0]&&p[1]>Math.min(a[1],b[1])&&p[1]<Math.max(a[1],b[1]))||(a[1]===b[1]&&a[1]===p[1]&&p[0]>Math.min(a[0],b[0])&&p[0]<Math.max(a[0],b[0]))){dirs.add(dir(p,a));dirs.add(dir(p,b))}}
+      if(dirs.size>=3)draw.push(schDot(p[0],p[1]))}
+  }
+  const xs=els.map(e=>e.x),ys=els.map(e=>e.y);
+  return schSvg(draw.join(''),Math.min(...xs)-50,Math.min(...ys,top-24-loops*12)-20,Math.max(...els.map(e=>e.x+e.w))+60,Math.max(...els.map(e=>e.y+e.h))+24+bots*12);
+}
+function svgToPng(svg,w,h){return new Promise(res=>{const img=new Image(),k=2;img.onload=()=>{const c=document.createElement('canvas');c.width=w*k;c.height=h*k;const g=c.getContext('2d');g.scale(k,k);g.drawImage(img,0,0,w,h);try{res(c.toDataURL('image/png'))}catch(e){res(null)}};img.onerror=()=>res(null);img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+function showSchematic(){
+  const sc=schematic();
+  $('scBody').innerHTML=sc?`<div class="schwrap">${sc.svg}</div><p class="hint" style="font-size:14px">Şema breadboard’daki bağlantılardan kendiliğinden çizildi. Ölçü aletleri şemaya konmadı.</p>`:'<p>Şema için önce masaya bir devre kur.</p>';
+  openDlg('scDlg');
+}
+
+// ---- rapor taslağı ----
+// Masadaki devreden malzeme listesi, ölçüm tablosu, doğruluk tablosu ve devre resmi çıkarır.
+// Kullanıcı deneyin adını, tarihi ve yorumunu kendisi yazar; "Raporu kopyala" Word'e yapıştırılabilir biçimde kopyalar.
+function partNames(){
+  const cnt={},pre={res:'R',led:'LED',cap:'C',ind:'L',vdc:'V',sig:'Sinyal jeneratörü',sw:'Anahtar',seg:'Display'},nm={};
+  for(const p of S.parts){
+    if(p.type==='wire')continue;
+    const k=p.type==='ic'?ICS[p.chip].name:pre[p.type];cnt[k]=(cnt[k]||0)+1;nm[p.id]=[k,cnt[k]];
+  }
+  const out={};for(const [id,[k,i]] of Object.entries(nm)){const single=cnt[k]===1&&!['R','C','L','V','LED'].includes(k);out[id]=single?k:k+i}
+  for(const p of S.parts)if(p.type==='sw'&&p.label)out[p.id]=p.label+' anahtarı';else if(p.type==='led'&&p.label)out[p.id]+=' ('+p.label+')';
+  return out;
+}
+function reportHtml(){
+  const r=ui.res,nm=partNames(),on=S.supply.on,ac=!!(r&&r.ac);
+  // malzeme listesi
+  const mat={};const add=k=>{mat[k]=(mat[k]||0)+1};
+  for(const p of S.parts){
+    if(p.type==='res')add('Direnç, '+fmtR(p.value));else if(p.type==='led')add(LEDS[p.color].name+' LED');
+    else if(p.type==='cap')add('Kondansatör, '+fmtC(p.value));else if(p.type==='ind')add('Bobin, '+fmtL(p.value));
+    else if(p.type==='vdc')add('DC kaynak, '+t2(p.value)+' V');else if(p.type==='sig')add('Sinyal jeneratörü');
+    else if(p.type==='ic')add(ICS[p.chip].name+' entegre ('+ICS[p.chip].desc+')');else if(p.type==='seg')add('7 segment display (ortak anot)');
+    else if(p.type==='sw')add('Giriş anahtarı');else add('Bağlantı kablosu');
+  }
+  add('Ayarlı güç kaynağı');if(S.meter.red||S.meter.black)add('Multimetre');if(S.scope.ch1||S.scope.ch2)add('Osiloskop');add('Breadboard');
+  const matT=`<table><thead><tr><th>Malzeme</th><th>Adet</th></tr></thead><tbody>${Object.entries(mat).map(([k,n])=>`<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join('')}</tbody></table>`;
+  // ölçümler
+  const rows=[],notes=[];
+  const V=d=>d.ac?mag(d.ac.v)/Math.SQRT2:Math.abs(d.v||0),I=d=>d.ac?mag(d.ac.i)/Math.SQRT2:Math.abs(d.i||0);
+  for(const p of S.parts){
+    const d=r&&r.parts[p.id];if(!d||!nm[p.id])continue;
+    if(p.type==='res'){rows.push([nm[p.id],fmtR(p.value),fmtV(V(d)),fmtI(I(d)),ac?'–':fmtP(d.p)]);
+      if(!ac&&I(d)>1e-6&&notes.length<4){const Rm=V(d)/I(d);notes.push(`${nm[p.id]} direnci üzerinde ${fmtV(V(d))} gerilim ve ${fmtI(I(d))} akım ölçüldü. Gerilimi akıma bölünce yaklaşık ${fmtR(Math.round(Rm))} çıkıyor. Bu, direncin değeriyle ${Math.abs(Rm-p.value)/p.value<0.02?'aynı, yani Ohm kanunu sağlanıyor':'tam tutmuyor'}.`)}}
+    else if(p.type==='led'){rows.push([nm[p.id],LEDS[p.color].name,fmtV(d.v||0),fmtI(Math.max(d.i||0,0)),p.burnt?'Yanmış':d.on?'Işık veriyor':'Sönük']);
+      if(!S.parts.some(q=>q.type==='sw'))notes.push(p.burnt?`${nm[p.id]} yandı.`:d.on?`${nm[p.id]} ışık veriyor, üzerinden ${fmtI(Math.max(d.i,0))} akım geçiyor.`:`${nm[p.id]} ışık vermiyor.`)}
+    else if(p.type==='cap')rows.push([nm[p.id],fmtC(p.value),fmtV(V(d)),ac?fmtI(I(d)):'–','–']);
+    else if(p.type==='ind')rows.push([nm[p.id],fmtL(p.value),ac?fmtV(V(d)):'–',fmtI(I(d)),'–']);
+    else if(p.type==='vdc')rows.push([nm[p.id],t2(p.value)+' V',on?t2(p.value)+' V':'kapalı',fmtI(d.i||0),'–']);
+    else if(p.type==='ic')rows.push([nm[p.id],'Besleme',fmtV(d.vcc||0),'–',p.burnt?'Yanmış':d.powered?'Çalışıyor':'Beslenmiyor']);
+  }
+  const lastCol=S.parts.some(p=>p.type==='led'||p.type==='ic')?(S.parts.some(p=>p.type==='res')?'Güç / durum':'Durum'):'Güç';
+  const measT=rows.length?`<table><thead><tr><th>Parça</th><th>Değer</th><th>Gerilim${ac?' (etkin)':''}</th><th>Akım${ac?' (etkin)':''}</th><th>${lastCol}</th></tr></thead><tbody>${rows.map(x=>`<tr>${x.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p>Ölçülecek parça yok.</p>';
+  // aletler
+  const inst=[`Güç kaynağı ${t2(S.supply.v)} V gerilime ve ${fmtI(S.supply.ilim)} akım sınırına ayarlandı. ${on?`Devre kaynaktan ${fmtI(r.isup)} akım çekti.`:'Ölçüm sırasında kaynağın çıkışı kapalıydı.'}`];
+  if(S.meter.red&&S.meter.black&&S.meter.mode!=='off')inst.push('Multimetre okuması: '+$('dmmDisp').textContent.replace(/\s+/g,' ').trim()+'.');
+  if(S.scope.ch1||S.scope.ch2)inst.push('Osiloskop: '+$('scRd').textContent.replace(/\n/g,'; ')+'.');
+  const tt=computeTruth();
+  if(!tt.err)notes.push('Doğruluk tablosu, giriş anahtarlarının bütün durumları tek tek denenerek çıkarıldı. LED yanınca çıkış 1, sönükken 0 alındı.');
+  const warn=ui.msgs.filter(m=>m.sev==='burn'||m.sev==='trip'||m.sev==='warn').map(m=>m.title);
+  if(warn.length)notes.push('Devrede şu uyarılar çıktı: '+warn.join('; ')+'.');
+  return {matT,measT,inst,tt,notes};
+}
+async function showReport(){
+  if(!S.parts.length){toast('Rapor için önce masaya bir devre kur');return}
+  const R=reportHtml();
+  $('rpBody').innerHTML=`<h3 class="rh">Kullanılan malzemeler</h3>${R.matT}
+<h3 class="rh">Devre şeması</h3><p id="rpImgWrap" class="hint">Devre şeması hazırlanıyor…</p>
+<h3 class="rh">Ölçümler</h3><p>${R.inst.map(esc).join(' ')}</p>${R.measT}
+${R.tt.err?'':`<h3 class="rh">Doğruluk tablosu</h3>${truthTable(R.tt,true)}`}
+${R.notes.length?`<h3 class="rh">Ölçüm notları</h3>${R.notes.map(n=>`<p>${esc(n)}</p>`).join('')}`:''}`;
+  openDlg('rpDlg');
+  const sc=schematic(),img=sc&&await svgToPng(sc.svg,sc.w,sc.h);
+  const w=$('rpImgWrap');if(w)w.outerHTML=img?`<img id="rpImg" src="${img}" alt="Devre şeması" style="max-width:${sc.w}px">`:'<p class="hint">Devre şeması çizilemedi.</p>';
+}
+function reportForCopy(){
+  const name=$('rpName').value.trim()||'Deney raporu',date=$('rpDate').value.trim(),aim=$('rpAim').value.trim(),com=$('rpCom').value.trim();
+  const body=$('rpBody').cloneNode(true);body.querySelectorAll('.hint').forEach(e=>e.remove());
+  const css='table{border-collapse:collapse;margin:6px 0 12px}th,td{border:1px solid #444;padding:4px 8px;text-align:left}img{max-width:16cm}';
+  const para=t=>t.split(/\n+/).map(x=>`<p>${esc(x)}</p>`).join('');
+  const html=`<html><head><meta charset="utf-8"><style>${css}</style></head><body><h1>${esc(name)}</h1>${date?`<p><b>Tarih:</b> ${esc(date)}</p>`:''}${aim?`<h3>Deneyin amacı</h3>${para(aim)}`:''}${body.innerHTML.replace(/ class="[^"]*"/g,'')}${com?`<h3>Yorum ve sonuç</h3>${para(com)}`:''}</body></html>`;
+  const txt=[name,date&&('Tarih: '+date),aim&&('Deneyin amacı\n'+aim),body.innerText.trim(),com&&('Yorum ve sonuç\n'+com)].filter(Boolean).join('\n\n');
+  return {html,txt};
+}
+async function copyReport(){
+  const {html,txt}=reportForCopy();
+  try{
+    if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);toast('Rapor kopyalandı, Word’e yapıştırabilirsin');return}
+  }catch(e){}
+  try{await navigator.clipboard.writeText(txt);toast('Rapor metni kopyalandı');return}catch(e){}
+  const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast('Rapor metni kopyalandı')}catch(e){toast('Kopyalanamadı')}ta.remove();
 }
 const scBuf=[];let simT=0,raf=null,lastT=0,lastRender=0;
 function ensureLoop(){if(!raf&&isDynamic()){lastT=performance.now();raf=requestAnimationFrame(tick)}}
@@ -1371,6 +1723,9 @@ document.addEventListener('click',e=>{
   if(t.id==='undo'){undo();return}
   if(t.id==='redo'){redo();return}
   if(t.id==='ttOpen'){showTruth();return}
+  if(t.id==='rpOpen'){showReport();return}
+  if(t.id==='scOpen'){showSchematic();return}
+  if(t.id==='rpCopy'){copyReport();return}
   if(t.id==='open3d'){t.disabled=true;import('./lib/view3d.js').then(m=>m.open(window.SDM)).catch(()=>toast('3D görünüm bu cihazda açılamadı')).finally(()=>{t.disabled=false});return}
   if(t.dataset.mm){S.meter.mode=t.dataset.mm;commit();return}
   if(t.id==='fuse'){S.meter.fuse=true;commit();toast('Sigorta değiştirildi');return}
