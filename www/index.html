@@ -79,6 +79,8 @@ svg.selecting .parts .hit{pointer-events:stroke;cursor:grab}svg.selecting .parts
 .sel .lead{stroke:#ff8a00!important}
 .danger .glowring{animation:pulse .8s ease-in-out infinite alternate}
 @keyframes pulse{from{opacity:.25}to{opacity:.95}}
+.shortglow{animation:pulse .55s ease-in-out infinite alternate;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.shortglow{animation:none;opacity:.8}}
 .smoke circle{animation:rise 2.4s ease-out infinite;fill:#8a8a8a}
 .smoke circle:nth-child(2){animation-delay:.8s}.smoke circle:nth-child(3){animation-delay:1.6s}
 @keyframes rise{0%{opacity:.7;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(4px,-22px) scale(1.6)}}
@@ -154,6 +156,12 @@ h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 .v3d-open,.v3d-open body{overflow:hidden}
 .open3d{font-weight:800}
 [hidden].view{display:none!important}
+.guide{display:grid;gap:10px;font-size:16px;line-height:1.55}
+.guide h2{font-size:19px;margin:12px 0 0}.guide p,.guide ol,.guide ul{margin:0}.guide ol,.guide ul{padding-left:22px;display:grid;gap:6px}
+.gkey{padding:12px 14px;border-radius:12px;background:rgba(83,224,138,.12);border-left:5px solid var(--ok)}
+.gfigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.gfig{background:#fff;color:#111;border-radius:12px;padding:10px;text-align:center}.gfig svg{width:100%;height:auto;display:block}
+.gfig b{display:block;font-size:15px;margin-top:4px}.gfig.ok b{color:#1d8a4c}.gfig.bad b{color:#c0392b}
 .edcard{background:#fff;border-radius:14px;padding:6px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
 #edSvg{display:block;width:100%;height:auto;max-height:78vh;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #edSvg .edot{fill:transparent;cursor:pointer}#edSvg .ehit{stroke:transparent;stroke-width:22;fill:transparent;pointer-events:none}
@@ -190,6 +198,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
       <button class="hbtn pri" data-go="masa"><b>Deney masası</b><span>Breadboard, güç kaynağı, multimetre, osiloskop</span></button>
       <button class="hbtn" data-go="sema"><b>Şema çiz</b><span>Sembollerle çiz, breadboard’a kendisi kursun</span></button>
       <button class="hbtn" id="homeSaved"><b>Kayıtlı devreler</b><span>Kaydettiğin devreleri aç</span></button>
+      <button class="hbtn" data-go="yardim"><b>Yardım rehberi</b><span>Ölçümler nasıl yapılır, adım adım</span></button>
       <button class="hbtn" data-go="ayarlar"><b>Ayarlar</b><span>Ses ve kablo rengi</span></button>
     </nav>
   </div>
@@ -213,6 +222,48 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <div class="edcard"><svg id="edSvg" role="img" aria-label="Şema çizim alanı"></svg></div>
   <div class="opts" style="margin-top:12px"><button class="btn" id="edUndo">Geri al</button><button class="btn" id="edClear">Temizle</button><button class="btn pri" id="edBuild">Breadboard’a kur</button></div>
 </section>
+<section class="view page" id="v-yardim" hidden>
+  <div class="pagehd"><button class="btn back" data-back>‹ Geri</button><h1>Yardım rehberi</h1></div>
+  <nav class="homenav">
+    <button class="hbtn" data-go="yardim-akim"><b>Akım nasıl ölçülür?</b><span>Ampermetreyi seri bağlamak, multimetre ayarı ve sık yapılan hatalar</span></button>
+  </nav>
+  <p class="hint" style="margin-top:14px">Yeni konular yakında eklenecek.</p>
+</section>
+<section class="view page" id="v-yardim-akim" hidden>
+  <div class="pagehd"><button class="btn back" data-back>‹ Geri</button><h1>Akım nasıl ölçülür?</h1></div>
+  <article class="guide">
+    <div class="gkey"><b>Kısaca:</b> Akım ölçerken multimetre devreye <b>seri</b> bağlanır. Yani devreyi bir yerden açarsın ve akımın multimetrenin içinden geçmesini sağlarsın.</div>
+    <div class="gfigs" id="gAkimFig"></div>
+    <h2>Neden seri?</h2>
+    <p>Ampermetrenin iç direnci neredeyse sıfırdır. Seri bağlayınca devreyi bozmadan akımı ölçer. Paralel bağlarsan kaynağın uçlarını kısa devre eder, çok büyük akım geçer ve multimetrenin sigortası atar.</p>
+    <h2>Laboratuvarda adım adım</h2>
+    <ol>
+      <li>Güç kaynağını kapat.</li>
+      <li>Multimetreyi <b>mA</b> kademesine al. Akımın büyük olabileceğini düşünüyorsan <b>10 A</b> kademesiyle başla.</li>
+      <li>Kırmızı probu multimetrenin <b>mA</b> (ya da <b>10 A</b>) girişine, siyah probu <b>COM</b> girişine tak. Gerilim ölçerken kullandığın V girişinde kalmasın.</li>
+      <li>Akımını ölçmek istediğin yerdeki kabloyu bir ucundan çıkar. Devre orada açılmış olur.</li>
+      <li>Kırmızı probu açtığın yerin kaynağın + tarafına yakın ucuna, siyah probu öbür ucuna değdir. Akım kırmızıdan girip siyahtan çıkar.</li>
+      <li>Gücü aç ve ekrandaki değeri oku. Değer eksi çıkarsa probları ters bağlamışsındır.</li>
+      <li>Ölçüm bitince gücü kapat, kabloyu yerine tak ve kırmızı probu tekrar <b>V</b> girişine al.</li>
+    </ol>
+    <h2>Uygulamada nasıl yapılır?</h2>
+    <ol>
+      <li>Multimetre panelinde <b>mA⎓</b> düğmesine dokun.</li>
+      <li><b>Seç</b> aracıyla akımını ölçeceğin kabloya dokun ve <b>Sil</b> de.</li>
+      <li><b>Kırmızı uç</b> aracını seç, kablonun + tarafındaki ucunun takılı olduğu deliğe dokun.</li>
+      <li><b>Siyah uç</b> aracını seç, kablonun öbür ucunun takılı olduğu deliğe dokun.</li>
+      <li>Gücü aç. Akım multimetrenin ekranında mA olarak görünür.</li>
+    </ol>
+    <p><button class="btn pri" id="gAkimDemo">Örneği deney masasında aç</button></p>
+    <h2>Sık yapılan hatalar</h2>
+    <ul>
+      <li><b>Paralel bağlamak:</b> Probları bir parçanın iki ucuna ya da kaynağın uçlarına değdirmek. Sigorta atar. Uygulamada da “Multimetre sigortası attı” uyarısı çıkar ve kısa devre yolu kırmızı yanar.</li>
+      <li><b>Kırmızı probu A girişinde unutmak:</b> Sonra gerilim ölçmeye kalkınca multimetre kısa devre olur. Akım ölçümü bitince probu hemen V girişine al.</li>
+      <li><b>Kademeyi V’de bırakmak:</b> Multimetre seri bağlıyken V kademesindeyse devre neredeyse hiç akım geçirmez, LED yanmaz ve ölçüm anlamsız olur.</li>
+      <li><b>Devreyi açmadan ölçmeye çalışmak:</b> Kablo yerindeyken problar paralel kalır, akımın çoğu kablodan geçer.</li>
+    </ul>
+  </article>
+</section>
 <div class="view" id="v-masa" hidden>
 <header>
   <div class="hdtext">
@@ -223,6 +274,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <div class="hdbtns">
     <button class="btn" id="saveOpen" aria-label="Devreyi kaydet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span class="lg">Devreyi kaydet</span><span class="sh">Kaydet</span></button>
     <button class="btn" id="listOpen" aria-label="Kayıtlı devreler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lg">Kayıtlı devreler</span><span class="sh">Kayıtlılar</span></button>
+    <button class="btn" data-go="yardim" aria-label="Yardım rehberi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg><span class="lg">Yardım</span><span class="sh">Yardım</span></button>
   </div>
 </header>
 <main>
@@ -920,13 +972,13 @@ function problems(r){
   const P=[],pr=S.protect,yan=pr?'yanacaktı':'yandı';
   const meterShort=S.meter.mode==='A'&&S.meter.fuse&&S.meter.red&&S.meter.black&&Math.abs(r.meter.i||0)>FUSE;
   if(S.supply.on&&!meterShort&&r.mode==='CC'&&r.vP/Math.max(r.isup,1e-9)<2)
-    P.push({sev:'burn',fatal:true,title:'Kısa devre',body:`Kaynağın + ve − tarafı neredeyse dirençsiz birleşmiş. Güç kaynağı ${fmtI(S.supply.ilim)} akım sınırına dayandı.`+(pr?'':' Gerçekte kablolar ısınır, kaynakta akım sınırı olmasaydı bir şeyler yanardı.')});
+    P.push({sev:'burn',fatal:true,short:true,title:'Kısa devre',body:`Kaynağın + ve − tarafı neredeyse dirençsiz birleşmiş. Güç kaynağı ${fmtI(S.supply.ilim)} akım sınırına dayandı.`+(pr?'':' Gerçekte kablolar ısınır, kaynakta akım sınırı olmasaydı bir şeyler yanardı.')});
   for(const p of S.parts){
     const d=r.parts[p.id];if(!d)continue;
     if(p.burnt){P.push({sev:'info',title:pname(p)+' yanmış',body:'Seç aracıyla üstüne dokun, sonra “Yenisiyle değiştir” de.',id:p.id});continue}
     if(p.type==='ic'){icProblems(p,d,P,yan);continue}
     if(p.type==='seg'){segProblems(p,d,P,yan);continue}
-    if(p.type==='vdc'){if(Math.abs(d.i)>1)P.push({sev:'burn',fatal:true,id:p.id,title:'DC kaynak kısa devre',body:`İkinci kaynağın uçları neredeyse dirençsiz birleşmiş, ${fmtI(d.i)} akım çekiliyor. Kaynakla seri bir direnç olduğundan emin ol.`});continue}
+    if(p.type==='vdc'){if(Math.abs(d.i)>1)P.push({sev:'burn',fatal:true,short:true,id:p.id,title:'DC kaynak kısa devre',body:`İkinci kaynağın uçları neredeyse dirençsiz birleşmiş, ${fmtI(d.i)} akım çekiliyor. Kaynakla seri bir direnç olduğundan emin ol.`});continue}
     if(p.type==='sw'||p.type==='cap'||p.type==='sig'||p.type==='ind')continue;
     const same=netOf(p.a.r,p.a.c)===netOf(p.b.r,p.b.c);
     if(p.type!=='wire'&&same)P.push({sev:'info',title:pname(p)+' devre dışı',body:'İki bacağı aynı sıraya takılmış. Breadboard’da aynı sıradaki 5 delik birbirine bağlıdır, akım parçanın içinden değil breadboard’dan geçer.',id:p.id});
@@ -943,7 +995,7 @@ function problems(r){
   }
   const m=S.meter;
   if(m.red&&m.black){
-    if((m.mode==='A'||m.mode==='Aac')&&m.fuse&&Math.abs(r.meter.i)+(r.meter.iac||0)*Math.SQRT2>FUSE)P.push({sev:'burn',fatal:true,title:'Multimetre sigortası '+(pr?'atacaktı':'attı'),body:`Multimetre mA kademesinde ve üzerinden ${fmtI(r.meter.i)} geçiyor, sınır 200 mA. Akım ölçerken multimetre devreye seri bağlanır, paralel değil. Gerilim ölçmek istiyorsan kademeyi V’ye al.`,apply:()=>m.fuse=false});
+    if((m.mode==='A'||m.mode==='Aac')&&m.fuse&&Math.abs(r.meter.i)+(r.meter.iac||0)*Math.SQRT2>FUSE)P.push({sev:'burn',fatal:true,short:true,meter:true,title:'Multimetre sigortası '+(pr?'atacaktı':'attı'),body:`Multimetre mA kademesinde ve üzerinden ${fmtI(r.meter.i)} geçiyor, sınır 200 mA. Akım ölçerken multimetre devreye seri bağlanır, paralel değil. Gerilim ölçmek istiyorsan kademeyi V’ye al.`,apply:()=>m.fuse=false});
     if(m.mode==='O'&&S.supply.on)P.push({sev:'warn',title:'Devre enerjiliyken direnç ölçülmez',body:'Önce güç kaynağını kapat, sonra ölç. Yoksa ölçüm yanlış çıkar, multimetre de zarar görebilir.'});
   }
   if(r.ac&&!r.ac.ok)P.push({sev:'info',title:'AC analizi yapılamıyor',body:'Sinyal jeneratörlü devrelerde AC çözüm sadece direnç, kondansatör ve bobinden oluşan devrelerde çalışıyor. LED, entegre ya da anahtar varsa jeneratör 50 Ω’luk bir direnç gibi davranır.'});
@@ -975,8 +1027,10 @@ function icProblems(p,d,P,yan){
 }
 function evaluate(opt){
   ui.danger=[];let msgs=[],r;
+  let short=null;
   for(let pass=0;pass<10;pass++){
     r=simulate(S,opt);const pb=problems(r),fatal=pb.filter(p=>p.fatal);
+    if(!short){const s=shortPath(r,fatal);if(s){short=s;const f=fatal.find(p=>p.short);if(f)f.body+=' Kısa devrenin geçtiği yol breadboard’da kırmızı yanıp sönüyor.'}}
     if(!fatal.length){msgs.push(...pb);break}
     if(S.protect){
       ui.danger=fatal.map(p=>p.id).filter(Boolean);
@@ -988,6 +1042,18 @@ function evaluate(opt){
   }
   setMsgs(msgs);
   ui.res=r;
+  ui.short=short?{...short,key:snap()}:null;
+  if(short)ui.danger=[...new Set([...(ui.danger||[]),...short.ids])];
+}
+// Kısa devre olunca, kaynağın akımının büyük kısmını taşıyan parçaları (kısa devre yolunu) bulur.
+function shortPath(r,fatal){
+  const sh=fatal.filter(p=>p.short);if(!sh.length)return null;
+  let ref=Math.abs(r.isup||0);
+  for(const p of S.parts)if(p.type==='vdc'&&r.parts[p.id])ref=Math.max(ref,Math.abs(r.parts[p.id].i));
+  const meter=sh.some(p=>p.meter);if(meter)ref=Math.max(ref,Math.abs(r.meter.i||0));
+  if(ref<=0)return null;
+  const ids=S.parts.filter(p=>!['ic','seg','sw'].includes(p.type)&&r.parts[p.id]&&Math.abs(r.parts[p.id].i)>=0.3*ref).map(p=>p.id);
+  return {ids,probes:meter?['red','black']:[]};
 }
 const OKMSG={sev:'ok',title:'Devre sorunsuz çalışıyor',body:'Parçalara dokunarak gerilim ve akım değerlerini görebilirsin.'};
 function setMsgs(msgs){
@@ -1518,7 +1584,16 @@ function renderBoard(){
   const partsHtml=S.parts.map(p=>D&&D.ids&&D.ids.includes(p.id)?gh(drawPart(shifted(p,D.dr,D.dc))):drawPart(p)).join('');
   const prb=Object.keys(PROBES).map(k=>D&&D.probe===k?gh(drawProbe(k,{r:getProbe(k).r+D.dr,c:getProbe(k).c+D.dc})):drawProbe(k)).join('');
   window.dispatchEvent(new Event('sdm-render'));
-  svg.innerHTML=`<defs><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs>`+drawBoard()+`<g class="parts">${partsHtml}</g>`+prb;
+  let sg='';
+  if(ui.short&&ui.short.key===H.cur){
+    for(const p of S.parts){if(!ui.short.ids.includes(p.id))continue;
+      const x1=hx(p.a.c),y1=hy(p.a.r),x2=hx(p.b.c),y2=hy(p.b.r),mx=(x1+x2)/2,my=(y1+y2)/2;
+      const d=p.type==='wire'?`M${x1} ${y1}Q${mx} ${my-Math.min(22,Math.hypot(x2-x1,y2-y1)*0.25)} ${x2} ${y2}`:`M${x1} ${y1}L${x2} ${y2}`;
+      sg+=`<path d="${d}" stroke="#ff2a12" stroke-width="16" stroke-linecap="round" fill="none" filter="url(#glow)"/><path d="${d}" stroke="#ff5a3c" stroke-width="7" stroke-linecap="round" fill="none"/>`}
+    for(const k of ui.short.probes){const q=getProbe(k);if(q)sg+=`<circle cx="${hx(q.c)}" cy="${hy(q.r)}" r="13" fill="#ff2a12" filter="url(#glow)"/>`}
+    if(sg)sg=`<g class="shortglow">${sg}</g>`;
+  }
+  svg.innerHTML=`<defs><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs>`+drawBoard()+sg+`<g class="parts">${partsHtml}</g>`+prb;
 }
 const selBusy=()=>{const a=document.activeElement;return !!a&&(a.tagName==='SELECT'||a.tagName==='INPUT')&&!!a.closest('#opts,#info')};
 function renderMsgs(){const h=ui.msgs.map(m=>`<div class="msg ${m.sev}"><b>${m.title}</b><p>${m.body}</p></div>`).join('');if($('msgs').innerHTML!==h)$('msgs').innerHTML=h}
@@ -2097,23 +2172,39 @@ function soundDiff(){
   if(now.pr!==pv.pr){sfx('probe');return}
   if(now.sw!==pv.sw){sfx('sw');return}
 }
-const NOUI=new Set(['edUndo','power','toggle','undo','redo','del','delSel','renew','clear','setTest','setSound']);
+const NOUI=new Set(['gAkimDemo','edUndo','power','toggle','undo','redo','del','delSel','renew','clear','setTest','setSound']);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||NOUI.has(b.id)||b.dataset.pre||b.dataset.pre2||b.dataset.pre3)return;sfx('ui')},true);
+
+// ---- yardım rehberi ----
+function guideFigs(){
+  const k=SCH.ink,A=(x,y)=>`<circle cx="${x}" cy="${y}" r="15" fill="#fff" stroke="${k}" stroke-width="1.8"/><text x="${x}" y="${y+5}" font-size="15" font-weight="700" text-anchor="middle" fill="${k}">A</text>`;
+  const ok=`<svg viewBox="0 0 240 150" font-family="${SCH.font}">${schLine([[40,30],[200,30],[200,120],[40,120],[40,30]])}<rect x="22" y="50" width="36" height="50" fill="#fff"/>${schSym({type:'psu'},40,75,false)}<rect x="185" y="50" width="30" height="50" fill="#fff"/>${schSym({type:'res'},200,75,false)}${schTxt(212,79,'R',{fw:700})}<rect x="100" y="14" width="40" height="32" fill="#fff"/>${A(120,30)}${schTxt(120,140,'',{})}</svg>`;
+  const bad=`<svg viewBox="0 0 240 150" font-family="${SCH.font}">${schLine([[40,30],[200,30],[200,120],[40,120],[40,30]])}<rect x="22" y="50" width="36" height="50" fill="#fff"/>${schSym({type:'psu'},40,75,false)}<rect x="185" y="50" width="30" height="50" fill="#fff"/>${schSym({type:'res'},200,75,false)}${schTxt(212,79,'R',{fw:700})}${schLine([[120,30],[120,60]])}${schLine([[120,90],[120,120]])}${A(120,75)}${schDot(120,30)}${schDot(120,120)}<path d="M100 55l40 40M140 55l-40 40" stroke="#c0392b" stroke-width="3" opacity=".8"/></svg>`;
+  $('gAkimFig').innerHTML=`<div class="gfig ok">${ok}<b>Doğru: seri bağlı</b></div><div class="gfig bad">${bad}<b>Yanlış: paralel bağlı, sigorta atar</b></div>`;
+}
+$('gAkimDemo').addEventListener('click',()=>{
+  const prot=S.protect;S=DEF();S.protect=prot;S.cols=30;setCols(30);
+  LEDOK().slice(1).forEach(p=>{p.id=S.nid++;S.parts.push(p)});
+  S.meter={mode:'A',red:{r:0,c:1},black:{r:2,c:1},fuse:true};S.supply.on=true;S.supply.v=5;scBuf.length=0;setSel([]);ui.tool='select';ui.pending=null;ui.strip=null;
+  commit();navFromMenu=true;location.hash='masa';
+  setTimeout(()=>toast('Kırmızı uç + raya, siyah uç direncin sırasına takılı. Akım multimetrenin içinden geçiyor.'),150);
+});
 
 // ---- sayfalar: ana menü, deney masası, şema çiz, ayarlar ----
 let navFromMenu=false;
 function route(){
-  let h=location.hash.slice(1);if(!['masa','sema','ayarlar'].includes(h))h='menu';
+  let h=location.hash.slice(1);if(!['masa','sema','ayarlar','yardim','yardim-akim'].includes(h))h='menu';
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+h);
   if(h==='masa'){render();drawScope()}
   if(h==='ayarlar')renderSettings();
+  if(h==='yardim-akim')guideFigs();
   if(h==='sema'&&window.schEdRender)schEdRender();
   window.scrollTo(0,0);
 }
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){navFromMenu=true;location.hash=g.dataset.go;return}
-  if(e.target.closest('[data-back]')){if(navFromMenu)history.back();else location.replace('#menu')}
+  if(e.target.closest('[data-back]')){if(navFromMenu)history.back();else location.replace(location.hash==='#yardim-akim'?'#yardim':'#menu')}
 });
 $('homeSaved').addEventListener('click',()=>{navFromMenu=true;location.hash='masa';setTimeout(()=>{renderSaved();openDlg('listDlg')},60)});
 
