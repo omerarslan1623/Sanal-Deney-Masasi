@@ -16,7 +16,28 @@
 :root[data-theme=light]{--bg:#1a4562;--bg2:#143a54}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto}
+header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px 16px}
+.hdtext{flex:1 1 260px}
+.hdbtns{display:flex;gap:8px;flex-wrap:wrap}
+.hdbtns .btn{display:inline-flex;align-items:center;gap:7px}
+.hdbtns svg{width:18px;height:18px;flex:none}
+.sh{display:none}
+@media(max-width:620px){header{flex-wrap:nowrap}.hdtext{flex:1 1 auto}.hdbtns{flex-direction:column;flex:none}.hdbtns .btn{padding:0 12px;min-height:42px}.lg{display:none}.sh{display:inline}}
+.modal{position:fixed;inset:0;z-index:55;background:rgba(5,15,24,.66);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{width:min(100%,440px);max-height:min(86vh,640px);display:flex;flex-direction:column;gap:12px;background:#163a55;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.mbox h2{margin:0;font-size:19px}
+.mbox p{margin:0;color:#dbe7ee}
+.mbox input[type=text]{min-height:48px;border-radius:10px;border:1px solid var(--line);background:#0f2a3d;color:inherit;font:inherit;font-size:16px;padding:0 12px;width:100%}
+.mact{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.btn.pri{background:#fff;color:#123047;border-color:#fff}
+.btn.dng{background:var(--burn);color:#fff;border-color:var(--burn)}
+.slist{list-style:none;margin:0;padding:0;overflow-y:auto;display:grid;gap:8px;overscroll-behavior:contain}
+.slist li{display:flex;align-items:stretch;gap:6px}
+.sopen{flex:1;text-align:left;min-height:56px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);cursor:pointer;display:grid}
+.sopen b{font-size:16px;overflow-wrap:anywhere}.sopen small{color:var(--mute);font-size:13px}
+.sdel{flex:none;width:48px;border-radius:12px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-size:22px;line-height:1;color:#ffb4a6}
+.sempty{color:var(--mute)}
 h1{font-size:clamp(26px,5vw,38px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
 header p{margin:0;color:var(--mute);max-width:62ch}
 main{max-width:1240px;margin:0 auto;padding:12px max(4vw,14px) 40px;display:grid;gap:14px}
@@ -114,8 +135,14 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
 </head>
 <body>
 <header>
-  <h1>Sanal Deney Masası</h1>
-  <p>Devreyi önce burada kur. Bir şey yanacaksa sana nedenini ve nasıl düzelteceğini söyler, gerçek malzeme yanmaz.</p>
+  <div class="hdtext">
+    <h1>Sanal Deney Masası</h1>
+    <p>Devreyi önce burada kur. Bir şey yanacaksa sana nedenini ve nasıl düzelteceğini söyler, gerçek malzeme yanmaz.</p>
+  </div>
+  <div class="hdbtns">
+    <button class="btn" id="saveOpen" aria-label="Devreyi kaydet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span class="lg">Devreyi kaydet</span><span class="sh">Kaydet</span></button>
+    <button class="btn" id="listOpen" aria-label="Kayıtlı devreler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lg">Kayıtlı devreler</span><span class="sh">Kayıtlılar</span></button>
+  </div>
 </header>
 <main>
   <div class="boardwrap">
@@ -173,6 +200,22 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <p class="v3d-hint">Döndürmek için tek parmakla sürükle, yakınlaştırmak için iki parmakla sıkıştır, kaydırmak için iki parmakla sürükle. Giriş anahtarlarına dokununca 0/1 değişir.</p>
   </div>
 </div>
+<div class="modal" id="saveDlg" hidden><form class="mbox" id="saveForm" role="dialog" aria-modal="true" aria-labelledby="saveT">
+  <h2 id="saveT">Devreyi kaydet</h2>
+  <label for="saveName">Devrenin adı</label>
+  <input type="text" id="saveName" maxlength="60" autocomplete="off" placeholder="Örneğin: 3 Aralık VE kapısı devresi">
+  <div class="mact"><button type="button" class="btn" data-close>Vazgeç</button><button type="submit" class="btn pri">Kaydet</button></div>
+</form></div>
+<div class="modal" id="listDlg" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="listT">
+  <h2 id="listT">Kayıtlı devreler</h2>
+  <ul class="slist" id="slist"></ul>
+  <div class="mact"><button type="button" class="btn" data-close>Kapat</button></div>
+</div></div>
+<div class="modal" id="delDlg" hidden><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="delT" aria-describedby="delP">
+  <h2 id="delT">Devreyi sil</h2>
+  <p id="delP"></p>
+  <div class="mact"><button type="button" class="btn" id="delNo">Vazgeç</button><button type="button" class="btn dng" id="delYes">Evet, sil</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 <script>
 {
@@ -1339,6 +1382,44 @@ function drawScope(){
 {const scro=new ResizeObserver(()=>drawScope());scro.observe($('scv').parentElement)}
 $('vset').addEventListener('input',e=>{S.supply.v=+e.target.value;commit()});
 $('iset').addEventListener('input',e=>{S.supply.ilim=ILIM[+e.target.value];commit()});
+// ---- kayıtlı devreler ----
+const SKEY='sanal-deney-kayitlar';
+const loadSaved=()=>{try{const a=JSON.parse(localStorage.getItem(SKEY));return Array.isArray(a)?a:[]}catch(e){return []}};
+const storeSaved=a=>{try{localStorage.setItem(SKEY,JSON.stringify(a));return true}catch(e){return false}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+let delId=null;
+// açık pencereler yığını: telefonun geri tuşu en üstteki pencereyi kapatır
+const dlgs=[];
+function openDlg(id){const d=$(id);d.hidden=false;dlgs.push(id);history.pushState({dlg:id},'');const f=d.querySelector('input,.sopen,button');if(f)f.focus()}
+function closeDlg(id){if(dlgs[dlgs.length-1]===id)history.back();else{$(id).hidden=true;const i=dlgs.indexOf(id);if(i>=0)dlgs.splice(i,1)}}
+window.addEventListener('popstate',()=>{const id=dlgs.pop();if(id)$(id).hidden=true});
+function renderSaved(){
+  const a=loadSaved();
+  $('slist').innerHTML=a.length?a.map(x=>`<li><button class="sopen" data-sload="${x.id}"><b>${esc(x.name)}</b><small>${x.data.parts.length} parça</small></button><button class="sdel" data-sdel="${x.id}" aria-label="${esc(x.name)} devresini sil">×</button></li>`).join(''):'<li class="sempty">Henüz kayıtlı devre yok. Bir devre kurup “Devreyi kaydet”e dokun.</li>';
+}
+$('saveOpen').addEventListener('click',()=>{if(!S.parts.length){toast('Masada kaydedilecek devre yok');return}$('saveName').value='';openDlg('saveDlg')});
+$('listOpen').addEventListener('click',()=>{renderSaved();openDlg('listDlg')});
+$('saveForm').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('saveName').value.trim();
+  if(!name){toast('Devreye bir ad ver');$('saveName').focus();return}
+  const a=loadSaved();a.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,data:JSON.parse(JSON.stringify(S))});
+  if(!storeSaved(a)){toast('Kaydedilemedi, telefonda yer kalmamış olabilir');return}
+  closeDlg('saveDlg');toast('“'+name+'” kaydedildi');
+});
+document.querySelectorAll('.modal').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))closeDlg(m.id)});
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dlgs.length){e.stopPropagation();closeDlg(dlgs[dlgs.length-1])}},true);
+$('slist').addEventListener('click',e=>{
+  const ld=e.target.closest('[data-sload]'),dl=e.target.closest('[data-sdel]');
+  if(dl){const x=loadSaved().find(q=>q.id===dl.dataset.sdel);if(!x)return;delId=x.id;$('delP').textContent='“'+x.name+'” devresini silmek istediğinden emin misin? Bu işlem geri alınamaz.';openDlg('delDlg');$('delNo').focus();return}
+  if(ld){const x=loadSaved().find(q=>q.id===ld.dataset.sload);if(!x)return;
+    const prot=S.protect;S=Object.assign(DEF(),JSON.parse(JSON.stringify(x.data)));S.protect=prot;setCols(S.cols);scBuf.length=0;setSel([]);ui.tool='select';ui.pending=null;ui.strip=null;commit();
+    closeDlg('listDlg');toast('“'+x.name+'” açıldı');$('boardBox').scrollLeft=0}
+});
+$('delNo').addEventListener('click',()=>{delId=null;closeDlg('delDlg')});
+$('delYes').addEventListener('click',()=>{const a=loadSaved().filter(q=>q.id!==delId);storeSaved(a);delId=null;closeDlg('delDlg');renderSaved();toast('Devre silindi')});
+
 // 3D görünümün devreyi okuyabilmesi için köprü
 window.SDM={get S(){return S},get ui(){return ui},cols:()=>COLS,hx,hy,BW,ICS,LEDS,PMAX,PROBES,icPin,pinsOf,bands,outLevels,getProbe,t2,fmtC,fmtL,fmtF,
   toggle(id){const p=S.parts.find(q=>q.id===id);if(p&&p.type==='sw'){p.on=!p.on;commit()}},
