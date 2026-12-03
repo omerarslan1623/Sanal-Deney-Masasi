@@ -38,6 +38,17 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .sopen b{font-size:16px;overflow-wrap:anywhere}.sopen small{color:var(--mute);font-size:13px}
 .sdel{flex:none;width:48px;border-radius:12px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-size:22px;line-height:1;color:#ffb4a6}
 .sempty{color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts .btn{display:inline-flex;align-items:center;gap:6px}.acts svg{width:18px;height:18px}
+.btn:disabled{opacity:.4;cursor:default}
+.wsw{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-weight:600;font-size:14px}
+.wsw i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.7)}
+.wsw[aria-pressed=true]{background:#fff;color:#123047;border-color:#fff}.wsw[aria-pressed=true] i{border-color:#123047}
+.tt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tt th,.tt td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--line)}
+.tt th{color:var(--mute);font-weight:700;position:sticky;top:0;background:#163a55}
+.tt .sep{border-left:2px solid rgba(255,255,255,.3)}
+.ttwrap{overflow:auto;overscroll-behavior:contain}
 h1{font-size:clamp(26px,5vw,38px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
 header p{margin:0;color:var(--mute);max-width:62ch}
 main{max-width:1240px;margin:0 auto;padding:12px max(4vw,14px) 40px;display:grid;gap:14px}
@@ -150,6 +161,11 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <div class="opts"><span class="hint" style="margin:0">Breadboard:</span><span class="seg" id="colsSeg"></span><span class="swipe" id="swipe">Tamamını görmek için yana kaydır.</span><button class="btn open3d" id="open3d">3D görünüm</button></div>
   </div>
   <section class="left">
+    <div class="acts">
+      <button class="btn" id="undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Geri al</button>
+      <button class="btn" id="redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Yinele</button>
+      <button class="btn" id="ttOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M12 4v16"/></svg>Doğruluk tablosu</button>
+    </div>
     <div class="tools" id="tools"></div>
     <div class="opts" id="opts"></div>
     <p class="hint" id="hint"></p>
@@ -215,6 +231,11 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <h2 id="delT">Devreyi sil</h2>
   <p id="delP"></p>
   <div class="mact"><button type="button" class="btn" id="delNo">Vazgeç</button><button type="button" class="btn dng" id="delYes">Evet, sil</button></div>
+</div></div>
+<div class="modal" id="ttDlg" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="ttT">
+  <h2 id="ttT">Doğruluk tablosu</h2>
+  <div id="ttBody"></div>
+  <div class="mact"><button type="button" class="btn" data-close>Kapat</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -770,6 +791,8 @@ const LV=[1e-3,4.7e-3,10e-3,47e-3,100e-3],VDCV=[1.5,3,5,6,9,10,12,15,24],SIGA=[0
 const TD=[1e-6,2e-6,5e-6,1e-5,2e-5,5e-5,1e-4,2e-4,5e-4,0.001,0.002,0.005,0.01,0.02,0.05,0.1,0.2,0.5],VD=[0.05,0.1,0.2,0.5,1,2,5];
 const ILIM=[0.01,0.02,0.05,0.1,0.2,0.5,1,2];
 const WCOL=['#e0452b','#1f6fd1','#1d9a5b','#f0a400','#7a43c8','#2b2b2b'];
+const WNAMES=[['#e0452b','Kırmızı'],['#2b2b2b','Siyah'],['#1f6fd1','Mavi'],['#1d9a5b','Yeşil'],['#f0a400','Sarı'],['#7a43c8','Mor'],['#f2f2f2','Beyaz']];
+const wswatch=(c,on,attr)=>`<button class="wsw" ${attr}="${c}" aria-pressed="${on}">${c==='auto'?'Otomatik':`<i style="background:${c}"></i>${WNAMES.find(w=>w[0]===c)[1]}`}</button>`;
 const BAND=['#111','#7a4a21','#d22','#f07a10','#f2d200','#1c9c3c','#1f5fd6','#7a3cc4','#888','#fafafa'];
 const t2=x=>String(+x.toFixed(2)).replace('.',',');
 const fmtR=v=>v>=1e6?t2(v/1e6)+' MΩ':v>=1e3?t2(v/1e3)+' kΩ':t2(v)+' Ω';
@@ -789,7 +812,7 @@ const DEF=()=>({parts:[],supply:{on:false,v:5,ilim:0.5},meter:{mode:'off',red:nu
 let S=DEF();
 try{const s=JSON.parse(localStorage.getItem('sanal-deney-v1'));if(s&&s.parts)S=Object.assign(DEF(),s)}catch(e){}
 setCols(S.cols);
-const ui={ss:new Set(),multi:false,tool:'select',resVal:330,capVal:100e-9,vdcVal:5,indVal:4.7e-3,sigAmp:5,sigF:1000,ledColor:'red',chip:'7408',pending:null,sel:null,strip:null,msgs:[],danger:[],res:null};
+const ui={ss:new Set(),multi:false,tool:'select',resVal:330,capVal:100e-9,vdcVal:5,indVal:4.7e-3,sigAmp:5,sigF:1000,ledColor:'red',wireCol:'auto',chip:'7408',pending:null,sel:null,strip:null,msgs:[],danger:[],res:null};
 
 const FINE=matchMedia('(pointer:fine)').matches;
 const TOOLS=[['select','Seç'],['wire','Kablo'],['res','Direnç'],['led','LED'],['cap','Kondansatör'],['ind','Bobin'],['vdc','DC kaynak'],['sig','Sinyal jeneratörü'],['ic','Entegre'],['seg','Display'],['sw','Giriş anahtarı'],['red','Kırmızı uç','#e0452b'],['black','Siyah uç','#222'],['ch1','CH1','#f2c230'],['ch2','CH2','#22c3e6']];
@@ -882,7 +905,52 @@ function setMsgs(msgs){
   if(!ui.msgs.length&&S.supply.on&&S.parts.length)ui.msgs=[OKMSG];
 }
 function isDynamic(){return S.supply.on&&!S.parts.some(p=>p.type==='sig'&&!p.burnt)&&S.parts.some(p=>!p.burnt&&(p.type==='cap'||(p.type==='ic'&&p.chip==='555')))}
-function commit(){const dyn=isDynamic();evaluate(dyn?{dt:0.001}:undefined);save();render();if(isDynamic())ensureLoop()}
+function commit(){const dyn=isDynamic();evaluate(dyn?{dt:0.001}:undefined);record();save();render();if(isDynamic())ensureLoop()}
+// ---- geri al / yinele ----
+// Devrenin yapısını (parçalar, uçlar, breadboard boyu) her değişiklikte not alır. Güç ayarları geçmişe girmez.
+const H={past:[],future:[],cur:null};
+function snap(){return JSON.stringify({parts:S.parts.map(({st,...p})=>p),meter:{red:S.meter.red,black:S.meter.black},scope:{ch1:S.scope.ch1,ch2:S.scope.ch2},cols:S.cols})}
+function record(){
+  const s=snap();if(s===H.cur)return;
+  if(H.cur!==null){H.past.push(H.cur);if(H.past.length>100)H.past.shift();H.future.length=0}
+  H.cur=s;
+}
+function restore(s){
+  const o=JSON.parse(s),old=new Map(S.parts.map(p=>[p.id,p]));
+  S.parts=o.parts.map(p=>{const q=old.get(p.id);if(q&&q.st&&p.type==='ic'&&q.chip===p.chip)p.st=q.st;return p});
+  S.meter.red=o.meter.red;S.meter.black=o.meter.black;S.scope.ch1=o.scope.ch1;S.scope.ch2=o.scope.ch2;
+  S.cols=o.cols;setCols(o.cols);S.nid=Math.max(S.nid,...S.parts.map(p=>p.id+1));
+  H.cur=s;ui.pending=null;ui.strip=null;setSel([...ui.ss].filter(id=>S.parts.some(p=>p.id===id)));commit();
+}
+function undo(){if(!H.past.length){toast('Geri alınacak adım yok');return}H.future.push(H.cur);restore(H.past.pop())}
+function redo(){if(!H.future.length){toast('Yinelenecek adım yok');return}H.past.push(H.cur);restore(H.future.pop())}
+
+// ---- doğruluk tablosu ----
+// Giriş anahtarlarının bütün 0/1 durumlarını tek tek dener ve LED'lerin yanıp yanmadığına bakar.
+function showTruth(){
+  const sws=S.parts.filter(p=>p.type==='sw').sort((a,b)=>(a.label||'~').localeCompare(b.label||'~','tr')||a.a.c-b.a.c||a.a.r-b.a.r);
+  const leds=S.parts.filter(p=>p.type==='led').sort((a,b)=>(a.label||'~').localeCompare(b.label||'~','tr')||a.a.c-b.a.c);
+  let body;
+  if(!sws.length||!leds.length)body='<p>Tablo için devrede en az bir <b>giriş anahtarı</b> ve çıkışı gösteren bir <b>LED</b> olmalı. Anahtarlar girişler, LED’ler çıkışlar olarak alınır.</p>';
+  else if(sws.length>6)body='<p>En fazla 6 giriş anahtarıyla tablo çıkarabilirim. Bu devrede '+sws.length+' anahtar var.</p>';
+  else{
+    let g=0,c=0;
+    const inN=sws.map(p=>p.label||'G'+(++g)),outN=leds.map(p=>p.label||'Ç'+(++c));
+    const rows=[],n=sws.length,base=JSON.stringify(S);
+    for(let m=0;m<(1<<n);m++){
+      const T=JSON.parse(base);T.supply.on=true;
+      const bits=sws.map((p,i)=>(m>>(n-1-i))&1);
+      sws.forEach((p,i)=>{T.parts.find(q=>q.id===p.id).on=!!bits[i]});
+      let r;try{r=simulate(T)}catch(e){r=null}
+      rows.push([bits,leds.map(p=>{const d=r&&r.parts[p.id];return d?(d.on||d.i>2e-4?1:0):'?'})]);
+    }
+    const seq=S.parts.some(p=>p.type==='ic'&&!['gates','dec'].includes(ICS[p.chip].kind));
+    const L=v=>v==='?'?'<span class="lv lvx">?</span>':`<span class="lv lv${v}">${v}</span>`;
+    body=`<div class="ttwrap"><table class="tt"><thead><tr>${inN.map(x=>`<th>${esc(x)}</th>`).join('')}${outN.map((x,i)=>`<th${i?'':' class="sep"'}>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(([b,o])=>`<tr>${b.map(v=>`<td>${v}</td>`).join('')}${o.map((v,i)=>`<td${i?'':' class="sep"'}>${L(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`+
+      `<p class="hint" style="font-size:14px">Girişler anahtarlar, çıkışlar LED’ler. LED yanıyorsa 1, sönükse 0.${inN.some(x=>/^G\d/.test(x))||outN.some(x=>/^Ç\d/.test(x))?' Adı olmayan anahtarlar soldan sağa G1, G2…, LED’ler Ç1, Ç2… diye adlandırıldı.':''}${S.supply.on?'':' Güç kapalı olsa da tablo, güç açıkmış gibi hesaplandı.'}${seq?' Devrede flip-flop ya da 555 var. Böyle devrelerde çıkış önceki duruma da bağlıdır, tabloyu dikkatli yorumla.':''}</p>`;
+  }
+  $('ttBody').innerHTML=body;openDlg('ttDlg');
+}
 const scBuf=[];let simT=0,raf=null,lastT=0,lastRender=0;
 function ensureLoop(){if(!raf&&isDynamic()){lastT=performance.now();raf=requestAnimationFrame(tick)}}
 function tick(now){
@@ -923,7 +991,7 @@ function onHole(r,c){
   if(t==='ind')p.value=ui.indVal;
   if(t==='vdc')p.value=ui.vdcVal;
   if(t==='sig'){p.amp=ui.sigAmp;p.freq=ui.sigF}
-  if(t==='wire')p.col=WCOL[S.parts.filter(q=>q.type==='wire').length%WCOL.length];
+  if(t==='wire')p.col=ui.wireCol!=='auto'?ui.wireCol:WCOL[S.parts.filter(q=>q.type==='wire').length%WCOL.length];
   S.parts.push(p);ui.pending=null;ui.strip=null;commit();
 }
 
@@ -1048,10 +1116,12 @@ document.addEventListener('pointerdown',()=>{ui.pdown=true},true);
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{setTimeout(()=>{ui.pdown=false},0)},true));
 function render(){
   renderBoard();const D=ui.drag;
+  $('undo').disabled=!H.past.length;$('redo').disabled=!H.future.length;
   $('colsSeg').innerHTML=`<button data-cols="30" aria-pressed="${COLS===30}">Yarım boy, 30 sütun</button><button data-cols="60" aria-pressed="${COLS===60}">Tam boy, 60 sütun</button>`;
   $('swipe').classList.toggle('always',COLS===60);
   $('tools').innerHTML=TOOLS.map(([k,l,c])=>`<button class="tool" data-tool="${k}" aria-pressed="${ui.tool===k}">${c?`<span class="dot" style="background:${c}"></span>`:''}${l}</button>`).join('')+`<button class="tool" id="clear">Temizle</button>`;
   let o='';
+  if(ui.tool==='wire')o=`<span class="hint" style="margin:0">Kablo rengi:</span>`+['auto',...WNAMES.map(w=>w[0])].map(c=>wswatch(c,ui.wireCol===c,'data-wcol')).join('');
   if(ui.tool==='res')o=`<label for="resv">Değer</label><select id="resv">${RESV.map(v=>`<option value="${v}" ${v===ui.resVal?'selected':''}>${fmtR(v)}</option>`).join('')}</select>`;
   if(ui.tool==='ic')o=`<label for="chipc">Entegre</label><select id="chipc">${Object.entries(ICS).map(([k,C])=>`<option value="${k}" ${k===ui.chip?'selected':''}>${C.name}: ${C.desc}</option>`).join('')}</select>`;
   if(ui.tool==='led')o=`<label for="ledc">Renk</label><select id="ledc">${Object.entries(LEDS).map(([k,L])=>`<option value="${k}" ${k===ui.ledColor?'selected':''}>${L.name}</option>`).join('')}</select>`;
@@ -1128,7 +1198,7 @@ function renderInfo(){
     dl=`<dt>Yanan segmentler</dt><dd>${lit||'hiçbiri'}</dd><dt>Görünen</dt><dd>${dg>=0&&dg<10?dg:lit?'tanımsız şekil':'boş'}</dd>`;
     extra='<p class="hint" style="font-size:14px">Ortak anotlu: ortadaki iki bacak (+) 5 V’a bağlanır, segment bacağı 0 V’a çekilince o segment yanar. Her segmente seri direnç bağla.</p>'}
   else if(p.type==='sw'){dl=`<dt>Konum</dt><dd>${p.on?'1 (5 V)':'0 (0 V)'}</dd><dt>Bağlı olduğu yerin gerilimi</dt><dd>${fmtV(d.v)}</dd>`;extra='<div class="opts"><button class="btn" id="toggle">0 / 1 değiştir</button></div>'}
-  else dl=`<dt>Akım</dt><dd>${fmtI(d.i)}</dd>`;
+  else{dl=`<dt>Akım</dt><dd>${fmtI(d.i)}</dd>`;if(p.type==='wire')extra=`<p class="hint" style="font-size:14px;margin-bottom:6px">Kablo rengi</p><div class="opts">${WNAMES.map(w=>wswatch(w[0],p.col===w[0],'data-pcol')).join('')}</div>`}
   el.innerHTML=`<h3>${pname(p)}</h3><dl>${dl}</dl>${extra}<div class="opts" style="margin-top:10px">${p.burnt?'<button class="btn" id="renew">Yenisiyle değiştir</button>':''}<button class="btn" id="del">Sil</button></div>`;
 }
 
@@ -1246,6 +1316,7 @@ const quiet=()=>{ui.justDragged=true;setTimeout(()=>ui.justDragged=false,400)};
 function deleteSel(){if(!ui.ss.size)return;const n=ui.ss.size;S.parts=S.parts.filter(q=>!ui.ss.has(q.id));setSel([]);commit();if(n>1)toast(n+' parça silindi')}
 document.addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName))return;
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='z'||e.key==='Z'||e.key==='y'||e.key==='Y')){e.preventDefault();(e.key==='y'||e.key==='Y'||e.shiftKey)?redo():undo();return}
   if((e.key==='Delete'||e.key==='Backspace')&&ui.ss.size){e.preventDefault();deleteSel()}
   else if(e.key==='Escape'&&ui.ss.size){setSel([]);render()}
 });
@@ -1295,6 +1366,11 @@ document.addEventListener('click',e=>{
   if(t.id==='scOff'){S.scope.ch1=S.scope.ch2=null;commit();return}
   if(t.dataset.prot){S.protect=t.dataset.prot==='1';commit();toast(S.protect?'Koruma modu: tehlike olunca güç kesilir':'Gerçekçi mod: hatalı devrede parçalar yanar');return}
   if(t.id==='power'){S.supply.on=!S.supply.on;commit();return}
+  if(t.dataset.wcol){ui.wireCol=t.dataset.wcol;render();return}
+  if(t.dataset.pcol){const p=S.parts.find(q=>q.id===ui.sel);if(p&&p.type==='wire'){p.col=t.dataset.pcol;commit()}return}
+  if(t.id==='undo'){undo();return}
+  if(t.id==='redo'){redo();return}
+  if(t.id==='ttOpen'){showTruth();return}
   if(t.id==='open3d'){t.disabled=true;import('./lib/view3d.js').then(m=>m.open(window.SDM)).catch(()=>toast('3D görünüm bu cihazda açılamadı')).finally(()=>{t.disabled=false});return}
   if(t.dataset.mm){S.meter.mode=t.dataset.mm;commit();return}
   if(t.id==='fuse'){S.meter.fuse=true;commit();toast('Sigorta değiştirildi');return}
@@ -1424,7 +1500,13 @@ $('delYes').addEventListener('click',()=>{const a=loadSaved().filter(q=>q.id!==d
 window.SDM={get S(){return S},get ui(){return ui},cols:()=>COLS,hx,hy,BW,ICS,LEDS,PMAX,PROBES,icPin,pinsOf,bands,outLevels,getProbe,t2,fmtC,fmtL,fmtF,
   toggle(id){const p=S.parts.find(q=>q.id===id);if(p&&p.type==='sw'){p.on=!p.on;commit()}},
   power(){S.supply.on=!S.supply.on;commit()}};
+// ---- otomatik kayıt ----
+// Masadaki devre her değişiklikte telefona yazılır; uygulama arka plana atılınca ya da kapanınca bir kez daha yazılır.
+const restored=S.parts.length>0;
 commit();
+['pagehide','freeze'].forEach(ev=>addEventListener(ev,save));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
+if(restored)setTimeout(()=>toast('Son devren geri yüklendi'),400);
 }
 </script>
 </body>
