@@ -163,6 +163,17 @@ h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 .gfigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
 .gfig{background:#fff;color:#111;border-radius:12px;padding:10px;text-align:center}.gfig svg{width:100%;height:auto;display:block}
 .gfig b{display:block;font-size:15px;margin-top:4px}.gfig.ok b{color:#1d8a4c}.gfig.bad b{color:#c0392b}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;user-select:none;-webkit-user-select:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary h2,.fold>summary h3{margin:0;flex:1}
+.fold .chev{width:22px;height:22px;flex:none;transition:transform .2s}
+.fold[open] .chev{transform:rotate(180deg)}
+.fold[open]>summary{margin-bottom:10px}
+.fsum{font-family:'Share Tech Mono',monospace;font-size:16px;opacity:.75}
+.fold[open] .fsum{display:none}
+.shelf{border-radius:14px;padding:4px 14px;background:rgba(0,0,0,.18);border:1px solid var(--line);margin-top:8px}
+.shelf[open]{padding-bottom:14px}
+.shelf>summary h3{color:var(--ink);font-size:16px}
 .edcard{background:#fff;border-radius:14px;padding:6px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
 #edSvg{display:block;width:100%;height:auto;max-height:78vh;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #edSvg .edot{fill:transparent;cursor:pointer}#edSvg .ehit{stroke:transparent;stroke-width:22;fill:transparent;pointer-events:none}
@@ -211,8 +222,6 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <div class="setrow col"><div><b>Kablo rengi</b><p class="hint">Rastgele seçersen her yeni kablo farklı renkte olur. Elle seçersen bütün kablolar seçtiğin renkte çekilir. Deney masasında kablo aracından da değiştirebilirsin.</p></div>
       <div class="seg" id="setWireMode"><button data-wm="auto">Rastgele</button><button data-wm="manual">Elle seç</button></div>
       <div class="opts" id="setWireCols"></div></div>
-    <div class="setrow col"><div><b>Akış yönü</b><p class="hint">Deney masasında “Akışı göster” açıkken noktaların hangi yönde kayacağı. Derslerde kullanılan akım yönü + uçtan − uca doğrudur (sarı noktalar). Elektronlar ise tersine, − uçtan + uca akar (mavi noktalar).</p></div>
-      <div class="seg" id="setFlowDir"><button data-fd="akim">Akım yönü (+ → −)</button><button data-fd="elektron">Elektron yönü (− → +)</button></div></div>
     <div class="setrow"><div><b>Sesi dene</b><p class="hint">Ses açıkken bir örnek çalar.</p></div><button class="btn" id="setTest">Çal</button></div>
   </div>
 </section>
@@ -377,28 +386,25 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
         <div class="row" style="color:#cfd6dc"><label for="iset">Akım sınırı</label><input type="range" id="iset" min="0" max="7" step="1"><output id="isetO"></output></div>
         <button class="power" id="power"></button>
       </div>
-      <div class="card dmm">
-        <h2>Multimetre</h2>
+      <details class="card dmm fold" id="foldDmm">
+        <summary><h2>Multimetre</h2><span class="fsum" id="dmmSum"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="disp" id="dmmDisp"></div>
         <div class="modes" id="dmmModes"></div>
         <p class="note" id="dmmNote"></p>
         <div class="opts" style="margin-top:8px" id="dmmBtns"></div>
-      </div>
-      <div class="card scope">
-        <h2>Osiloskop</h2>
+      </details>
+      <details class="card scope fold" id="foldScope">
+        <summary><h2>Osiloskop</h2><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="fig"><canvas id="scv"></canvas></div>
         <div class="opts"><label for="tdiv">Zaman/kare</label><select id="tdiv"></select><label for="vdiv">Volt/kare</label><select id="vdiv"></select></div>
         <p class="rd" id="scRd"></p>
         <p class="note">CH1 ve CH2 araçlarıyla uçları tak. Toprak ucu − raya bağlı sayılır. Kare dalgayı görmek için 555 devresini kur ya da Deney 7 örneğini aç.</p>
-      </div>
+      </details>
     </div>
     <div>
-      <h3>Hazır örnekler: elektrik devreleri</h3>
-      <div class="presets" id="presets"></div>
-      <h3 style="margin-top:14px">Hazır örnekler: sayısal mantık</h3>
-      <div class="presets" id="presets2"></div>
-      <h3 style="margin-top:14px">Hazır örnekler: Sena Hoca Lab</h3>
-      <div class="presets" id="presets3"></div>
+      <details class="fold shelf" id="foldP1"><summary><h3>Hazır örnekler: elektrik devreleri</h3><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="presets" id="presets"></div></details>
+      <details class="fold shelf" id="foldP2"><summary><h3>Hazır örnekler: sayısal mantık</h3><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="presets" id="presets2"></div></details>
+      <details class="fold shelf" id="foldP3"><summary><h3>Hazır örnekler: Sena Hoca Lab</h3><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="presets" id="presets3"></div></details>
     </div>
   </section>
 </main>
@@ -1155,6 +1161,7 @@ function commit(){const dyn=isDynamic();evaluate(dyn?{dt:0.001}:undefined);probe
 // Multimetre uçları için geri bildirim: doğru bağlanınca kısa süre yeşil, hatalı bağlıyken turuncu, tehlikede kırmızı parlar.
 let pfKey='';
 function probeFeedback(){
+  if(S.meter.red||S.meter.black)openFold('foldDmm');if(S.scope.ch1||S.scope.ch2)openFold('foldScope');
   const m=S.meter,both=m.red&&m.black&&m.mode!=='off';
   const key=both?JSON.stringify([m.red,m.black,m.mode,S.supply.on]):'';
   const bad=ui.msgs.some(x=>x.meterFb),danger=ui.short&&ui.short.probes.length;
@@ -1553,7 +1560,7 @@ function tick(now){
 function occupied(r,c){return S.parts.some(p=>holesOf(p).some(q=>q.r===r&&q.c===c))}
 function onHole(r,c){
   const t=ui.tool;
-  if(PROBES[t]){setProbe(t,{r,c});commit();return}
+  if(PROBES[t]){setProbe(t,{r,c});openFold(t==='ch1'||t==='ch2'?'foldScope':'foldDmm');commit();return}
   if(t==='select'){if(!ui.multi)setSel([]);ui.strip=netOf(r,c);render();return}
   if(t==='ic'||t==='seg'){
     const w=t==='ic'?ICS[ui.chip].n/2:5;
@@ -1682,12 +1689,12 @@ function drawProbe(k,ov){
   return `<g>${fc?`<circle class="${pf.kind==='warn'?'pfwarn':''}" cx="${x}" cy="${y}" r="13" fill="${fc}" opacity=".85" filter="url(#glow)"/>`:''}<circle cx="${x}" cy="${y}" r="7.5" fill="none" stroke="${col}" stroke-width="3.5"/><rect x="${x+7}" y="${y-19}" width="${lab.length*7+8}" height="15" rx="4" fill="${col}"/><text x="${x+11}" y="${y-8}" font-size="10.5" font-weight="800" fill="#fff">${lab}</text><rect class="hitf" data-probe="${k}" x="${x-11}" y="${y-11}" width="22" height="22"/></g>`;
 }
 // ---- akış gösterimi ----
-// Akım taşıyan parçaların üstünde kayan küçük noktalar. Akım yönünde (+'dan −'ye) sarı, elektron yönünde (−'den +'ya) mavi.
+// Akım taşıyan parçaların üstünde kayan küçük sarı noktalar. Derslerde öğretildiği gibi akım yönünde, + uçtan − uca akar.
 let flowRaf=0;
 function flowHtml(){
   let on=false;try{on=SET.flow}catch(e){}
   if(!on||!S.supply.on||!ui.res||ui.drag)return '';
-  const el=SET.flowDir==='elektron',col=el?'#38bdf8':'#ffd60a';let g='';
+  const el=false,col='#ffd60a';let g='';
   const spd=i=>(18+32*Math.log10(1+Math.abs(i)/1e-4)).toFixed(1);
   const add=(d,i)=>{g+=`<path class="flowp" d="${d}" data-s="${spd(i)}" stroke="${col}" stroke-width="4.6" stroke-linecap="round" stroke-dasharray="0 14" fill="none"/>`};
   for(const p of S.parts){
@@ -1781,6 +1788,7 @@ function renderDmm(){
     else{big=(r.iac*1000).toFixed(2);unit='mA~';note='Etkin (RMS) akım. Multimetre devreye seri bağlanır.'}}
   else{if(S.supply.on){big='Err';note='Direnç ölçmek için kaynağı kapat.'}else if(r.r>4e7){big='OL';unit='Ω';note='Uçlar arasında bağlantı yok ya da direnç çok büyük.'}else{big=r.r>=999.5?(r.r/1e3).toFixed(2):r.r.toFixed(1);unit=r.r>=999.5?'kΩ':'Ω';note='Ölçmeden önce kaynak kapalı olmalı.'}}
   $('dmmDisp').innerHTML=`<span>${big.replace('.',',')||'&nbsp;'}</span><small>${unit}</small>`;
+  $('dmmSum').textContent=m.mode==='off'?'':(big.replace('.',',')+' '+unit).trim();
   $('dmmModes').innerHTML=[['off','KAPALI'],['V','V⎓'],['A','mA⎓'],['O','Ω'],['Vac','V~'],['Aac','mA~']].map(([k,l])=>`<button data-mm="${k}" aria-pressed="${m.mode===k}">${l}</button>`).join('');
   $('dmmNote').textContent=note;
   $('dmmBtns').innerHTML=(!m.fuse?'<button class="btn" id="fuse">Sigortayı değiştir</button>':'')+(m.red||m.black?'<button class="btn" id="probesOff2">Uçları çıkar</button>':'');
@@ -2245,6 +2253,13 @@ function edBuild(){
   setTimeout(()=>toast('Devre breadboard’a kuruldu'+(skipped?' ('+skipped+' parçanın iki ucu aynı yere bağlı olduğu için atlandı)':'')+'. Çalıştırmak için gücü aç.'),150);
 }
 
+// ---- açılır bölümler: açık/kapalı durumu hatırlanır ----
+const FOLDKEY='sanal-deney-bolumler';
+(()=>{let st={};try{st=JSON.parse(localStorage.getItem(FOLDKEY))||{}}catch(e){}
+  document.querySelectorAll('details.fold').forEach(d=>{if(st[d.id])d.open=true;
+    d.addEventListener('toggle',()=>{st[d.id]=d.open;try{localStorage.setItem(FOLDKEY,JSON.stringify(st))}catch(e){}if(d.id==='foldScope'&&d.open)drawScope()})})})();
+function openFold(id){const d=$(id);if(d&&!d.open)d.open=true}
+
 // ---- ayarlar ----
 const SETKEY='sanal-deney-ayarlar';
 const SET=Object.assign({sound:true,wireMode:'auto',wireCol:'#e0452b',flow:false,flowDir:'akim'},(()=>{try{return JSON.parse(localStorage.getItem(SETKEY))||{}}catch(e){return {}}})());
@@ -2252,14 +2267,12 @@ const saveSet=()=>{try{localStorage.setItem(SETKEY,JSON.stringify(SET))}catch(e)
 ui.wireCol=SET.wireMode==='manual'?SET.wireCol:'auto';
 function renderSettings(){
   $('setSound').setAttribute('aria-checked',SET.sound);
-  $('setFlowDir').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fd===SET.flowDir));
   $('setWireMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.wm===SET.wireMode));
   $('setWireCols').innerHTML=SET.wireMode==='manual'?WNAMES.map(w=>wswatch(w[0],SET.wireCol===w[0],'data-setcol')).join(''):'';
 }
 $('setSound').addEventListener('click',()=>{SET.sound=!SET.sound;saveSet();renderSettings();if(SET.sound)sfx('on')});
 $('setWireMode').addEventListener('click',e=>{const b=e.target.closest('[data-wm]');if(!b)return;SET.wireMode=b.dataset.wm;ui.wireCol=SET.wireMode==='manual'?SET.wireCol:'auto';saveSet();renderSettings()});
 $('setWireCols').addEventListener('click',e=>{const b=e.target.closest('[data-setcol]');if(!b)return;SET.wireCol=b.dataset.setcol;ui.wireCol=SET.wireCol;saveSet();renderSettings()});
-$('setFlowDir').addEventListener('click',e=>{const b=e.target.closest('[data-fd]');if(!b)return;SET.flowDir=b.dataset.fd;saveSet();renderSettings()});
 $('flowBtn').addEventListener('click',()=>{SET.flow=!SET.flow;saveSet();$('flowBtn').setAttribute('aria-pressed',SET.flow);$('flowBtn').textContent=SET.flow?'Akışı gizle':'Akışı göster';renderBoard();if(SET.flow&&!S.supply.on)toast('Akışı görmek için gücü aç')});
 $('flowBtn').setAttribute('aria-pressed',SET.flow);$('flowBtn').textContent=SET.flow?'Akışı gizle':'Akışı göster';
 $('setTest').addEventListener('click',()=>{if(!SET.sound){toast('Ses kapalı, önce aç');return}['res','led','wire','ic'].forEach((k,i)=>setTimeout(()=>sfx(k),i*220));setTimeout(()=>sfx('burn'),950)});
