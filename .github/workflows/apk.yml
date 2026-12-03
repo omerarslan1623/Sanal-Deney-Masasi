@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -52,3 +55,19 @@ jobs:
         with:
           name: sanal-deney-masasi-apk
           path: sanal-deney-masasi.apk
+
+      - name: APK'yı doğrula
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner verify --verbose --print-certs sanal-deney-masasi.apk | head -20
+          $BT/aapt2 dump badging sanal-deney-masasi.apk | head -8 || true
+
+      - name: Telefondan kolay indirme için sürüm yayınla
+        # Zip uğraşı olmadan doğrudan .apk indirme linki:
+        # https://github.com/omerarslan1623/Sanal-Deney-Masasi/releases/latest/download/sanal-deney-masasi.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete son-surum --yes --cleanup-tag || true
+          gh release create son-surum sanal-deney-masasi.apk --title "Son sürüm" --notes "Telefona kurmak için sanal-deney-masasi.apk dosyasını indir." --latest
+
