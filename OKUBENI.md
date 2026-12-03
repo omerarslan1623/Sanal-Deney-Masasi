@@ -13,7 +13,7 @@ APK, GitHub'ın sunucularında otomatik olarak derlenir. Bilgisayarına bir şey
 3. "Commit changes" de.
 4. Üstteki **Actions** sekmesine gir. "APK oluştur" işi kendiliğinden başlar, 5–8 dakika sürer.
 5. İş yeşil tik alınca üstüne tıkla, sayfanın altındaki **Artifacts** kısmından
-   `sanal-deney-masasi-apk` dosyasını indir. İçinden `app-debug.apk` çıkar.
+   `sanal-deney-masasi-apk` dosyasını indir. Zip'i ayıkla (Extract), içinden `sanal-deney-masasi.apk` çıkar.
 
 ## Telefona kurma
 
@@ -46,3 +46,9 @@ iPhone'da APK kurulamadığı için uygulama GitHub Pages'te web sitesi olarak d
    `https://omerarslan1623.github.io/Sanal-Deney-Masasi/`
 3. iPhone'da bu adresi **Safari**'de aç, paylaş düğmesine dokun, **Ana Ekrana Ekle** de.
    Uygulama ana ekranda simgesiyle çıkar, bir kez açıldıktan sonra internetsiz de çalışır.
+
+## İmza anahtarı
+
+`android-imza/debug.keystore` her derlemede APK'yı aynı anahtarla imzalar. Bu dosyayı silme ya da değiştirme;
+değişirse telefondaki uygulama güncellenemez, önce silinmesi gerekir. Bu anahtar herkese açık bir depodadır,
+yani mağazaya koyulacak bir uygulama için değil, kendi aramızda paylaşmak için uygundur.
