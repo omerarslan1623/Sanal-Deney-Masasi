@@ -211,6 +211,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <div class="setrow col"><div><b>Kablo rengi</b><p class="hint">Rastgele seçersen her yeni kablo farklı renkte olur. Elle seçersen bütün kablolar seçtiğin renkte çekilir. Deney masasında kablo aracından da değiştirebilirsin.</p></div>
       <div class="seg" id="setWireMode"><button data-wm="auto">Rastgele</button><button data-wm="manual">Elle seç</button></div>
       <div class="opts" id="setWireCols"></div></div>
+    <div class="setrow col"><div><b>Akış yönü</b><p class="hint">Deney masasında “Akışı göster” açıkken noktaların hangi yönde kayacağı. Derslerde kullanılan akım yönü + uçtan − uca doğrudur (sarı noktalar). Elektronlar ise tersine, − uçtan + uca akar (mavi noktalar).</p></div>
+      <div class="seg" id="setFlowDir"><button data-fd="akim">Akım yönü (+ → −)</button><button data-fd="elektron">Elektron yönü (− → +)</button></div></div>
     <div class="setrow"><div><b>Sesi dene</b><p class="hint">Ses açıkken bir örnek çalar.</p></div><button class="btn" id="setTest">Çal</button></div>
   </div>
 </section>
@@ -349,7 +351,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
 <main>
   <div class="boardwrap">
     <div class="board" id="boardBox"><svg id="bb" viewBox="0 0 826 348" role="img" aria-label="Breadboard"></svg></div>
-    <div class="opts"><span class="hint" style="margin:0">Breadboard:</span><span class="seg" id="colsSeg"></span><span class="swipe" id="swipe">Tamamını görmek için yana kaydır.</span><button class="btn open3d" id="open3d">3D görünüm</button></div>
+    <div class="opts"><span class="hint" style="margin:0">Breadboard:</span><span class="seg" id="colsSeg"></span><span class="swipe" id="swipe">Tamamını görmek için yana kaydır.</span><button class="btn" id="flowBtn" aria-pressed="false">Akışı göster</button><button class="btn open3d" id="open3d">3D görünüm</button></div>
   </div>
   <section class="left">
     <div class="acts">
@@ -471,6 +473,8 @@ const Q2=[[1,2,3],[4,5,6],[9,10,8],[12,13,11]];
 const NOR=[[2,3,1],[5,6,4],[8,9,10],[11,12,13]];
 const T14={n:14,vcc:14,gnd:7,vmin:4.5,vmax:5.5,vabs:7,iomax:0.03};
 const SEG47=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','cdefg','abc','abcdefg','abcfg','deg','cdg','bfg','adfg','defg',''];
+// Laboratuvarda olmayan 3 girişli entegreler listede gösterilmez; eski kayıtlı devreler yine açılsın diye tanımları duruyor.
+const HIDDEN_ICS=['7410','7411'];
 const ICS={
   '7400':{...T14,name:'74LS00',desc:'4 adet 2 girişli VE DEĞİL (NAND)',kind:'gates',f:(a,b)=>!(a&&b),gates:Q2},
   '7402':{...T14,name:'74LS02',desc:'4 adet 2 girişli VEYA DEĞİL (NOR)',kind:'gates',f:(a,b)=>!(a||b),gates:NOR},
@@ -1677,6 +1681,35 @@ function drawProbe(k,ov){
   const pf=(k==='red'||k==='black')&&ui.pf,fc=pf?(pf.kind==='ok'?'#2ee36f':'#ffb020'):null;
   return `<g>${fc?`<circle class="${pf.kind==='warn'?'pfwarn':''}" cx="${x}" cy="${y}" r="13" fill="${fc}" opacity=".85" filter="url(#glow)"/>`:''}<circle cx="${x}" cy="${y}" r="7.5" fill="none" stroke="${col}" stroke-width="3.5"/><rect x="${x+7}" y="${y-19}" width="${lab.length*7+8}" height="15" rx="4" fill="${col}"/><text x="${x+11}" y="${y-8}" font-size="10.5" font-weight="800" fill="#fff">${lab}</text><rect class="hitf" data-probe="${k}" x="${x-11}" y="${y-11}" width="22" height="22"/></g>`;
 }
+// ---- akış gösterimi ----
+// Akım taşıyan parçaların üstünde kayan küçük noktalar. Akım yönünde (+'dan −'ye) sarı, elektron yönünde (−'den +'ya) mavi.
+let flowRaf=0;
+function flowHtml(){
+  let on=false;try{on=SET.flow}catch(e){}
+  if(!on||!S.supply.on||!ui.res||ui.drag)return '';
+  const el=SET.flowDir==='elektron',col=el?'#38bdf8':'#ffd60a';let g='';
+  const spd=i=>(18+32*Math.log10(1+Math.abs(i)/1e-4)).toFixed(1);
+  const add=(d,i)=>{g+=`<path class="flowp" d="${d}" data-s="${spd(i)}" stroke="${col}" stroke-width="4.6" stroke-linecap="round" stroke-dasharray="0 14" fill="none"/>`};
+  for(const p of S.parts){
+    if(['ic','seg','sw','sig'].includes(p.type)||p.burnt)continue;
+    const d=ui.res.parts[p.id];if(!d||Math.abs(d.i)<1e-5)continue;
+    let fwd=p.type==='vdc'?d.i<0:d.i>0;if(el)fwd=!fwd;
+    const A=fwd?p.a:p.b,Bq=fwd?p.b:p.a,x1=hx(A.c),y1=hy(A.r),x2=hx(Bq.c),y2=hy(Bq.r),mx=(x1+x2)/2,my=(y1+y2)/2;
+    add(p.type==='wire'?`M${x1} ${y1}Q${mx} ${my-Math.min(22,Math.hypot(x2-x1,y2-y1)*0.25)} ${x2} ${y2}`:`M${x1} ${y1}L${x2} ${y2}`,d.i);
+  }
+  const m=S.meter,mi=ui.res.meter&&ui.res.meter.i;
+  if(m.mode==='A'&&m.red&&m.black&&Math.abs(mi||0)>1e-5){let fwd=mi>0;if(el)fwd=!fwd;const A=fwd?m.red:m.black,Bq=fwd?m.black:m.red;
+    const x1=hx(A.c),y1=hy(A.r),x2=hx(Bq.c),y2=hy(Bq.r);add(`M${x1} ${y1}Q${(x1+x2)/2} ${Math.min(y1,y2)-26} ${x2} ${y2}`,mi);
+    g=`<path d="M${x1} ${y1}Q${(x1+x2)/2} ${Math.min(y1,y2)-26} ${x2} ${y2}" stroke="#1c1c1c" stroke-width="2" stroke-dasharray="3 4" fill="none" opacity=".5"/>`+g}
+  return g?`<g class="flow" style="pointer-events:none">${g}</g>`:'';
+}
+function flowStep(t){
+  const els=document.querySelectorAll('#bb .flowp');
+  if(!els.length||$('v-masa').hidden){flowRaf=0;return}
+  const ph=t/1000;els.forEach(e=>{e.style.strokeDashoffset=(-(ph*e.dataset.s)%14).toFixed(2)});
+  flowRaf=requestAnimationFrame(flowStep);
+}
+function flowStart(){if(!flowRaf&&document.querySelector('#bb .flowp'))flowRaf=requestAnimationFrame(flowStep)}
 function renderBoard(){
   const svg=$('bb');
   svg.setAttribute('viewBox',`0 0 ${BW()} 348`);svg.style.minWidth=COLS===60?'1300px':'700px';
@@ -1695,7 +1728,8 @@ function renderBoard(){
     for(const k of ui.short.probes){const q=getProbe(k);if(q)sg+=`<circle cx="${hx(q.c)}" cy="${hy(q.r)}" r="13" fill="#ff2a12" filter="url(#glow)"/>`}
     if(sg)sg=`<g class="shortglow">${sg}</g>`;
   }
-  svg.innerHTML=`<defs><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs>`+drawBoard()+sg+`<g class="parts">${partsHtml}</g>`+prb;
+  svg.innerHTML=`<defs><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs>`+drawBoard()+sg+`<g class="parts">${partsHtml}</g>`+flowHtml()+prb;
+  flowStart();
 }
 const selBusy=()=>{const a=document.activeElement;return !!a&&(a.tagName==='SELECT'||a.tagName==='INPUT')&&!!a.closest('#opts,#info')};
 function renderMsgs(){const h=ui.msgs.map(m=>`<div class="msg ${m.sev}"><b>${m.title}</b><p>${m.body}</p></div>`).join('');if($('msgs').innerHTML!==h)$('msgs').innerHTML=h}
@@ -1711,7 +1745,7 @@ function render(){
   let o='';
   if(ui.tool==='wire')o=`<span class="hint" style="margin:0">Kablo rengi:</span>`+['auto',...WNAMES.map(w=>w[0])].map(c=>wswatch(c,ui.wireCol===c,'data-wcol')).join('');
   if(ui.tool==='res')o=`<label for="resv">Değer</label><select id="resv">${RESV.map(v=>`<option value="${v}" ${v===ui.resVal?'selected':''}>${fmtR(v)}</option>`).join('')}</select>`;
-  if(ui.tool==='ic')o=`<label for="chipc">Entegre</label><select id="chipc">${Object.entries(ICS).map(([k,C])=>`<option value="${k}" ${k===ui.chip?'selected':''}>${C.name}: ${C.desc}</option>`).join('')}</select>`;
+  if(ui.tool==='ic')o=`<label for="chipc">Entegre</label><select id="chipc">${Object.entries(ICS).filter(([k])=>!HIDDEN_ICS.includes(k)).map(([k,C])=>`<option value="${k}" ${k===ui.chip?'selected':''}>${C.name}: ${C.desc}</option>`).join('')}</select>`;
   if(ui.tool==='led')o=`<label for="ledc">Renk</label><select id="ledc">${Object.entries(LEDS).map(([k,L])=>`<option value="${k}" ${k===ui.ledColor?'selected':''}>${L.name}</option>`).join('')}</select>`;
   if(ui.tool==='red'||ui.tool==='black')o=`<button class="btn" id="probesOff">Uçları çıkar</button>`;
   if(ui.tool==='ch1'||ui.tool==='ch2')o=`<button class="btn" id="scOff">Osiloskop uçlarını çıkar</button>`;
@@ -2213,17 +2247,21 @@ function edBuild(){
 
 // ---- ayarlar ----
 const SETKEY='sanal-deney-ayarlar';
-const SET=Object.assign({sound:true,wireMode:'auto',wireCol:'#e0452b'},(()=>{try{return JSON.parse(localStorage.getItem(SETKEY))||{}}catch(e){return {}}})());
+const SET=Object.assign({sound:true,wireMode:'auto',wireCol:'#e0452b',flow:false,flowDir:'akim'},(()=>{try{return JSON.parse(localStorage.getItem(SETKEY))||{}}catch(e){return {}}})());
 const saveSet=()=>{try{localStorage.setItem(SETKEY,JSON.stringify(SET))}catch(e){}};
 ui.wireCol=SET.wireMode==='manual'?SET.wireCol:'auto';
 function renderSettings(){
   $('setSound').setAttribute('aria-checked',SET.sound);
+  $('setFlowDir').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fd===SET.flowDir));
   $('setWireMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.wm===SET.wireMode));
   $('setWireCols').innerHTML=SET.wireMode==='manual'?WNAMES.map(w=>wswatch(w[0],SET.wireCol===w[0],'data-setcol')).join(''):'';
 }
 $('setSound').addEventListener('click',()=>{SET.sound=!SET.sound;saveSet();renderSettings();if(SET.sound)sfx('on')});
 $('setWireMode').addEventListener('click',e=>{const b=e.target.closest('[data-wm]');if(!b)return;SET.wireMode=b.dataset.wm;ui.wireCol=SET.wireMode==='manual'?SET.wireCol:'auto';saveSet();renderSettings()});
 $('setWireCols').addEventListener('click',e=>{const b=e.target.closest('[data-setcol]');if(!b)return;SET.wireCol=b.dataset.setcol;ui.wireCol=SET.wireCol;saveSet();renderSettings()});
+$('setFlowDir').addEventListener('click',e=>{const b=e.target.closest('[data-fd]');if(!b)return;SET.flowDir=b.dataset.fd;saveSet();renderSettings()});
+$('flowBtn').addEventListener('click',()=>{SET.flow=!SET.flow;saveSet();$('flowBtn').setAttribute('aria-pressed',SET.flow);$('flowBtn').textContent=SET.flow?'Akışı gizle':'Akışı göster';renderBoard();if(SET.flow&&!S.supply.on)toast('Akışı görmek için gücü aç')});
+$('flowBtn').setAttribute('aria-pressed',SET.flow);$('flowBtn').textContent=SET.flow?'Akışı gizle':'Akışı göster';
 $('setTest').addEventListener('click',()=>{if(!SET.sound){toast('Ses kapalı, önce aç');return}['res','led','wire','ic'].forEach((k,i)=>setTimeout(()=>sfx(k),i*220));setTimeout(()=>sfx('burn'),950)});
 
 // ---- ses efektleri ----
