@@ -1,0 +1,575 @@
+// Sanal Deney Masası: 3D görünüm
+// Breadboard'daki devreyi three.js ile 3 boyutlu çizer. Devre değiştikçe kendini yeniler.
+// Dünya koordinatları breadboard SVG'siyle aynıdır: x sağa, z aşağıya (izleyiciye doğru), y yukarı.
+import * as THREE from './three.module.min.js';
+import { OrbitControls } from './OrbitControls.js';
+
+let V = null;
+
+export function open(B) {
+  if (!V) V = init(B);
+  V.show();
+}
+
+function init(B) {
+  const host = document.getElementById('v3d');
+  const cv = host.querySelector('canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#0d2436');
+  scene.fog = new THREE.Fog('#0d2436', 2500, 7000);
+
+  const cam = new THREE.PerspectiveCamera(40, 1, 2, 9000);
+  const ctl = new OrbitControls(cam, cv);
+  ctl.enableDamping = true;
+  ctl.dampingFactor = 0.08;
+  ctl.maxPolarAngle = Math.PI * 0.48;
+  ctl.minDistance = 60;
+  ctl.maxDistance = 4000;
+  ctl.screenSpacePanning = true;
+  ctl.autoRotateSpeed = 1.2;
+
+  scene.add(new THREE.HemisphereLight('#e8f3ff', '#123047', 1.6));
+  const sun = new THREE.DirectionalLight('#ffffff', 2.4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0005;
+  scene.add(sun, sun.target);
+
+  // masa örtüsü
+  const table = new THREE.Mesh(
+    new THREE.PlaneGeometry(9000, 9000),
+    new THREE.MeshStandardMaterial({ color: '#1a4562', roughness: 0.95 })
+  );
+  table.rotation.x = -Math.PI / 2;
+  table.position.y = -16;
+  table.receiveShadow = true;
+  scene.add(table);
+
+  const boardG = new THREE.Group();
+  const partsG = new THREE.Group();
+  scene.add(boardG, partsG);
+
+  const st = { cols: -1, sig: '', dirty: true, last: 0, open: false, raf: 0, smoke: [], danger: [], tween: null };
+
+  // ---------- yardımcılar ----------
+  const mats = new Map();
+  function mat(color, o = {}) {
+    const k = color + JSON.stringify(o);
+    if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o }));
+    return mats.get(k);
+  }
+  const METAL = mat('#c3c8ce', { metalness: 0.85, roughness: 0.3 });
+  const texCache = new Map();
+
+  const P = (r, c, y = 0) => new THREE.Vector3(B.hx(c), y, B.hy(r));
+
+  function mesh(geo, m, shadow = true) {
+    const o = new THREE.Mesh(geo, m);
+    o.castShadow = shadow;
+    o.receiveShadow = true;
+    return o;
+  }
+  function tube(pts, radius, m, tension = 0.5) {
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', tension);
+    return mesh(new THREE.TubeGeometry(curve, Math.max(12, pts.length * 10), radius, 8, false), m);
+  }
+  // bir silindiri/kapsülü a'dan b'ye uzanacak şekilde döndür
+  function alongDir(o, dir) {
+    o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    return o;
+  }
+  function canvasTex(w, h, draw, key) {
+    if (key && texCache.has(key)) return texCache.get(key);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    if (key) texCache.set(key, t);
+    return t;
+  }
+  function label(text, bg, fg = '#fff', size = 14) {
+    const key = 'lbl|' + text + bg + fg;
+    const tex = canvasTex(Math.max(64, text.length * 30 + 28), 64, (g, w, h) => {
+      g.fillStyle = bg;
+      roundRect(g, 2, 6, w - 4, h - 12, 12); g.fill();
+      g.fillStyle = fg;
+      g.font = '800 38px Archivo, system-ui, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(text, w / 2, h / 2 + 2);
+    }, key);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: true }));
+    const asp = tex.image.width / tex.image.height;
+    sp.scale.set(size * asp, size, 1);
+    return sp;
+  }
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  const glowTex = canvasTex(128, 128, (g) => {
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  }, 'glow');
+  const smokeTex = canvasTex(64, 64, (g) => {
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(150,150,150,.9)'); gr.addColorStop(1, 'rgba(150,150,150,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  }, 'smoke');
+  function glow(color, pos, size, strength) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, opacity: strength, depthWrite: false }));
+    sp.position.copy(pos); sp.scale.set(size, size, 1);
+    return sp;
+  }
+  function addSmoke(pos) {
+    for (let i = 0; i < 3; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false }));
+      sp.userData = { base: pos.clone(), ph: i / 3 };
+      partsG.add(sp); st.smoke.push(sp);
+    }
+  }
+  function addDanger(pos, r) {
+    const ring = mesh(new THREE.TorusGeometry(r, 2.2, 8, 40), new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true }), false);
+    ring.rotation.x = -Math.PI / 2; ring.position.copy(pos);
+    partsG.add(ring); st.danger.push(ring);
+  }
+
+  // ---------- breadboard ----------
+  function buildBoard() {
+    boardG.clear();
+    const W = B.BW(), H = 348;
+    const side = mat('#dcd7c8', { roughness: 0.8 });
+    const body = mesh(new THREE.BoxGeometry(W, 14, H), side);
+    body.position.set(W / 2, -7.05, H / 2);
+    boardG.add(body);
+    const k = 3;
+    const tex = canvasTex(Math.round(W * k), H * k, (g) => {
+      g.scale(k, k);
+      g.fillStyle = '#f5f3ec'; g.fillRect(0, 0, W, H);
+      const ra = (y, c) => { g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.moveTo(20, y); g.lineTo(W - 20, y); g.stroke(); };
+      ra(8, '#d6403a'); ra(52, '#2f6fd6'); ra(296, '#d6403a'); ra(340, '#2f6fd6');
+      g.fillStyle = '#d9d4c5'; g.fillRect(14, 170, W - 28, 8);
+      g.textAlign = 'center';
+      [[0, '+', '#d6403a'], [1, '−', '#2f6fd6'], [12, '+', '#d6403a'], [13, '−', '#2f6fd6']].forEach(([r, t, c]) => {
+        g.fillStyle = c; g.font = '800 12px Archivo, sans-serif';
+        g.fillText(t, 9, B.hy(r) + 4); g.fillText(t, W - 9, B.hy(r) + 4);
+      });
+      g.fillStyle = '#9b968a'; g.font = '10px Archivo, sans-serif';
+      'abcdefghij'.split('').forEach((l, i) => g.fillText(l, 13, B.hy(i + 2) + 4));
+      g.font = '9px Archivo, sans-serif';
+      const cols = B.cols();
+      for (let c = 0; c < cols; c++) if (c === 0 || (c + 1) % 5 === 0) g.fillText(String(c + 1), B.hx(c), B.hy(2) - 12);
+      for (let r = 0; r < 14; r++) for (let c = 0; c < cols; c++) {
+        g.fillStyle = '#d8d4c8'; g.fillRect(B.hx(c) - 4.5, B.hy(r) - 4.5, 9, 9);
+        g.fillStyle = '#2c2c2c'; g.fillRect(B.hx(c) - 3.5, B.hy(r) - 3.5, 7, 7);
+      }
+    }, 'board' + W);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 }));
+    top.rotation.x = -Math.PI / 2;
+    top.position.set(W / 2, 0.02, H / 2);
+    top.receiveShadow = true;
+    boardG.add(top);
+    // orta kanal oyuğu
+    const ch = mesh(new THREE.BoxGeometry(W - 28, 1, 8), mat('#cfc9b8'), false);
+    ch.position.set(W / 2, -0.4, 174);
+    boardG.add(ch);
+
+    const T = center();
+    sun.position.set(T.x - W * 0.35, 900, T.z + 650);
+    sun.target.position.copy(T);
+    const sc = sun.shadow.camera;
+    const ext = Math.max(W, H) * 0.75 + 120;
+    sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 10; sc.far = 3000;
+    sc.updateProjectionMatrix();
+  }
+  const center = () => new THREE.Vector3(B.BW() / 2, 0, 174);
+
+  // ---------- parçalar ----------
+  function legs(a, b, h, ia, ib, m = METAL, r = 0.9) {
+    // a, b: delik konumları; ia, ib: gövdenin bağlandığı noktalar (h yüksekliğinde)
+    partsG.add(tube([a.clone().setY(-3), a.clone().setY(h * 0.55), ia], r, m, 0.2));
+    partsG.add(tube([b.clone().setY(-3), b.clone().setY(h * 0.55), ib], r, m, 0.2));
+  }
+
+  function twoLead(p, d) {
+    const a = P(p.a.r, p.a.c), b = P(p.b.r, p.b.c);
+    const v = b.clone().sub(a), dist = v.length() || 1, dir = v.clone().divideScalar(dist);
+    const M = a.clone().add(b).multiplyScalar(0.5);
+    const perp = new THREE.Vector3(-dir.z, 0, dir.x);
+
+    if (p.type === 'wire') {
+      const h = Math.min(22, dist * 0.25) + 6;
+      const m = mat(p.col || '#e0452b', { roughness: 0.45 });
+      partsG.add(tube([a.clone().setY(-3), a.clone().setY(h * 0.45), M.clone().setY(h), b.clone().setY(h * 0.45), b.clone().setY(-3)], 2.3, m, 0.5));
+      [a, b].forEach((q) => { const pin = mesh(new THREE.CylinderGeometry(2.8, 2.8, 5, 12), mat('#555b62')); pin.position.copy(q).setY(1.5); partsG.add(pin); });
+      return M.setY(h);
+    }
+
+    if (p.type === 'res') {
+      const H = 8, Lb = Math.max(12, Math.min(28, dist - 8));
+      const ia = M.clone().addScaledVector(dir, -Lb / 2).setY(H), ib = M.clone().addScaledVector(dir, Lb / 2).setY(H);
+      legs(a, b, H, ia, ib);
+      const hot = !p.burnt && d.p > B.PMAX;
+      const bodyCol = p.burnt ? '#2a1d14' : hot ? '#f0a46a' : '#e7cf9d';
+      const body = alongDir(mesh(new THREE.CapsuleGeometry(5.2, Math.max(1, Lb - 10.4), 6, 18), mat(bodyCol, hot ? { emissive: '#ff5a1f', emissiveIntensity: 0.6 } : {})), dir);
+      body.position.copy(M).setY(H);
+      partsG.add(body);
+      if (!p.burnt) {
+        const s = Lb / 28;
+        [...B.bands(p.value), '#c9a227'].forEach((c, i) => {
+          const off = (i < 3 ? -9 + i * 5 : 7) * s + 1.3 * s;
+          const band = alongDir(mesh(new THREE.CylinderGeometry(5.45, 5.45, 2.6 * s, 18), mat(c, i === 3 ? { metalness: 0.7, roughness: 0.35 } : {}), false), dir);
+          band.position.copy(M).addScaledVector(dir, off).setY(H);
+          partsG.add(band);
+        });
+      } else addSmoke(M.clone().setY(H + 6));
+      return M.setY(H);
+    }
+
+    if (p.type === 'led') {
+      const L = B.LEDS[p.color];
+      const br = p.burnt ? 0 : Math.min(1, Math.sqrt(Math.max(0, d.i || 0) / 0.004));
+      const H = 12;
+      legs(a, b, H, M.clone().addScaledVector(dir, -2.6).setY(H), M.clone().addScaledVector(dir, 2.6).setY(H));
+      const col = p.burnt ? '#4a4a4a' : L.col;
+      const lm = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: br * 2.2, transparent: true, opacity: p.burnt ? 1 : 0.82, roughness: 0.15 });
+      const rim = mesh(new THREE.CylinderGeometry(7.6, 7.6, 1.6, 24), lm); rim.position.copy(M).setY(H + 0.8);
+      const cyl = mesh(new THREE.CylinderGeometry(6.6, 6.6, 9, 24), lm); cyl.position.copy(M).setY(H + 6);
+      const dome = mesh(new THREE.SphereGeometry(6.6, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), lm); dome.position.copy(M).setY(H + 10.5);
+      partsG.add(rim, cyl, dome);
+      if (br > 0.02) partsG.add(glow(L.col, M.clone().setY(H + 9), 34 + br * 46, 0.35 + br * 0.55));
+      if (p.label) { const lb = label(p.label, '#2c3e50', '#fff', 11); lb.position.copy(M).setY(H + 30); partsG.add(lb); }
+      if (p.burnt) addSmoke(M.clone().setY(H + 16));
+      return M.setY(H + 8);
+    }
+
+    if (p.type === 'cap') {
+      if (p.value < 1e-6) {
+        const H = 7;
+        legs(a, b, H, M.clone().addScaledVector(dir, -3).setY(H), M.clone().addScaledVector(dir, 3).setY(H));
+        const disc = mesh(new THREE.CylinderGeometry(8.5, 8.5, 3.4, 28), mat('#d9902f', { roughness: 0.6 }));
+        disc.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), perp);
+        disc.position.copy(M).setY(H + 8);
+        partsG.add(disc);
+        const lb = label(B.t2(p.value * 1e9) + 'n', '#3a2205', '#ffd9a0', 9); lb.position.copy(M).setY(H + 24); partsG.add(lb);
+        return M.setY(H + 8);
+      }
+      const H = 4;
+      legs(a, b, H, M.clone().addScaledVector(dir, -3).setY(H), M.clone().addScaledVector(dir, 3).setY(H));
+      const can = mesh(new THREE.CylinderGeometry(8, 8, 20, 28), mat('#1f418c', { roughness: 0.35 }));
+      can.position.copy(M).setY(H + 10);
+      const ang = Math.atan2(-dir.z, dir.x) ; // eksi bacak (b) tarafına şerit
+      const stripe = mesh(new THREE.CylinderGeometry(8.15, 8.15, 20, 12, 1, true, ang + Math.PI / 2 - 0.45, 0.9), mat('#c9d4ea'), false);
+      stripe.position.copy(can.position);
+      const lid = mesh(new THREE.CylinderGeometry(7.6, 7.6, 0.6, 28), METAL); lid.position.copy(M).setY(H + 20.3);
+      partsG.add(can, stripe, lid);
+      const lb = label(B.fmtC(p.value).replace(' ', ''), '#2c3e50', '#fff', 9); lb.position.copy(M).setY(H + 34); partsG.add(lb);
+      return M.setY(H + 10);
+    }
+
+    if (p.type === 'ind') {
+      const H = 9, Lb = Math.max(14, Math.min(30, dist - 8));
+      legs(a, b, H, M.clone().addScaledVector(dir, -Lb / 2).setY(H), M.clone().addScaledVector(dir, Lb / 2).setY(H));
+      const core = alongDir(mesh(new THREE.CylinderGeometry(6.5, 6.5, Lb, 24), mat('#b87333', { metalness: 0.6, roughness: 0.35 })), dir);
+      core.position.copy(M).setY(H);
+      partsG.add(core);
+      const n = Math.max(3, Math.round(Lb / 4));
+      for (let i = 0; i < n; i++) {
+        const ring = alongDir(mesh(new THREE.TorusGeometry(6.6, 0.9, 6, 24).rotateX(Math.PI / 2), mat('#7a4a1e'), false), dir);
+        ring.position.copy(M).addScaledVector(dir, -Lb / 2 + (i + 0.5) * Lb / n).setY(H);
+        partsG.add(ring);
+      }
+      const lb = label(B.fmtL(p.value).replace(' ', ''), '#2c3e50', '#fff', 9); lb.position.copy(M).setY(H + 20); partsG.add(lb);
+      return M.setY(H);
+    }
+
+    // vdc / sig: kutu şeklinde kaynak
+    const isV = p.type === 'vdc';
+    const bw = isV ? 30 : 36, bd = isV ? 22 : 26, bh = 16, H = 5;
+    legs(a, b, H, M.clone().addScaledVector(dir, -6).setY(H), M.clone().addScaledVector(dir, 6).setY(H), mat(isV ? '#c0392b' : '#2c3e50'), 1.1);
+    const topTex = isV
+      ? canvasTex(240, 176, (g, w, h) => {
+          g.fillStyle = '#2c3238'; g.fillRect(0, 0, w, h);
+          g.fillStyle = '#0b0d0e'; roundRect(g, 20, 40, w - 40, h - 80, 14); g.fill();
+          g.fillStyle = '#7dff9e'; g.font = '800 64px "Share Tech Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText(B.t2(p.value) + 'V', w / 2, h / 2 + 2);
+        }, 'vdc' + p.value)
+      : canvasTex(288, 208, (g, w, h) => {
+          g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h);
+          g.strokeStyle = '#2c3e50'; g.lineWidth = 10; g.beginPath();
+          for (let x = 0; x <= 160; x += 4) { const X = w / 2 - 80 + x, Y = 80 - Math.sin(x / 160 * Math.PI * 2) * 34; x ? g.lineTo(X, Y) : g.moveTo(X, Y); }
+          g.stroke();
+          g.fillStyle = '#2c3e50'; roundRect(g, 20, 134, w - 40, 56, 10); g.fill();
+          g.fillStyle = '#fff'; g.font = '800 40px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText(B.fmtF(p.freq).replace(' ', ''), w / 2, 163);
+        }, 'sig' + p.freq);
+    const sideM = mat(isV ? '#2c3238' : '#e4e4de');
+    const topM = new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.6 });
+    const box = mesh(new THREE.BoxGeometry(bw, bh, bd), [sideM, sideM, topM, sideM, sideM, sideM]);
+    box.position.copy(M).setY(H + bh / 2);
+    box.rotation.y = Math.atan2(-dir.z, dir.x);
+    partsG.add(box);
+    const plus = label('+', '#c0392b', '#fff', 9); plus.position.copy(a).addScaledVector(perp, 10).setY(14); partsG.add(plus);
+    return M.setY(H + bh);
+  }
+
+  function icPart(p, d) {
+    const C = B.ICS[p.chip], w = C.n / 2;
+    const xa = B.hx(p.a.c) - 13, xb = B.hx(p.a.c + w - 1) + 13, za = B.hy(6) + 5, zb = B.hy(7) - 5;
+    const bw = xb - xa, bd = zb - za, y0 = 3, bh = 8;
+    // bacaklar
+    for (let k = 1; k <= C.n; k++) {
+      const q = B.icPin(p, k), x = B.hx(q.c), z = B.hy(q.r), zEdge = q.r === 6 ? za : zb;
+      const v = mesh(new THREE.BoxGeometry(2.6, 10, 1), METAL); v.position.set(x, 2, z);
+      const hz = mesh(new THREE.BoxGeometry(5, 1, Math.abs(zEdge - z) + 1), METAL); hz.position.set(x, y0 + 3.5, (z + zEdge) / 2);
+      partsG.add(v, hz);
+    }
+    const name = C.name, burnt = !!p.burnt;
+    const tex = canvasTex(Math.round(bw * 6), Math.round(bd * 6), (g, W, H) => {
+      g.fillStyle = burnt ? '#3a281d' : '#1d1f22'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#3e4349'; g.beginPath(); g.arc(0, H / 2, 30, -Math.PI / 2, Math.PI / 2); g.fill();
+      g.fillStyle = '#7b8087'; g.beginPath(); g.arc(13 * 6, H - 36, 12, 0, Math.PI * 2); g.fill();
+      g.fillStyle = burnt ? '#8a6d5a' : '#e8eaec'; g.font = '600 72px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(name, W / 2, H / 2 + 4);
+    }, 'ic' + p.chip + burnt + bw);
+    const sideM = mat(burnt ? '#3a281d' : '#1d1f22', { roughness: 0.7 });
+    const box = mesh(new THREE.BoxGeometry(bw, bh, bd), [sideM, sideM, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }), sideM, sideM, sideM]);
+    box.position.set((xa + xb) / 2, y0 + bh / 2, (za + zb) / 2);
+    partsG.add(box);
+    if (d && d.powered) {
+      B.outLevels(p, C).forEach((o) => {
+        const q = B.icPin(p, o.k);
+        const on = o.level, col = on ? '#ff6b3d' : '#4b5563';
+        const dot = mesh(new THREE.SphereGeometry(2.6, 12, 8), new THREE.MeshStandardMaterial({ color: col, emissive: on ? col : '#000', emissiveIntensity: on ? 1.6 : 0 }), false);
+        dot.position.set(B.hx(q.c), y0 + bh + 0.6, q.r === 6 ? za + 5 : zb - 5);
+        partsG.add(dot);
+        if (on) partsG.add(glow('#ff6b3d', dot.position.clone().setY(y0 + bh + 3), 14, 0.6));
+      });
+    }
+    if (burnt) addSmoke(new THREE.Vector3((xa + xb) / 2, y0 + bh + 4, (za + zb) / 2));
+    return new THREE.Vector3((xa + xb) / 2, y0 + bh, (za + zb) / 2);
+  }
+
+  const SEGG = { a: [[-10, -24], [10, -24]], b: [[14, -20], [14, -4]], c: [[14, 4], [14, 20]], d: [[-10, 24], [10, 24]], e: [[-14, 4], [-14, 20]], f: [[-14, -20], [-14, -4]], g: [[-10, 0], [10, 0]] };
+  function segPart(p, d) {
+    const xa = B.hx(p.a.c) - 13, xb = B.hx(p.a.c + 4) + 13, za = B.hy(6) - 13, zb = B.hy(7) + 13;
+    const bw = xb - xa, bd = zb - za, bh = 12, k = 5;
+    const br = (s) => (p.burnt || !d || !d.seg ? 0 : Math.min(1, Math.sqrt(Math.max(0, d.seg[s] || 0) / 0.004)));
+    const tex = canvasTex(Math.round(bw * k), Math.round(bd * k), (g, W, H) => {
+      g.fillStyle = p.burnt ? '#2a1d14' : '#19191b'; g.fillRect(0, 0, W, H);
+      const cx = (bw / 2 - 6) * k, cy = (bd / 2) * k;
+      g.lineCap = 'round'; g.lineWidth = 6 * k;
+      for (const [s, [[x1, y1], [x2, y2]]] of Object.entries(SEGG)) {
+        const b = br(s);
+        g.strokeStyle = b > 0.02 ? `rgba(255,59,48,${0.45 + 0.55 * b})` : '#3d1717';
+        g.beginPath(); g.moveTo(cx + x1 * k, cy + y1 * k); g.lineTo(cx + x2 * k, cy + y2 * k); g.stroke();
+      }
+      const bdp = br('dp'); g.fillStyle = bdp > 0.02 ? '#ff3b30' : '#3d1717';
+      g.beginPath(); g.arc(cx + 24 * k, cy + 25 * k, 3.4 * k, 0, Math.PI * 2); g.fill();
+    });
+    const sideM = mat(p.burnt ? '#2a1d14' : '#19191b', { roughness: 0.6 });
+    const topM = new THREE.MeshBasicMaterial({ map: tex });
+    const box = mesh(new THREE.BoxGeometry(bw, bh, bd), [sideM, sideM, topM, sideM, sideM, sideM]);
+    box.userData.tex = tex;
+    box.position.set((xa + xb) / 2, bh / 2 + 1, (za + zb) / 2);
+    partsG.add(box);
+    const any = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].some((s) => br(s) > 0.02);
+    if (any) partsG.add(glow('#ff3b30', new THREE.Vector3((xa + xb) / 2 - 6, bh + 4, (za + zb) / 2), 70, 0.35));
+    if (p.burnt) addSmoke(new THREE.Vector3((xa + xb) / 2, bh + 6, (za + zb) / 2));
+    return new THREE.Vector3((xa + xb) / 2, bh, (za + zb) / 2);
+  }
+
+  function swPart(p) {
+    const x = B.hx(p.a.c), z = B.hy(p.a.r);
+    const on = !!p.on;
+    const tex = canvasTex(128, 128, (g, w, h) => {
+      g.fillStyle = on ? '#ff5a3c' : '#4a5058'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fff'; g.font = '800 84px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(on ? '1' : '0', w / 2, h / 2 + 4);
+    }, 'sw' + on);
+    const sideM = mat(on ? '#d9472c' : '#3b4047');
+    const box = mesh(new THREE.BoxGeometry(20, 10, 20), [sideM, sideM, new THREE.MeshStandardMaterial({ map: tex }), sideM, sideM, sideM]);
+    box.position.set(x, 5, z);
+    box.userData.swId = p.id;
+    partsG.add(box);
+    const pin = mesh(new THREE.CylinderGeometry(1, 1, 6, 8), METAL); pin.position.set(x, -1, z); partsG.add(pin);
+    if (p.label) { const lb = label(p.label, '#2c3e50', '#fff', 11); lb.position.set(x, 26, z); partsG.add(lb); }
+    return new THREE.Vector3(x, 10, z);
+  }
+
+  function probe(k) {
+    const q = B.getProbe(k);
+    if (!q) return;
+    const [col, lab] = B.PROBES[k];
+    const x = B.hx(q.c), z = B.hy(q.r);
+    const m = mat(col, { roughness: 0.4 });
+    const tip = mesh(new THREE.CylinderGeometry(0.9, 0.9, 10, 8), METAL); tip.position.set(x, 3, z);
+    const rod = mesh(new THREE.CylinderGeometry(3.4, 3.4, 44, 16), m);
+    rod.position.set(x - 6, 30, z + 6); rod.rotation.set(0.2, 0, 0.2);
+    const guard = mesh(new THREE.CylinderGeometry(5.5, 5.5, 3, 16), m); guard.position.set(x - 2.2, 9.5, z + 2.2); guard.rotation.copy(rod.rotation);
+    const cable = tube([new THREE.Vector3(x - 10, 52, z + 10), new THREE.Vector3(x - 30, 70, z + 40), new THREE.Vector3(x - 70, 30, z + 140), new THREE.Vector3(x - 90, -14, z + 260)], 1.6, m);
+    const lb = label(lab, col, '#fff', 11); lb.position.set(x - 8, 66, z + 8);
+    partsG.add(tip, rod, guard, cable, lb);
+  }
+
+  function rebuild() {
+    partsG.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.userData.tex) o.userData.tex.dispose();
+      if (o.isSprite && o.material.map === smokeTex) o.material.dispose();
+    });
+    partsG.clear();
+    st.smoke = []; st.danger = [];
+    const S = B.S, res = B.ui.res, danger = B.ui.danger || [];
+    if (B.cols() !== st.cols) { st.cols = B.cols(); buildBoard(); }
+    for (const p of S.parts) {
+      const d = (res && res.parts && res.parts[p.id]) || { i: 0, v: 0, p: 0 };
+      let at;
+      if (p.type === 'ic') at = icPart(p, d);
+      else if (p.type === 'seg') at = segPart(p, d);
+      else if (p.type === 'sw') at = swPart(p);
+      else at = twoLead(p, d);
+      if (danger.includes(p.id) && at) addDanger(at.clone().setY(1), p.type === 'ic' || p.type === 'seg' ? 40 : 18);
+    }
+    Object.keys(B.PROBES).forEach(probe);
+    updatePowerBtn();
+  }
+
+  function signature() {
+    const S = B.S, res = B.ui.res;
+    const live = S.parts.map((p) => {
+      const d = res && res.parts && res.parts[p.id];
+      if (!d) return 0;
+      return [Math.round((d.i || 0) * 2e4), d.p > B.PMAX ? 1 : 0, d.powered ? 1 : 0, d.seg ? Object.values(d.seg).map((x) => Math.round(x * 2e4)).join() : ''];
+    });
+    return JSON.stringify([B.cols(), S.parts, live, S.meter.red, S.meter.black, S.scope.ch1, S.scope.ch2, B.ui.danger, S.supply.on]);
+  }
+
+  // ---------- kamera ----------
+  // Devrenin kapladığı alanı bul, kamera ona odaklansın. Boşsa bütün breadboard.
+  function focusBox() {
+    const pts = [];
+    for (const p of B.S.parts) for (const q of B.pinsOf(p)) pts.push(q);
+    Object.keys(B.PROBES).forEach((k) => { const q = B.getProbe(k); if (q) pts.push(q); });
+    if (!pts.length) return { T: center(), hw: B.BW() / 2, hd: 174 };
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const q of pts) { const x = B.hx(q.c), z = B.hy(q.r); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    const pad = 45;
+    const hw = Math.max(130, (x1 - x0) / 2 + pad), hd = Math.max(90, (z1 - z0) / 2 + pad);
+    return { T: new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2), hw, hd };
+  }
+  function fitDist(hw, hd, kind) {
+    const vf = THREE.MathUtils.degToRad(cam.fov / 2), hf = Math.atan(Math.tan(vf) * cam.aspect);
+    // yandan bakınca breadboard'un uzun kenarı ekranda dikey durur
+    const across = kind === 'side' ? hd : hw, deep = kind === 'side' ? hw : hd;
+    const tilt = kind === 'top' ? 1 : 0.8;
+    return Math.max(across / Math.tan(hf), (deep * tilt) / Math.tan(vf)) + 30;
+  }
+  function view(kind, animate = true) {
+    const { T, hw, hd } = kind === 'all' ? { T: center(), hw: B.BW() / 2, hd: 174 } : focusBox();
+    const dirs = { front: new THREE.Vector3(0, 0.75, 0.66), all: new THREE.Vector3(0, 0.75, 0.66), top: new THREE.Vector3(0, 1, 0.001), side: new THREE.Vector3(0.66, 0.75, 0.001) };
+    const dir = dirs[kind].clone().normalize();
+    const to = T.clone().addScaledVector(dir, fitDist(hw, hd, kind));
+    if (!animate) { st.tween = null; cam.position.copy(to); ctl.target.copy(T); ctl.update(); return; }
+    st.tween = { t0: performance.now(), fromP: cam.position.clone(), toP: to, fromT: ctl.target.clone(), toT: T };
+  }
+
+  // ---------- arayüz ----------
+  const powerBtn = document.getElementById('v3dPower');
+  const spinBtn = host.querySelector('[data-v3d="spin"]');
+  function updatePowerBtn() {
+    const on = B.S.supply.on;
+    powerBtn.textContent = on ? 'Gücü kapat' : 'Gücü aç';
+    powerBtn.setAttribute('aria-pressed', on);
+  }
+  host.addEventListener('click', (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.id === 'v3dClose') { if (history.state && history.state.v3d) history.back(); else hide(); return; }
+    if (t.id === 'v3dPower') { B.power(); return; }
+    const v = t.dataset.v3d;
+    if (v === 'spin') { ctl.autoRotate = !ctl.autoRotate; t.setAttribute('aria-pressed', ctl.autoRotate); return; }
+    if (v) { ctl.autoRotate = false; spinBtn.setAttribute('aria-pressed', false); view(v); }
+  });
+  window.addEventListener('popstate', () => { if (st.open) hide(); });
+  window.addEventListener('sdm-render', () => { st.dirty = true; });
+
+  // anahtarlara dokununca 0/1 değişsin
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let down = null;
+  cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; ctl.autoRotate = false; spinBtn.setAttribute('aria-pressed', false); st.tween = null; });
+  cv.addEventListener('pointerup', (e) => {
+    if (!down) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
+    down = null;
+    if (moved > 8 || dt > 500) return;
+    const r = cv.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, cam);
+    const hit = ray.intersectObjects(partsG.children, false).find((h) => h.object.userData.swId);
+    if (hit) B.toggle(hit.object.userData.swId);
+  });
+
+  function resize() {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(host);
+
+  function loop(now) {
+    st.raf = requestAnimationFrame(loop);
+    if (st.dirty && now - st.last > 90) {
+      st.dirty = false; st.last = now;
+      const s = signature();
+      if (s !== st.sig) { st.sig = s; rebuild(); }
+    }
+    if (st.tween) {
+      const tw = st.tween, k = Math.min(1, (now - tw.t0) / 650), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      cam.position.lerpVectors(tw.fromP, tw.toP, e);
+      ctl.target.lerpVectors(tw.fromT, tw.toT, e);
+      if (k >= 1) st.tween = null;
+    }
+    const t = now / 1000;
+    for (const sp of st.smoke) {
+      const ph = (t / 2.4 + sp.userData.ph) % 1;
+      sp.position.copy(sp.userData.base).add(new THREE.Vector3(ph * 4, ph * 26, 0));
+      const s = 6 + ph * 12; sp.scale.set(s, s, 1);
+      sp.material.opacity = 0.7 * (1 - ph);
+    }
+    for (const r of st.danger) r.material.opacity = 0.3 + 0.6 * (0.5 + 0.5 * Math.sin(t * 7.8));
+    ctl.update();
+    renderer.render(scene, cam);
+  }
+
+  function show() {
+    host.hidden = false;
+    document.documentElement.classList.add('v3d-open');
+    if (!(history.state && history.state.v3d)) history.pushState({ v3d: 1 }, '');
+    st.open = true; st.dirty = true; st.sig = '';
+    resize();
+    if (B.cols() !== st.cols) { st.cols = B.cols(); buildBoard(); }
+    // telefon dik tutulunca breadboard'un uzun kenarı ekrana dikey sığsın
+    view(cam.aspect < 1 ? 'side' : 'front', false);
+    if (!st.raf) st.raf = requestAnimationFrame(loop);
+    host.querySelector('#v3dClose').focus({ preventScroll: true });
+  }
+  function hide() {
+    st.open = false;
+    host.hidden = true;
+    document.documentElement.classList.remove('v3d-open');
+    cancelAnimationFrame(st.raf); st.raf = 0;
+    const b = document.getElementById('open3d'); if (b) b.focus({ preventScroll: true });
+  }
+  return { show, hide };
+}

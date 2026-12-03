@@ -29,3 +29,10 @@ Aynı APK'yı arkadaşlarına da gönderebilirsin.
 Uygulamayı güncellemek için sadece `www/index.html` dosyasını yenisiyle değiştir.
 GitHub yeni APK'yı kendisi derler. Telefonda yeni APK'yı kurunca eski sürümün üstüne yazar,
 kayıtlı devren kaybolmaz.
+
+## 3D görünüm
+
+Breadboard'un altındaki **3D görünüm** düğmesi devreyi 3 boyutlu açar. Tek parmakla sürükleyerek
+360 derece döndürebilir, iki parmakla yakınlaştırabilirsin. Devrede yaptığın her değişiklik
+(LED'in yanması, anahtarın 0/1 olması) 3D görünümde de anında görünür. 3D çizim için
+`www/lib` klasöründeki three.js kütüphanesi kullanılır, internet gerekmez.

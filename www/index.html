@@ -86,7 +86,7 @@ input[type=range]{width:100%;height:44px;accent-color:#53e08a}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
 .presets .btn{font-size:14px}
 h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#fff;color:#123047;padding:10px 16px;border-radius:10px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast{z-index:60;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#fff;color:#123047;padding:10px 16px;border-radius:10px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.show{opacity:1}
 
 .fig{position:relative}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -95,6 +95,20 @@ h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 .scope .opts{margin-top:8px;font-size:15px}
 .scope .rd{font-family:'Share Tech Mono',monospace;font-size:15px;margin:8px 0 0;line-height:1.45}
 .scope .note{font-size:14px;color:#9fb0bc;margin:6px 0 0}
+.v3d{position:fixed;inset:0;z-index:50;background:#0d2436}
+.v3d[hidden]{display:none}
+.v3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.v3d-top,.v3d-bar{position:absolute;left:0;right:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:max(12px,env(safe-area-inset-top)) 16px 12px;pointer-events:none}
+.v3d-top{top:0;justify-content:space-between;background:linear-gradient(180deg,rgba(13,36,54,.9),rgba(13,36,54,0))}
+.v3d-top b{font-size:18px}
+.v3d-bar{bottom:0;padding:12px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(13,36,54,.92),rgba(13,36,54,0))}
+.v3d-top>*,.v3d-bar>*{pointer-events:auto}
+.v3d .btn{background:rgba(13,36,54,.75);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.v3d .btn[aria-pressed=true]{background:#fff;color:#123047}
+.v3d #v3dPower[aria-pressed=true]{background:#53e08a;color:#0b2a17;border-color:#53e08a}
+.v3d-hint{flex-basis:100%;margin:0;color:var(--mute);font-size:14px}
+.v3d-open,.v3d-open body{overflow:hidden}
+.open3d{font-weight:800}
 footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--mute);font-size:14px}
 </style>
 </head>
@@ -106,7 +120,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
 <main>
   <div class="boardwrap">
     <div class="board" id="boardBox"><svg id="bb" viewBox="0 0 826 348" role="img" aria-label="Breadboard"></svg></div>
-    <div class="opts"><span class="hint" style="margin:0">Breadboard:</span><span class="seg" id="colsSeg"></span><span class="swipe" id="swipe">Tamamını görmek için yana kaydır.</span></div>
+    <div class="opts"><span class="hint" style="margin:0">Breadboard:</span><span class="seg" id="colsSeg"></span><span class="swipe" id="swipe">Tamamını görmek için yana kaydır.</span><button class="btn open3d" id="open3d">3D görünüm</button></div>
   </div>
   <section class="left">
     <div class="tools" id="tools"></div>
@@ -151,6 +165,14 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   </section>
 </main>
 <footer>Basit bir eğitim modeli: LED'ler ideal diyot gibi hesaplanır, direnç gücü 1/4 W kabul edilir, multimetrenin mA sigortası 200 mA'dir. Entegreler 74LS (TTL) gibi davranır: 5 V ile beslenir, boştaki giriş 1 sayılır, 1 çıkışı yaklaşık 3,4 V'tur. 555 ve kondansatörlü devreler gerçek zamanlı hesaplanır. Sinyal jeneratörlü devrelerde sinüzoidal kalıcı durum (fazör) çözümü yapılır, jeneratörün iç direnci 50 Ω’dur, bobin idealdir. kondansatörün kutbu dikkate alınmaz. Gerçek deneyin yerini tutmaz, ona hazırlık içindir.</footer>
+<div class="v3d" id="v3d" hidden role="dialog" aria-label="3D görünüm">
+  <canvas aria-label="Devrenin 3 boyutlu görünümü"></canvas>
+  <div class="v3d-top"><b>3D görünüm</b><button class="btn" id="v3dClose">Kapat</button></div>
+  <div class="v3d-bar">
+    <button class="btn" data-v3d="front">Önden</button><button class="btn" data-v3d="top">Üstten</button><button class="btn" data-v3d="side">Yandan</button><button class="btn" data-v3d="all">Tüm masa</button><button class="btn" data-v3d="spin" aria-pressed="false">Kendi dönsün</button><button class="btn" id="v3dPower" aria-pressed="false">Gücü aç</button>
+    <p class="v3d-hint">Döndürmek için tek parmakla sürükle, yakınlaştırmak için iki parmakla sıkıştır, kaydırmak için iki parmakla sürükle. Giriş anahtarlarına dokununca 0/1 değişir.</p>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <script>
 {
@@ -973,6 +995,7 @@ function renderBoard(){
   const gh=h=>`<g class="ghost${D.valid?'':' bad'}">${h}</g>`;
   const partsHtml=S.parts.map(p=>D&&D.ids&&D.ids.includes(p.id)?gh(drawPart(shifted(p,D.dr,D.dc))):drawPart(p)).join('');
   const prb=Object.keys(PROBES).map(k=>D&&D.probe===k?gh(drawProbe(k,{r:getProbe(k).r+D.dr,c:getProbe(k).c+D.dc})):drawProbe(k)).join('');
+  window.dispatchEvent(new Event('sdm-render'));
   svg.innerHTML=`<defs><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs>`+drawBoard()+`<g class="parts">${partsHtml}</g>`+prb;
 }
 const selBusy=()=>{const a=document.activeElement;return !!a&&(a.tagName==='SELECT'||a.tagName==='INPUT')&&!!a.closest('#opts,#info')};
@@ -1229,6 +1252,7 @@ document.addEventListener('click',e=>{
   if(t.id==='scOff'){S.scope.ch1=S.scope.ch2=null;commit();return}
   if(t.dataset.prot){S.protect=t.dataset.prot==='1';commit();toast(S.protect?'Koruma modu: tehlike olunca güç kesilir':'Gerçekçi mod: hatalı devrede parçalar yanar');return}
   if(t.id==='power'){S.supply.on=!S.supply.on;commit();return}
+  if(t.id==='open3d'){t.disabled=true;import('./lib/view3d.js').then(m=>m.open(window.SDM)).catch(()=>toast('3D görünüm bu cihazda açılamadı')).finally(()=>{t.disabled=false});return}
   if(t.dataset.mm){S.meter.mode=t.dataset.mm;commit();return}
   if(t.id==='fuse'){S.meter.fuse=true;commit();toast('Sigorta değiştirildi');return}
   if(t.id==='del'||t.id==='delSel'){deleteSel();return}
@@ -1315,6 +1339,10 @@ function drawScope(){
 {const scro=new ResizeObserver(()=>drawScope());scro.observe($('scv').parentElement)}
 $('vset').addEventListener('input',e=>{S.supply.v=+e.target.value;commit()});
 $('iset').addEventListener('input',e=>{S.supply.ilim=ILIM[+e.target.value];commit()});
+// 3D görünümün devreyi okuyabilmesi için köprü
+window.SDM={get S(){return S},get ui(){return ui},cols:()=>COLS,hx,hy,BW,ICS,LEDS,PMAX,PROBES,icPin,pinsOf,bands,outLevels,getProbe,t2,fmtC,fmtL,fmtF,
+  toggle(id){const p=S.parts.find(q=>q.id===id);if(p&&p.type==='sw'){p.on=!p.on;commit()}},
+  power(){S.supply.on=!S.supply.on;commit()}};
 commit();
 }
 </script>
