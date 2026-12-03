@@ -153,12 +153,57 @@ h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 .v3d-hint{flex-basis:100%;margin:0;color:var(--mute);font-size:14px}
 .v3d-open,.v3d-open body{overflow:hidden}
 .open3d{font-weight:800}
+[hidden].view{display:none!important}
+.back{min-height:40px;padding:0 12px;margin-bottom:8px;font-size:15px}
+.home{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.homein{width:min(100%,520px);display:grid;gap:14px;text-align:center}
+.homeart{width:min(100%,300px);margin:0 auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
+.home h1{margin:6px 0 0;font-size:clamp(30px,8vw,42px)}
+.home p{margin:0;color:var(--mute)}
+.homenav{display:grid;gap:10px;margin-top:10px}
+.hbtn{display:grid;gap:2px;text-align:left;padding:14px 18px;border-radius:16px;border:1px solid var(--line);background:var(--chip);cursor:pointer;min-height:64px}
+.hbtn b{font-size:18px}.hbtn span{color:var(--mute);font-size:14px}
+.hbtn.pri{background:#fff;color:#123047;border-color:#fff}.hbtn.pri span{color:#466173}
+.page{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+.pagehd h1{margin:0 0 14px;font-size:clamp(26px,6vw,34px)}
+.setlist{display:grid;gap:10px}
+.setrow{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.setrow.col{flex-direction:column;align-items:stretch}
+.setrow p{margin:2px 0 0;font-size:14px}
+.sw2{flex:none;width:58px;height:34px;border-radius:17px;border:0;background:#4a5058;position:relative;cursor:pointer}
+.sw2 i{position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+.sw2[aria-checked=true]{background:var(--ok)}.sw2[aria-checked=true] i{left:28px}
 footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--mute);font-size:14px}
 </style>
 </head>
 <body>
+<section class="view home" id="v-menu" hidden>
+  <div class="homein">
+    <svg class="homeart" viewBox="0 0 240 120" aria-hidden="true"><rect x="8" y="14" width="224" height="96" rx="12" fill="#f5f3ec"/><path d="M22 24h196" stroke="#d6403a" stroke-width="2"/><path d="M22 34h196" stroke="#2f6fd6" stroke-width="2"/><path d="M22 90h196" stroke="#d6403a" stroke-width="2"/><path d="M22 100h196" stroke="#2f6fd6" stroke-width="2"/><g fill="#3b3b3b"><rect x="24" y="42" width="3" height="3"/><rect x="24" y="50" width="3" height="3"/><rect x="24" y="58" width="3" height="3"/><rect x="24" y="66" width="3" height="3"/><rect x="24" y="74" width="3" height="3"/><rect x="36" y="42" width="3" height="3"/><rect x="36" y="50" width="3" height="3"/><rect x="36" y="58" width="3" height="3"/><rect x="36" y="66" width="3" height="3"/><rect x="36" y="74" width="3" height="3"/><rect x="48" y="42" width="3" height="3"/><rect x="48" y="50" width="3" height="3"/><rect x="48" y="58" width="3" height="3"/><rect x="48" y="66" width="3" height="3"/><rect x="48" y="74" width="3" height="3"/><rect x="60" y="42" width="3" height="3"/><rect x="60" y="50" width="3" height="3"/><rect x="60" y="58" width="3" height="3"/><rect x="60" y="66" width="3" height="3"/><rect x="60" y="74" width="3" height="3"/><rect x="72" y="42" width="3" height="3"/><rect x="72" y="50" width="3" height="3"/><rect x="72" y="58" width="3" height="3"/><rect x="72" y="66" width="3" height="3"/><rect x="72" y="74" width="3" height="3"/><rect x="84" y="42" width="3" height="3"/><rect x="84" y="50" width="3" height="3"/><rect x="84" y="58" width="3" height="3"/><rect x="84" y="66" width="3" height="3"/><rect x="84" y="74" width="3" height="3"/><rect x="96" y="42" width="3" height="3"/><rect x="96" y="50" width="3" height="3"/><rect x="96" y="58" width="3" height="3"/><rect x="96" y="66" width="3" height="3"/><rect x="96" y="74" width="3" height="3"/><rect x="108" y="42" width="3" height="3"/><rect x="108" y="50" width="3" height="3"/><rect x="108" y="58" width="3" height="3"/><rect x="108" y="66" width="3" height="3"/><rect x="108" y="74" width="3" height="3"/><rect x="120" y="42" width="3" height="3"/><rect x="120" y="50" width="3" height="3"/><rect x="120" y="58" width="3" height="3"/><rect x="120" y="66" width="3" height="3"/><rect x="120" y="74" width="3" height="3"/><rect x="132" y="42" width="3" height="3"/><rect x="132" y="50" width="3" height="3"/><rect x="132" y="58" width="3" height="3"/><rect x="132" y="66" width="3" height="3"/><rect x="132" y="74" width="3" height="3"/><rect x="144" y="42" width="3" height="3"/><rect x="144" y="50" width="3" height="3"/><rect x="144" y="58" width="3" height="3"/><rect x="144" y="66" width="3" height="3"/><rect x="144" y="74" width="3" height="3"/><rect x="156" y="42" width="3" height="3"/><rect x="156" y="50" width="3" height="3"/><rect x="156" y="58" width="3" height="3"/><rect x="156" y="66" width="3" height="3"/><rect x="156" y="74" width="3" height="3"/><rect x="168" y="42" width="3" height="3"/><rect x="168" y="50" width="3" height="3"/><rect x="168" y="58" width="3" height="3"/><rect x="168" y="66" width="3" height="3"/><rect x="168" y="74" width="3" height="3"/><rect x="180" y="42" width="3" height="3"/><rect x="180" y="50" width="3" height="3"/><rect x="180" y="58" width="3" height="3"/><rect x="180" y="66" width="3" height="3"/><rect x="180" y="74" width="3" height="3"/><rect x="192" y="42" width="3" height="3"/><rect x="192" y="50" width="3" height="3"/><rect x="192" y="58" width="3" height="3"/><rect x="192" y="66" width="3" height="3"/><rect x="192" y="74" width="3" height="3"/><rect x="204" y="42" width="3" height="3"/><rect x="204" y="50" width="3" height="3"/><rect x="204" y="58" width="3" height="3"/><rect x="204" y="66" width="3" height="3"/><rect x="204" y="74" width="3" height="3"/><rect x="216" y="42" width="3" height="3"/><rect x="216" y="50" width="3" height="3"/><rect x="216" y="58" width="3" height="3"/><rect x="216" y="66" width="3" height="3"/><rect x="216" y="74" width="3" height="3"/></g><path d="M50 24Q60 10 70 46" stroke="#e0452b" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M80 52h40" stroke="#9a9a9a" stroke-width="2"/><rect x="88" y="47" width="24" height="10" rx="5" fill="#e7cf9d"/><rect x="93" y="47" width="2.4" height="10" fill="#f07a10"/><rect x="98" y="47" width="2.4" height="10" fill="#f07a10"/><rect x="103" y="47" width="2.4" height="10" fill="#7a4a21"/><circle cx="150" cy="56" r="14" fill="#ff3b30" opacity=".25"/><circle cx="150" cy="56" r="7" fill="#ff3b30"/><path d="M190 46Q198 30 206 100" stroke="#2b2b2b" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+    <h1>Sanal Deney Masası</h1>
+    <p>Devreni önce burada kur, sonra gerçek masada dene.</p>
+    <nav class="homenav">
+      <button class="hbtn pri" data-go="masa"><b>Deney masası</b><span>Breadboard, güç kaynağı, multimetre, osiloskop</span></button>
+      <button class="hbtn" data-go="sema"><b>Şema çiz</b><span>Sembollerle çiz, breadboard’a kendisi kursun</span></button>
+      <button class="hbtn" id="homeSaved"><b>Kayıtlı devreler</b><span>Kaydettiğin devreleri aç</span></button>
+      <button class="hbtn" data-go="ayarlar"><b>Ayarlar</b><span>Ses ve kablo rengi</span></button>
+    </nav>
+  </div>
+</section>
+<section class="view page" id="v-ayarlar" hidden>
+  <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Ayarlar</h1></div>
+  <div class="setlist">
+    <div class="setrow"><div><b>Ses efektleri</b><p class="hint">Parçaları takarken ve düğmelere dokununca kısa sesler çıkar. Bir parça yanınca “pat” sesi gelir.</p></div><button class="sw2" id="setSound" role="switch" aria-checked="true" aria-label="Ses efektleri"><i></i></button></div>
+    <div class="setrow col"><div><b>Kablo rengi</b><p class="hint">Rastgele seçersen her yeni kablo farklı renkte olur. Elle seçersen bütün kablolar seçtiğin renkte çekilir. Deney masasında kablo aracından da değiştirebilirsin.</p></div>
+      <div class="seg" id="setWireMode"><button data-wm="auto">Rastgele</button><button data-wm="manual">Elle seç</button></div>
+      <div class="opts" id="setWireCols"></div></div>
+    <div class="setrow"><div><b>Sesi dene</b><p class="hint">Ses açıkken bir örnek çalar.</p></div><button class="btn" id="setTest">Çal</button></div>
+  </div>
+</section>
+<div class="view" id="v-masa" hidden>
 <header>
   <div class="hdtext">
+    <button class="btn back" data-back>‹ Menü</button>
     <h1>Sanal Deney Masası</h1>
     <p>Devreyi önce burada kur. Bir şey yanacaksa sana nedenini ve nasıl düzelteceğini söyler, gerçek malzeme yanmaz.</p>
   </div>
@@ -222,6 +267,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   </section>
 </main>
 <footer>Basit bir eğitim modeli: LED'ler ideal diyot gibi hesaplanır, direnç gücü 1/4 W kabul edilir, multimetrenin mA sigortası 200 mA'dir. Entegreler 74LS (TTL) gibi davranır: 5 V ile beslenir, boştaki giriş 1 sayılır, 1 çıkışı yaklaşık 3,4 V'tur. 555 ve kondansatörlü devreler gerçek zamanlı hesaplanır. Sinyal jeneratörlü devrelerde sinüzoidal kalıcı durum (fazör) çözümü yapılır, jeneratörün iç direnci 50 Ω’dur, bobin idealdir. kondansatörün kutbu dikkate alınmaz. Gerçek deneyin yerini tutmaz, ona hazırlık içindir.</footer>
+</div>
 <div class="v3d" id="v3d" hidden role="dialog" aria-label="3D görünüm">
   <canvas aria-label="Devrenin 3 boyutlu görünümü"></canvas>
   <div class="v3d-top"><b>3D görünüm</b><button class="btn" id="v3dClose">Kapat</button></div>
@@ -823,7 +869,7 @@ const TD=[1e-6,2e-6,5e-6,1e-5,2e-5,5e-5,1e-4,2e-4,5e-4,0.001,0.002,0.005,0.01,0.
 const ILIM=[0.01,0.02,0.05,0.1,0.2,0.5,1,2];
 const WCOL=['#e0452b','#1f6fd1','#1d9a5b','#f0a400','#7a43c8','#2b2b2b'];
 const WNAMES=[['#e0452b','Kırmızı'],['#2b2b2b','Siyah'],['#1f6fd1','Mavi'],['#1d9a5b','Yeşil'],['#f0a400','Sarı'],['#7a43c8','Mor'],['#f2f2f2','Beyaz']];
-const wswatch=(c,on,attr)=>`<button class="wsw" ${attr}="${c}" aria-pressed="${on}">${c==='auto'?'Otomatik':`<i style="background:${c}"></i>${WNAMES.find(w=>w[0]===c)[1]}`}</button>`;
+const wswatch=(c,on,attr)=>`<button class="wsw" ${attr}="${c}" aria-pressed="${on}">${c==='auto'?'Rastgele':`<i style="background:${c}"></i>${WNAMES.find(w=>w[0]===c)[1]}`}</button>`;
 const BAND=['#111','#7a4a21','#d22','#f07a10','#f2d200','#1c9c3c','#1f5fd6','#7a3cc4','#888','#fafafa'];
 const t2=x=>String(+x.toFixed(2)).replace('.',',');
 const fmtR=v=>v>=1e6?t2(v/1e6)+' MΩ':v>=1e3?t2(v/1e3)+' kΩ':t2(v)+' Ω';
@@ -936,7 +982,7 @@ function setMsgs(msgs){
   if(!ui.msgs.length&&S.supply.on&&S.parts.length)ui.msgs=[OKMSG];
 }
 function isDynamic(){return S.supply.on&&!S.parts.some(p=>p.type==='sig'&&!p.burnt)&&S.parts.some(p=>!p.burnt&&(p.type==='cap'||(p.type==='ic'&&p.chip==='555')))}
-function commit(){const dyn=isDynamic();evaluate(dyn?{dt:0.001}:undefined);record();save();render();if(isDynamic())ensureLoop()}
+function commit(){const dyn=isDynamic();evaluate(dyn?{dt:0.001}:undefined);record();save();render();soundDiff();if(isDynamic())ensureLoop()}
 // ---- geri al / yinele ----
 // Devrenin yapısını (parçalar, uçlar, breadboard boyu) her değişiklikte not alır. Güç ayarları geçmişe girmez.
 const H={past:[],future:[],cur:null};
@@ -953,8 +999,8 @@ function restore(s){
   S.cols=o.cols;setCols(o.cols);S.nid=Math.max(S.nid,...S.parts.map(p=>p.id+1));
   H.cur=s;ui.pending=null;ui.strip=null;setSel([...ui.ss].filter(id=>S.parts.some(p=>p.id===id)));commit();
 }
-function undo(){if(!H.past.length){toast('Geri alınacak adım yok');return}H.future.push(H.cur);restore(H.past.pop())}
-function redo(){if(!H.future.length){toast('Yinelenecek adım yok');return}H.past.push(H.cur);restore(H.future.pop())}
+function undo(){if(!H.past.length){toast('Geri alınacak adım yok');return}sfx('undo');H.future.push(H.cur);sndPrev=null;restore(H.past.pop());sndPrev=sndState()}
+function redo(){if(!H.future.length){toast('Yinelenecek adım yok');return}sfx('undo');H.past.push(H.cur);sndPrev=null;restore(H.future.pop());sndPrev=sndState()}
 
 // ---- doğruluk tablosu ----
 // Giriş anahtarlarının bütün 0/1 durumlarını tek tek dener ve LED'lerin yanıp yanmadığına bakar.
@@ -1334,7 +1380,7 @@ function onHole(r,c){
   }
   if(occupied(r,c)){toast('Bu delik dolu, başka bir delik seç');return}
   if(t==='sw'){S.parts.push({id:S.nid++,type:'sw',a:{r,c},b:{r,c},on:false});commit();return}
-  if(!ui.pending){ui.pending={r,c};ui.strip=netOf(r,c);render();return}
+  if(!ui.pending){ui.pending={r,c};ui.strip=netOf(r,c);sfx('tick');render();return}
   if(ui.pending.r===r&&ui.pending.c===c){ui.pending=null;ui.strip=null;render();return}
   const p={id:S.nid++,type:t,a:ui.pending,b:{r,c}};
   if(t==='res')p.value=ui.resVal;
@@ -1718,7 +1764,7 @@ document.addEventListener('click',e=>{
   if(t.id==='scOff'){S.scope.ch1=S.scope.ch2=null;commit();return}
   if(t.dataset.prot){S.protect=t.dataset.prot==='1';commit();toast(S.protect?'Koruma modu: tehlike olunca güç kesilir':'Gerçekçi mod: hatalı devrede parçalar yanar');return}
   if(t.id==='power'){S.supply.on=!S.supply.on;commit();return}
-  if(t.dataset.wcol){ui.wireCol=t.dataset.wcol;render();return}
+  if(t.dataset.wcol){ui.wireCol=t.dataset.wcol;SET.wireMode=ui.wireCol==='auto'?'auto':'manual';if(ui.wireCol!=='auto')SET.wireCol=ui.wireCol;saveSet();render();return}
   if(t.dataset.pcol){const p=S.parts.find(q=>q.id===ui.sel);if(p&&p.type==='wire'){p.col=t.dataset.pcol;commit()}return}
   if(t.id==='undo'){undo();return}
   if(t.id==='redo'){redo();return}
@@ -1743,7 +1789,7 @@ function tap(d,e){
   if(d.id&&ui.tool==='select'){
     const id=d.id,p=S.parts.find(q=>q.id===id);ui.strip=null;
     if(ui.multi||e.shiftKey||e.ctrlKey||e.metaKey){const n=new Set(ui.ss);n.has(id)?n.delete(id):n.add(id);setSel([...n]);render();return}
-    setSel([id]);if(p&&p.type==='sw'){p.on=!p.on;commit()}else render();return}
+    setSel([id]);if(p&&p.type==='sw'){p.on=!p.on;commit()}else{if(p)sfx(p.type);render()}return}
   if(d.probe&&ui.tool==='select')return;
   if(d.hole)onHole(d.hole.r,d.hole.c);
 }
@@ -1851,6 +1897,89 @@ $('slist').addEventListener('click',e=>{
 $('delNo').addEventListener('click',()=>{delId=null;closeDlg('delDlg')});
 $('delYes').addEventListener('click',()=>{const a=loadSaved().filter(q=>q.id!==delId);storeSaved(a);delId=null;closeDlg('delDlg');renderSaved();toast('Devre silindi')});
 
+// ---- ayarlar ----
+const SETKEY='sanal-deney-ayarlar';
+const SET=Object.assign({sound:true,wireMode:'auto',wireCol:'#e0452b'},(()=>{try{return JSON.parse(localStorage.getItem(SETKEY))||{}}catch(e){return {}}})());
+const saveSet=()=>{try{localStorage.setItem(SETKEY,JSON.stringify(SET))}catch(e){}};
+ui.wireCol=SET.wireMode==='manual'?SET.wireCol:'auto';
+function renderSettings(){
+  $('setSound').setAttribute('aria-checked',SET.sound);
+  $('setWireMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.wm===SET.wireMode));
+  $('setWireCols').innerHTML=SET.wireMode==='manual'?WNAMES.map(w=>wswatch(w[0],SET.wireCol===w[0],'data-setcol')).join(''):'';
+}
+$('setSound').addEventListener('click',()=>{SET.sound=!SET.sound;saveSet();renderSettings();if(SET.sound)sfx('on')});
+$('setWireMode').addEventListener('click',e=>{const b=e.target.closest('[data-wm]');if(!b)return;SET.wireMode=b.dataset.wm;ui.wireCol=SET.wireMode==='manual'?SET.wireCol:'auto';saveSet();renderSettings()});
+$('setWireCols').addEventListener('click',e=>{const b=e.target.closest('[data-setcol]');if(!b)return;SET.wireCol=b.dataset.setcol;ui.wireCol=SET.wireCol;saveSet();renderSettings()});
+$('setTest').addEventListener('click',()=>{if(!SET.sound){toast('Ses kapalı, önce aç');return}['res','led','wire','ic'].forEach((k,i)=>setTimeout(()=>sfx(k),i*220));setTimeout(()=>sfx('burn'),950)});
+
+// ---- ses efektleri ----
+// Sesler dosyadan değil, Web Audio ile anında üretilir; internet ve ek dosya gerekmez.
+const SND={ctx:null};
+function actx(){if(!SET.sound)return null;try{if(!SND.ctx)SND.ctx=new (window.AudioContext||window.webkitAudioContext)();if(SND.ctx.state==='suspended')SND.ctx.resume()}catch(e){return null}return SND.ctx}
+function tone(f,dur,type,vol,f2,delay){const c=actx();if(!c)return;const t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.15,t+0.005);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+0.03)}
+function noise(dur,vol,freq){const c=actx();if(!c)return;const n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5);
+  const src=c.createBufferSource(),lp=c.createBiquadFilter(),g=c.createGain();src.buffer=b;lp.type='lowpass';lp.frequency.value=freq||1500;g.gain.value=vol||0.5;
+  src.connect(lp);lp.connect(g);g.connect(c.destination);src.start()}
+const SFX={
+  ui:()=>tone(1700,0.03,'square',0.035),
+  tick:()=>tone(2200,0.025,'sine',0.08),
+  wire:()=>{tone(950,0.035,'triangle',0.13);tone(1500,0.03,'triangle',0.09,0,0.035)},
+  res:()=>tone(430,0.08,'triangle',0.2,300),
+  led:()=>tone(1150,0.1,'sine',0.15,1900),
+  cap:()=>tone(620,0.07,'sine',0.17,260),
+  ind:()=>tone(230,0.13,'sawtooth',0.06,170),
+  ic:()=>{tone(170,0.06,'square',0.07);tone(250,0.05,'square',0.06,0,0.055)},
+  seg:()=>{tone(700,0.05,'square',0.05);tone(940,0.05,'square',0.05,0,0.05)},
+  sw:()=>tone(1500,0.03,'square',0.07),
+  vdc:()=>tone(520,0.1,'sine',0.13,760),
+  sig:()=>tone(520,0.14,'sine',0.12,1040),
+  probe:()=>tone(2600,0.03,'sine',0.07),
+  on:()=>{tone(440,0.08,'sine',0.13,660);tone(660,0.1,'sine',0.11,880,0.07)},
+  off:()=>tone(660,0.13,'sine',0.12,330),
+  del:()=>tone(520,0.09,'triangle',0.13,190),
+  undo:()=>tone(820,0.05,'sine',0.09,600),
+  trip:()=>{tone(880,0.09,'square',0.06);tone(660,0.12,'square',0.06,0,0.12)},
+  burn:()=>{noise(0.4,0.65,1300);tone(140,0.28,'sawtooth',0.1,45)}
+};
+function sfx(k){if(!SET.sound)return;try{(SFX[k]||SFX.ui)()}catch(e){}}
+// her commit'ten sonra neyin değiştiğine bakıp uygun sesi çalar
+let sndPrev=null;
+function sndState(){return {ids:new Map(S.parts.map(p=>[p.id,p])),burnt:S.parts.filter(p=>p.burnt).length,on:S.supply.on,trip:ui.msgs.some(m=>m.sev==='trip'),pr:JSON.stringify([S.meter.red,S.meter.black,S.scope.ch1,S.scope.ch2]),sw:S.parts.filter(p=>p.type==='sw').map(p=>p.on?1:0).join('')}}
+function soundDiff(){
+  const now=sndState(),pv=sndPrev;sndPrev=now;if(!pv||!SET.sound)return;
+  if(now.burnt>pv.burnt){sfx('burn');return}
+  if(now.trip&&!pv.trip){sfx('trip');return}
+  const added=S.parts.filter(p=>!pv.ids.has(p.id)),removed=[...pv.ids.keys()].filter(id=>!now.ids.has(id));
+  if(added.length===1&&!removed.length){sfx(added[0].type);return}
+  if(removed.length&&!added.length){sfx('del');return}
+  if(now.on!==pv.on){sfx(now.on?'on':'off');return}
+  if(now.pr!==pv.pr){sfx('probe');return}
+  if(now.sw!==pv.sw){sfx('sw');return}
+}
+const NOUI=new Set(['power','toggle','undo','redo','del','delSel','renew','clear','setTest','setSound']);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||NOUI.has(b.id)||b.dataset.pre||b.dataset.pre2||b.dataset.pre3)return;sfx('ui')},true);
+
+// ---- sayfalar: ana menü, deney masası, şema çiz, ayarlar ----
+let navFromMenu=false;
+function route(){
+  let h=location.hash.slice(1);if(!['masa','sema','ayarlar'].includes(h))h='menu';
+  document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+h);
+  if(h==='masa'){render();drawScope()}
+  if(h==='ayarlar')renderSettings();
+  if(h==='sema'&&window.schEdRender)schEdRender();
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){navFromMenu=true;location.hash=g.dataset.go;return}
+  if(e.target.closest('[data-back]')){if(navFromMenu)history.back();else location.replace('#menu')}
+});
+$('homeSaved').addEventListener('click',()=>{navFromMenu=true;location.hash='masa';setTimeout(()=>{renderSaved();openDlg('listDlg')},60)});
+
 // 3D görünümün devreyi okuyabilmesi için köprü
 window.SDM={get S(){return S},get ui(){return ui},cols:()=>COLS,hx,hy,BW,ICS,LEDS,PMAX,PROBES,icPin,pinsOf,bands,outLevels,getProbe,t2,fmtC,fmtL,fmtF,
   toggle(id){const p=S.parts.find(q=>q.id===id);if(p&&p.type==='sw'){p.on=!p.on;commit()}},
@@ -1859,9 +1988,10 @@ window.SDM={get S(){return S},get ui(){return ui},cols:()=>COLS,hx,hy,BW,ICS,LED
 // Masadaki devre her değişiklikte telefona yazılır; uygulama arka plana atılınca ya da kapanınca bir kez daha yazılır.
 const restored=S.parts.length>0;
 commit();
+route();
 ['pagehide','freeze'].forEach(ev=>addEventListener(ev,save));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
-if(restored)setTimeout(()=>toast('Son devren geri yüklendi'),400);
+if(restored)setTimeout(()=>toast('Son devren geri yüklendi, deney masasında seni bekliyor'),400);
 }
 </script>
 </body>
