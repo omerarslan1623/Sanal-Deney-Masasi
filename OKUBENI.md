@@ -36,3 +36,13 @@ Breadboard'un altındaki **3D görünüm** düğmesi devreyi 3 boyutlu açar. Te
 360 derece döndürebilir, iki parmakla yakınlaştırabilirsin. Devrede yaptığın her değişiklik
 (LED'in yanması, anahtarın 0/1 olması) 3D görünümde de anında görünür. 3D çizim için
 `www/lib` klasöründeki three.js kütüphanesi kullanılır, internet gerekmez.
+
+## iPhone için web sürümü
+
+iPhone'da APK kurulamadığı için uygulama GitHub Pages'te web sitesi olarak da yayınlanır.
+
+1. Bir kereliğine: deponun **Settings > Pages** sayfasında "Source" kısmını **GitHub Actions** yap.
+2. Her güncellemede "Web sürümünü yayınla" işi kendiliğinden çalışır. Adres:
+   `https://omerarslan1623.github.io/Sanal-Deney-Masasi/`
+3. iPhone'da bu adresi **Safari**'de aç, paylaş düğmesine dokun, **Ana Ekrana Ekle** de.
+   Uygulama ana ekranda simgesiyle çıkar, bir kez açıldıktan sonra internetsiz de çalışır.
