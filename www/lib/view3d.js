@@ -215,12 +215,15 @@ function init(B) {
     if (p.type === 'wire') {
       // tüpü fizik çözümünden sonra çiziyoruz (drawWires); burada sadece uçlar
       const col = p.col || '#e0452b';
-      st.wires.push({ a, b, col });
+      st.wires.push({ a, b, col, id: p.id });
       const dark = '#' + new THREE.Color(col).multiplyScalar(0.62).getHexString();
       [a, b].forEach((q) => {
         const pin = mesh(new THREE.CylinderGeometry(0.9, 0.9, 7, 8), METAL, false); pin.position.copy(q).setY(-2.3);
         const collar = mesh(new THREE.CylinderGeometry(WIRE_R * 1.08, WIRE_R * 1.32, COLLAR_TOP - 1.2, 16), mat(dark, { roughness: 0.4 }));
         collar.position.copy(q).setY(1.2 + (COLLAR_TOP - 1.2) / 2);
+        // uca basılı tutunca sadece bu uç taşınsın
+        const end = q === a ? 'a' : 'b';
+        pin.userData.end = end; collar.userData.end = end;
         partsG.add(pin, collar);
       });
       return M.setY(Math.min(22, dist * 0.3) + 8);
@@ -463,7 +466,9 @@ function init(B) {
     st.wires.forEach((w, i) => {
       const pts = st.wirePts[i];
       const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-      partsG.add(mesh(new THREE.TubeGeometry(curve, Math.min(480, pts.length * 3), WIRE_R, 10, false), mat(w.col, { roughness: 0.45 })));
+      const t = mesh(new THREE.TubeGeometry(curve, Math.min(480, pts.length * 3), WIRE_R, 10, false), mat(w.col, { roughness: 0.45 }));
+      t.userData.pid = w.id;
+      partsG.add(t);
     });
   }
 
@@ -480,10 +485,12 @@ function init(B) {
     for (const p of S.parts) {
       const d = (res && res.parts && res.parts[p.id]) || { i: 0, v: 0, p: 0 };
       let at;
+      const n0 = partsG.children.length;
       if (p.type === 'ic') at = icPart(p, d);
       else if (p.type === 'seg') at = segPart(p, d);
       else if (p.type === 'sw') at = swPart(p);
       else at = twoLead(p, d);
+      for (let i = n0; i < partsG.children.length; i++) partsG.children[i].userData.pid = p.id;
       if (danger.includes(p.id) && at) addDanger(at.clone().setY(1), p.type === 'ic' || p.type === 'seg' ? 40 : 18);
     }
     drawWires();
@@ -550,21 +557,114 @@ function init(B) {
   window.addEventListener('popstate', () => { if (st.open) hide(); });
   window.addEventListener('sdm-render', () => { st.dirty = true; });
 
-  // anahtarlara dokununca 0/1 değişsin
+  // anahtarlara dokununca 0/1 değişsin; parçaya basılı tutunca parça taşınır
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  let down = null;
-  cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; ctl.autoRotate = false; spinBtn.setAttribute('aria-pressed', false); st.tween = null; });
-  cv.addEventListener('pointerup', (e) => {
-    if (!down) return;
-    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
-    down = null;
-    if (moved > 8 || dt > 500) return;
+  const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  let down = null, hold = null, nPtr = 0;
+  function rayAt(e) {
     const r = cv.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, cam);
+  }
+  function nearestHole(x, z) {
+    const pitch = B.hx(1) - B.hx(0);
+    const c = Math.max(0, Math.min(B.cols() - 1, Math.round((x - B.hx(0)) / pitch)));
+    let r = 0, best = 1e9;
+    for (let i = 0; i < 14; i++) { const dd = Math.abs(B.hy(i) - z); if (dd < best) { best = dd; r = i; } }
+    return { r, c };
+  }
+  function boardPoint(e) { rayAt(e); const v = new THREE.Vector3(); return ray.ray.intersectPlane(boardPlane, v) ? v : null; }
+
+  // hedef deliği gösteren halka: yeşil = bırakılabilir, kırmızı = bırakılamaz
+  const ringOk = new THREE.MeshBasicMaterial({ color: '#2ecc71', transparent: true, opacity: 0.9, depthTest: false });
+  const ringBad = new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.9, depthTest: false });
+  const marker = new THREE.Mesh(new THREE.TorusGeometry(8, 1.6, 8, 32), ringOk);
+  marker.rotation.x = -Math.PI / 2; marker.renderOrder = 10; marker.visible = false;
+  scene.add(marker);
+
+  function startDrag() {
+    const h = hold; hold = null;
+    if (!h) return;
+    const p = B.S.parts.find((q) => q.id === h.pid);
+    if (!p) return;
+    const objs = partsG.children.filter((o) => o.userData.pid === h.pid && (!h.end || o.userData.end === h.end));
+    const grab = h.end ? { ...p[h.end] } : nearestHole(h.at.x, h.at.z);
+    st.drag = { pid: h.pid, end: h.end, fixRow: p.type === 'ic' || p.type === 'seg', grab, to: grab, valid: true, objs, base: objs.map((o) => o.position.clone()) };
+    ctl.enabled = false; ctl.autoRotate = false; spinBtn.setAttribute('aria-pressed', false);
+    down = null;
+    try { navigator.vibrate && navigator.vibrate(25); } catch (err) {}
+    showDrag();
+  }
+  function showDrag() {
+    const D = st.drag;
+    const dx = B.hx(D.to.c) - B.hx(D.grab.c), dz = B.hy(D.to.r) - B.hy(D.grab.r);
+    D.objs.forEach((o, i) => o.position.copy(D.base[i]).add(new THREE.Vector3(dx, 5, dz)));
+    marker.material = D.valid ? ringOk : ringBad;
+    marker.position.set(B.hx(D.to.c), 0.6, B.hy(D.to.r));
+    marker.visible = true;
+  }
+  function endDrag(drop) {
+    const D = st.drag; st.drag = null;
+    marker.visible = false; ctl.enabled = true;
+    if (!D) return;
+    const dr = D.to.r - D.grab.r, dc = D.to.c - D.grab.c;
+    let ok = false;
+    if (drop && (dr || dc) && D.valid) ok = D.end ? B.moveEnd(D.pid, D.end, D.to) : B.move(D.pid, dr, dc);
+    if (!ok) {
+      D.objs.forEach((o, i) => o.position.copy(D.base[i]));
+      if (drop && (dr || dc)) B.toast('Buraya bırakılamaz, parça eski yerine döndü');
+    }
+    st.dirty = true;
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    nPtr++;
+    if (nPtr > 1) { clearTimeout(hold && hold.timer); hold = null; if (st.drag) endDrag(false); return; } // iki parmak: yakınlaştırma
+    down = { x: e.clientX, y: e.clientY, t: performance.now() }; ctl.autoRotate = false; spinBtn.setAttribute('aria-pressed', false); st.tween = null;
+    rayAt(e);
+    const hit = ray.intersectObjects(partsG.children, false).find((x) => x.object.userData.pid !== undefined);
+    if (hit) {
+      const p = B.S.parts.find((q) => q.id === hit.object.userData.pid);
+      let end = p && p.type === 'wire' ? hit.object.userData.end : undefined;
+      // kablonun gövdesine ama uca yakın basıldıysa yine o ucu tut
+      if (p && p.type === 'wire' && !end && hit.point.y < 16) {
+        const da = Math.hypot(hit.point.x - B.hx(p.a.c), hit.point.z - B.hy(p.a.r));
+        const db = Math.hypot(hit.point.x - B.hx(p.b.c), hit.point.z - B.hy(p.b.r));
+        if (Math.min(da, db) < 11) end = da < db ? 'a' : 'b';
+      }
+      hold = { pid: hit.object.userData.pid, end, x: e.clientX, y: e.clientY, at: hit.point.clone() };
+      hold.timer = setTimeout(startDrag, 450);
+    }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) { clearTimeout(hold.timer); hold = null; }
+    const D = st.drag;
+    if (!D) return;
+    const v = boardPoint(e);
+    if (!v) return;
+    const h = nearestHole(v.x, v.z);
+    if (D.fixRow) h.r = D.grab.r;
+    if (h.r === D.to.r && h.c === D.to.c) return;
+    D.to = h;
+    const dr = h.r - D.grab.r, dc = h.c - D.grab.c;
+    D.valid = !(dr || dc) || (D.end ? B.canMoveEnd(D.pid, D.end, h) : B.canMove(D.pid, dr, dc));
+    showDrag();
+  });
+  const up = (e, drop) => {
+    nPtr = Math.max(0, nPtr - 1);
+    if (hold) { clearTimeout(hold.timer); hold = null; }
+    if (st.drag) { endDrag(drop); down = null; return; }
+    if (!down || !drop) { down = null; return; }
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
+    down = null;
+    if (moved > 8 || dt > 500) return;
+    rayAt(e);
     const hit = ray.intersectObjects(partsG.children, false).find((h) => h.object.userData.swId);
     if (hit) B.toggle(hit.object.userData.swId);
-  });
+  };
+  cv.addEventListener('pointerup', (e) => up(e, true));
+  cv.addEventListener('pointercancel', (e) => up(e, false));
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
 
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
@@ -577,7 +677,7 @@ function init(B) {
 
   function loop(now) {
     st.raf = requestAnimationFrame(loop);
-    if (st.dirty && now - st.last > 90) {
+    if (st.dirty && !st.drag && now - st.last > 90) {
       st.dirty = false; st.last = now;
       const s = signature();
       if (s !== st.sig) { st.sig = s; rebuild(); }
