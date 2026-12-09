@@ -94,6 +94,8 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .ms input{width:88px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:#0f2a3d;color:inherit;font:600 15px "Share Tech Mono",ui-monospace,monospace;padding:0 8px}
 .ms td.bad{color:#ffb4a8;font-weight:700}.ms td.ok{color:#7ee2a0}
 .msdx{background:#0f2a3d;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}.msdx b{color:#ffd34d}
+#tdOpen{background:rgba(236,72,153,.14);border-color:rgba(236,72,153,.5);color:#ffd0e6}
+.tdwrap{overflow-x:auto;background:#0f2a3d;border:1px solid var(--line);border-radius:12px;padding:8px}
 #kcOpen{background:rgba(96,165,250,.16);border-color:rgba(96,165,250,.55);color:#cfe3ff}
 .kc h3{margin:14px 0 6px;font-size:16px}.kc .eq{font:500 15px "Share Tech Mono",ui-monospace,monospace;overflow-wrap:anywhere;margin:4px 0}.kc .ok{color:#7ee2a0}.kc .bad{color:#ffb4a8}.kc .nt{color:var(--mute);font-size:13.5px;margin:2px 0 8px}
 #scOpen{background:rgba(45,212,191,.16);border-color:rgba(45,212,191,.5);color:#bff3ea}
@@ -453,10 +455,11 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
       <button class="btn" id="undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Geri al</button>
       <button class="btn" id="redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Yinele</button>
     </div>
-    <details class="fold anl" id="foldAnl"><summary><h3>Analiz araçları</h3><small class="anlsub">Doğruluk tablosu, ölçüm, Kirchhoff, şema, rapor</small><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <details class="fold anl" id="foldAnl"><summary><h3>Analiz araçları</h3><small class="anlsub">Doğruluk tablosu, ölçüm, zamanlama, Kirchhoff, şema, rapor</small><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div class="acts">
       <button class="btn" id="ttOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M12 4v16"/></svg>Doğruluk tablosu</button>
       <button class="btn" id="msOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M6 16l4-6 4 3 5-8"/><circle cx="19" cy="5" r="1.5"/></svg>Ölçüm tablosu</button>
+      <button class="btn" id="tdOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h4V4h5v5h4V4h5"/><path d="M2 20h7v-5h6v5h7"/></svg>Zamanlama diyagramı</button>
       <button class="btn" id="kcOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21"/><path d="M10 5l2-2 2 2M19 10l2 2-2 2"/></svg>Kirchhoff</button>
       <button class="btn" id="scOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2-5 3 10 3-10 3 10 2-5h3"/></svg>Devre şeması</button>
       <button class="btn" id="rpOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg>Rapor taslağı</button>
@@ -555,6 +558,12 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <div id="msBody" class="ms" style="overflow:auto"></div>
   <div id="msDx" aria-live="polite"></div>
   <div class="mact"><button type="button" class="btn" id="msClear">Ölçümleri sil</button><button type="button" class="btn" id="msCopy">Metni kopyala</button><button type="button" class="btn" data-close>Kapat</button></div>
+</div></div>
+<div class="modal" id="tdDlg" hidden><div class="mbox wide" role="dialog" aria-modal="true" aria-labelledby="tdT">
+  <h2 id="tdT">Zamanlama diyagramı</h2>
+  <p class="hint" style="font-size:14px;margin:0">Anahtarların ve LED’lerin durumu her değişimde kaydedilir. Pencere açıkken anahtarlara dokunabilirsin, diyagram canlı güncellenir. Saat anahtarına “CK” etiketi verirsen yükselen kenarları kesikli çizgiyle gösteririm.</p>
+  <div id="tdBody"></div>
+  <div class="mact"><button type="button" class="btn" id="tdReset">Sıfırla</button><button type="button" class="btn" data-close>Kapat</button></div>
 </div></div>
 <div class="modal" id="kcDlg" hidden><div class="mbox wide" role="dialog" aria-modal="true" aria-labelledby="kcT">
   <h2 id="kcT">Kirchhoff analizi</h2>
@@ -1339,7 +1348,7 @@ function setMsgs(msgs){
   if(!ui.msgs.length&&S.supply.on&&S.parts.length)ui.msgs=[OKMSG];
 }
 function isDynamic(){return S.supply.on&&!S.parts.some(p=>p.type==='sig'&&!p.burnt)&&S.parts.some(p=>!p.burnt&&(p.type==='cap'||(p.type==='ic'&&p.chip==='555')))}
-function commit(){const dyn=isDynamic();evaluate(dyn?{dt:0.001}:undefined);probeFeedback();record();save();render();soundDiff();if(isDynamic())ensureLoop()}
+function commit(){const dyn=isDynamic();evaluate(dyn?{dt:0.001}:undefined);tdSample(ui.res);probeFeedback();record();save();render();soundDiff();if(isDynamic())ensureLoop()}
 // Multimetre uçları için geri bildirim: doğru bağlanınca kısa süre yeşil, hatalı bağlıyken turuncu, tehlikede kırmızı parlar.
 let pfKey='';
 function probeFeedback(){
@@ -1734,7 +1743,7 @@ function tick(now){
   if(ui.drag){lastT=now;raf=requestAnimationFrame(tick);return}
   const n=Math.round(Math.min(50,Math.max(1,now-lastT)));lastT=now;
   let r;
-  for(let i=0;i<n;i++){r=simulate(S,{dt:0.001});simT+=0.001;scBuf.push([simT,r.scope.ch1,r.scope.ch2])}
+  for(let i=0;i<n;i++){r=simulate(S,{dt:0.001});simT+=0.001;scBuf.push([simT,r.scope.ch1,r.scope.ch2]);tdSample(r)}
   if(scBuf.length>6000)scBuf.splice(0,scBuf.length-6000);
   const pb=problems(r);
   if(pb.some(x=>x.fatal)){commit();return}
@@ -2192,6 +2201,7 @@ document.addEventListener('click',e=>{
   if(t.id==='redo'){redo();return}
   if(t.id==='ttOpen'){showTruth();return}
   if(t.id==='kcOpen'){showKirchhoff();return}
+  if(t.id==='tdOpen'){showTiming();return}
   if(t.id==='msOpen'){showMeas();return}
   if(t.id==='rpOpen'){showReport();return}
   if(t.id==='scOpen'){showSchematic();return}
@@ -2423,6 +2433,40 @@ window.addEventListener('popstate',()=>{if($('scanDlg').hidden)stopScan()});
 {const d=new URLSearchParams(location.search).get('d');if(d){window.SDM_SHARED=true;history.replaceState(history.state,'',location.pathname+'#masa');
   decodeCircuit(d).then(o=>{location.hash='masa';setTimeout(()=>loadShared(o),120)}).catch(()=>setTimeout(()=>toast('Bağlantıdaki devre açılamadı, eksik kopyalanmış olabilir'),400))}}
 $('delYes').addEventListener('click',()=>{const a=loadSaved().filter(q=>q.id!==delId);storeSaved(a);delId=null;closeDlg('delDlg');renderSaved();toast('Devre silindi')});
+
+// ---- zamanlama diyagramı ----
+// Anahtar ve LED seviyeleri her değişimde bir adım olarak kaydedilir (en fazla 80 adım).
+const TMD={key:'',names:[],rows:[],ck:-1};
+function tdSample(r){
+  if(!r||!r.parts)return;
+  const sws=S.parts.filter(p=>p.type==='sw').sort((a,b)=>a.a.c-b.a.c||a.a.r-b.a.r);
+  const leds=S.parts.filter(p=>p.type==='led').sort((a,b)=>(a.label||'~').localeCompare(b.label||'~','tr')||a.a.c-b.a.c);
+  if(!sws.length&&!leds.length)return;
+  const key=[...sws,...leds].map(p=>p.id+(p.label||'')).join();
+  if(key!==TMD.key){let g=0,c=0;TMD.key=key;TMD.names=[...sws.map(p=>p.label||'G'+(++g)),...leds.map(p=>p.label||'Ç'+(++c))];TMD.nIn=sws.length;TMD.rows=[];TMD.ck=TMD.names.findIndex(x=>/^(CK|CLK|SAAT)$/i.test(x))}
+  const vals=[...sws.map(p=>p.on?1:0),...leds.map(p=>S.supply.on&&r.parts[p.id]&&r.parts[p.id].on?1:0)];
+  const last=TMD.rows[TMD.rows.length-1];
+  if(!last||last.join()!==vals.join()){TMD.rows.push(vals);if(TMD.rows.length>80)TMD.rows.shift();if(!$('tdDlg').hidden)drawTiming()}
+}
+function drawTiming(){
+  const b=$('tdBody');
+  if(!TMD.rows.length){b.innerHTML='<p>Devrede anahtar ya da LED yok. Giriş anahtarları ve çıkış LED’leri olan bir devre kur, sonra anahtarlara dokun.</p>';return}
+  const N=TMD.rows.length,sw=26,rh=38,lx=56,W=lx+Math.max(N,8)*sw+10,H=TMD.names.length*rh+24;
+  let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Zamanlama diyagramı">`;
+  for(let i=0;i<=Math.max(N,8);i++)g+=`<line x1="${lx+i*sw}" y1="4" x2="${lx+i*sw}" y2="${H-18}" stroke="#23435a" stroke-width="1"/>`;
+  if(TMD.ck>=0)for(let i=1;i<N;i++)if(TMD.rows[i][TMD.ck]&&!TMD.rows[i-1][TMD.ck])g+=`<line x1="${lx+i*sw}" y1="4" x2="${lx+i*sw}" y2="${H-18}" stroke="#ffd34d" stroke-dasharray="4 4" stroke-width="1.5"/>`;
+  TMD.names.forEach((nm,k)=>{
+    const y0=8+k*rh,hi=y0+4,lo=y0+rh-12,col=k<TMD.nIn?'#6fb6ff':'#ff7a59';
+    g+=`<text x="${lx-8}" y="${(hi+lo)/2+5}" text-anchor="end" font-size="14" font-weight="700" fill="${col}">${esc(nm)}</text>`;
+    let d='';TMD.rows.forEach((row,i)=>{const y=row[k]?hi:lo,x=lx+i*sw;d+=(i?`L${x} ${y}`:`M${x} ${y}`)+`L${x+sw} ${y}`});
+    g+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;
+  });
+  g+=`<text x="${lx}" y="${H-4}" font-size="11" fill="#7f9bb0">adım →  (her sütun bir değişim)</text></svg>`;
+  b.innerHTML=`<div class="tdwrap">${g}</div><p class="hint" style="font-size:13px;margin:6px 0 0">Mavi: girişler (anahtarlar). Turuncu: çıkışlar (LED’ler). Yüksek çizgi 1, alçak çizgi 0.</p>`;
+  const w=b.querySelector('.tdwrap');w.scrollLeft=w.scrollWidth;
+}
+function showTiming(){tdSample(ui.res);drawTiming();openDlg('tdDlg')}
+$('tdReset').addEventListener('click',()=>{TMD.rows=[];tdSample(ui.res);drawTiming()});
 
 // ---- Kirchhoff analizi ----
 // Kablolarla birleşen delikler tek düğüm sayılır. Düğüm gerilimleri simülasyondan alınır, sonra her düğüm için
