@@ -49,6 +49,22 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .acts{display:flex;flex-wrap:wrap;gap:6px}
 .acts .btn{display:inline-flex;align-items:center;gap:6px}.acts svg{width:18px;height:18px}
 .btn:disabled{opacity:.4;cursor:default}
+/* Buton renkleri: her işin kendi rengi var, tonlar koyu zeminde göz yormasın diye yumuşak; Temizle uyarı için parlak kırmızı */
+#clear,#edClear{background:#e5484d;border-color:#ff6b6f;color:#fff}
+#clear:hover,#edClear:hover{background:#f05a5f}
+#del,#delSel{background:rgba(229,72,77,.22);border-color:rgba(255,120,124,.6);color:#ffc9ca}
+#saveOpen{background:rgba(83,224,138,.18);border-color:rgba(83,224,138,.55);color:#b9f5cf}
+#listOpen,#homeSaved{background:rgba(124,196,255,.16);border-color:rgba(124,196,255,.5);color:#cfe8ff}
+#homeSaved span{color:#a9cbe8}
+#undo,#redo{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3)}
+#ttOpen{background:rgba(167,139,250,.18);border-color:rgba(167,139,250,.55);color:#ddd2ff}
+#scOpen{background:rgba(45,212,191,.16);border-color:rgba(45,212,191,.5);color:#bff3ea}
+#rpOpen{background:rgba(255,176,32,.16);border-color:rgba(255,176,32,.5);color:#ffe2a8}
+#open3d{background:rgba(96,165,250,.2);border-color:rgba(96,165,250,.6);color:#d6e6ff}
+#flowBtn{background:rgba(255,211,77,.14);border-color:rgba(255,211,77,.45);color:#ffeaa6}
+#flowBtn[aria-pressed=true]{background:#ffd34d;border-color:#ffd34d;color:#3a2c00}
+#fuse,#renew{background:rgba(255,176,32,.16);border-color:rgba(255,176,32,.5);color:#ffe2a8}
+#probesOff,#probesOff2,#scOff,#clrSel{background:rgba(255,255,255,.05);border-style:dashed}
 .wsw{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-weight:600;font-size:14px}
 .wsw i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.7)}
 .wsw[aria-pressed=true]{background:#fff;color:#123047;border-color:#fff}.wsw[aria-pressed=true] i{border-color:#123047}
