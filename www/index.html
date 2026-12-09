@@ -233,6 +233,9 @@ h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 .gfig b{display:block;font-size:15px;margin-top:4px}.gfig.ok b{color:#1d8a4c}.gfig.bad b{color:#c0392b}
 .fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;user-select:none;-webkit-user-select:none}
 .fold>summary::-webkit-details-marker{display:none}
+.anl{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:4px 12px 8px;background:rgba(255,255,255,.03)}
+.anl>summary h3{flex:0 0 auto;font-size:16px}.anlsub{flex:1;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.anl .acts{margin-top:6px}
 .fold>summary h2,.fold>summary h3{margin:0;flex:1}
 .fold .chev{width:22px;height:22px;flex:none;transition:transform .2s}
 .fold[open] .chev{transform:rotate(180deg)}
@@ -449,12 +452,16 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <div class="acts">
       <button class="btn" id="undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Geri al</button>
       <button class="btn" id="redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Yinele</button>
+    </div>
+    <details class="fold anl" id="foldAnl"><summary><h3>Analiz araçları</h3><small class="anlsub">Doğruluk tablosu, ölçüm, Kirchhoff, şema, rapor</small><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="acts">
       <button class="btn" id="ttOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M12 4v16"/></svg>Doğruluk tablosu</button>
       <button class="btn" id="msOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M6 16l4-6 4 3 5-8"/><circle cx="19" cy="5" r="1.5"/></svg>Ölçüm tablosu</button>
       <button class="btn" id="kcOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21"/><path d="M10 5l2-2 2 2M19 10l2 2-2 2"/></svg>Kirchhoff</button>
       <button class="btn" id="scOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2-5 3 10 3-10 3 10 2-5h3"/></svg>Devre şeması</button>
       <button class="btn" id="rpOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg>Rapor taslağı</button>
     </div>
+    </details>
     <div class="tools" id="tools"></div>
     <div class="opts" id="opts"></div>
     <p class="hint" id="hint"></p>
