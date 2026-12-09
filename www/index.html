@@ -85,6 +85,8 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 #homeSaved span{color:#a9cbe8}
 #undo,#redo{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3)}
 #ttOpen{background:rgba(167,139,250,.18);border-color:rgba(167,139,250,.55);color:#ddd2ff}
+#kcOpen{background:rgba(96,165,250,.16);border-color:rgba(96,165,250,.55);color:#cfe3ff}
+.kc h3{margin:14px 0 6px;font-size:16px}.kc .eq{font:500 15px "Share Tech Mono",ui-monospace,monospace;overflow-wrap:anywhere;margin:4px 0}.kc .ok{color:#7ee2a0}.kc .bad{color:#ffb4a8}.kc .nt{color:var(--mute);font-size:13.5px;margin:2px 0 8px}
 #scOpen{background:rgba(45,212,191,.16);border-color:rgba(45,212,191,.5);color:#bff3ea}
 #rpOpen{background:rgba(255,176,32,.16);border-color:rgba(255,176,32,.5);color:#ffe2a8}
 #open3d{background:rgba(96,165,250,.2);border-color:rgba(96,165,250,.6);color:#d6e6ff}
@@ -439,6 +441,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
       <button class="btn" id="undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Geri al</button>
       <button class="btn" id="redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Yinele</button>
       <button class="btn" id="ttOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M12 4v16"/></svg>Doğruluk tablosu</button>
+      <button class="btn" id="kcOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21"/><path d="M10 5l2-2 2 2M19 10l2 2-2 2"/></svg>Kirchhoff</button>
       <button class="btn" id="scOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2-5 3 10 3-10 3 10 2-5h3"/></svg>Devre şeması</button>
       <button class="btn" id="rpOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg>Rapor taslağı</button>
     </div>
@@ -528,6 +531,11 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <h2 id="ttT">Doğruluk tablosu</h2>
   <div id="ttBody"></div>
   <div class="mact"><button type="button" class="btn" data-close>Kapat</button></div>
+</div></div>
+<div class="modal" id="kcDlg" hidden><div class="mbox wide" role="dialog" aria-modal="true" aria-labelledby="kcT">
+  <h2 id="kcT">Kirchhoff analizi</h2>
+  <div id="kcBody" class="kc" style="overflow:auto"></div>
+  <div class="mact"><button type="button" class="btn" id="kcCopy">Metni kopyala</button><button type="button" class="btn" data-close>Kapat</button></div>
 </div></div>
 <div class="modal" id="scDlg" hidden><div class="mbox wide" role="dialog" aria-modal="true" aria-labelledby="scT">
   <h2 id="scT">Devre şeması</h2>
@@ -903,7 +911,7 @@ function simulate(S,opt){
       for(const k of ['ch1','ch2'])if(sc[k])ac.scope[k]=A.V(netOf(sc[k].r,sc[k].c));
     }
   }
-  return {mode,vP:S.supply.on?sol.V(1):0,isup,parts,meter,scope,osc,ac};
+  return {mode,vP:S.supply.on?sol.V(1):0,isup,parts,meter,scope,osc,ac,nodeV:n=>sol.V(n)};
 }
 function acSolve(S,f){
   const w=2*Math.PI*f,E=[],Y=(a,b,yr,yi)=>E.push({k:'y',a,b,yr,yi}),J=(a,b,jr,ji)=>E.push({k:'j',a,b,jr,ji});
@@ -2159,6 +2167,7 @@ document.addEventListener('click',e=>{
   if(t.id==='undo'){undo();return}
   if(t.id==='redo'){redo();return}
   if(t.id==='ttOpen'){showTruth();return}
+  if(t.id==='kcOpen'){showKirchhoff();return}
   if(t.id==='rpOpen'){showReport();return}
   if(t.id==='scOpen'){showSchematic();return}
   if(t.id==='rpCopy'){copyReport();return}
@@ -2389,6 +2398,98 @@ window.addEventListener('popstate',()=>{if($('scanDlg').hidden)stopScan()});
 {const d=new URLSearchParams(location.search).get('d');if(d){window.SDM_SHARED=true;history.replaceState(history.state,'',location.pathname+'#masa');
   decodeCircuit(d).then(o=>{location.hash='masa';setTimeout(()=>loadShared(o),120)}).catch(()=>setTimeout(()=>toast('Bağlantıdaki devre açılamadı, eksik kopyalanmış olabilir'),400))}}
 $('delYes').addEventListener('click',()=>{const a=loadSaved().filter(q=>q.id!==delId);storeSaved(a);delId=null;closeDlg('delDlg');renderSaved();toast('Devre silindi')});
+
+// ---- Kirchhoff analizi ----
+// Kablolarla birleşen delikler tek düğüm sayılır. Düğüm gerilimleri simülasyondan alınır, sonra her düğüm için
+// akım yasası (KAY) ve her bağımsız döngü için gerilim yasası (KGY) sayılarla yazılıp sağlaması yapılır.
+function kirchhoff(){
+  const r=ui.res;if(!r||!r.nodeV)return {err:'Önce devreyi çalıştır.'};
+  if(!S.supply.on)return {err:'Kirchhoff denklemleri için güç kaynağını aç. Kapalıyken devrede akım yok.'};
+  const par={},find=x=>{while(par[x]!==undefined&&par[x]!==x)x=par[x];return x},uni=(a,b)=>{a=find(a);b=find(b);if(a!==b){if(a===0||a===1)par[b]=a;else par[a]=b}};
+  const used=S.parts.filter(p=>!p.burnt);
+  for(const p of used)if(p.type==='wire'||p.type==='ind'){const a=nodeA(p),b=nodeB(p);if(par[a]===undefined)par[a]=a;if(par[b]===undefined)par[b]=b;uni(a,b)}
+  const G=n=>{if(par[n]===undefined)par[n]=n;return find(n)};
+  const cnt={},name={},els=[];let nr=0,nl=0,ne=0;
+  const loc=n=>n===0?'− ray':n===1?'+ ray':n<2+COLS?`üst yarı ${n-1}. sütun`:`alt yarı ${n-1-COLS}. sütun`;
+  for(const p of used){
+    if(!['res','led','vdc'].includes(p.type))continue;
+    const d=r.parts[p.id];if(!d)continue;
+    const a=G(nodeA(p)),b=G(nodeB(p));
+    const nm=p.type==='res'?'R'+(++nr):p.type==='led'?(p.label?'LED '+p.label:'LED'+(++nl)):'E'+(++ne);
+    els.push({p,a,b,nm,v:d.v,i:p.type==='vdc'?-d.i:d.i,val:p.type==='res'?fmtR(p.value):p.type==='led'?LEDS[p.color].name+(d.on?', yanıyor':', sönük'):t2(p.value)+' V'});
+  }
+  if(!els.length)return {err:'Hesap için devrede en az bir direnç, LED ya da DC kaynak olmalı.'};
+  els.push({src:true,a:G(1),b:G(0),nm:'Kaynak',v:r.vP,i:-r.isup,val:t2(r.vP)+' V'}); // akım a’dan b’ye: kaynağın içinden − uçtan + uca aktığı için eksi
+  for(const e of els){cnt[e.a]=(cnt[e.a]||0)+1;cnt[e.b]=(cnt[e.b]||0)+1}
+  // düğüm adları: toprak 0, kaynağın + ucu V+, diğerleri soldan sağa N1, N2…
+  const nodes=Object.keys(cnt).map(Number);
+  const V=n=>n===G(0)?0:r.nodeV(n);
+  let k=0;nodes.filter(n=>n!==G(0)&&n!==G(1)).sort((x,y)=>((x-2)%COLS)-((y-2)%COLS)||x-y).forEach(n=>name[n]='N'+(++k));
+  name[G(0)]='0';name[G(1)]='V+';
+  const nn=n=>name[n],vv=n=>n===G(0)?'0':'V'+(name[n]==='V+'?'+':name[n].slice(1));
+  const warn=[];
+  if(used.some(p=>p.type==='ic'||p.type==='seg'))warn.push('Devrede entegre ya da display var. Onların bacaklarından geçen akımlar bu hesapta yok, denklemler sadece direnç, LED ve kaynaklar için.');
+  if(used.some(p=>p.type==='cap'))warn.push('Kondansatörler DC’de açık devre sayıldı.');
+  if(used.some(p=>p.type==='ind'))warn.push('Bobinler DC’de kısa devre (kablo gibi) sayıldı.');
+  if(used.some(p=>p.type==='led'))warn.push('LED’in akımı doğrusal olmadığı için simülasyondan alındı.');
+  // düğüm gerilimleri
+  const nodeRows=nodes.sort((x,y)=>(name[x]==='0'?-2:name[x]==='V+'?-1:+name[x].slice(1))-(name[y]==='0'?-2:name[y]==='V+'?-1:+name[y].slice(1))).map(n=>({n:nn(n),v:V(n),where:Object.keys(par).map(Number).filter(m=>find(m)===n).slice(0,3).map(loc).join(', ')||loc(n)}));
+  // KAY: bilinmeyen her düğüm için çıkan akımların toplamı 0
+  const kcl=[];
+  for(const n of nodes){
+    if(n===G(0)||n===G(1))continue;
+    const terms=[];
+    for(const e of els){
+      if(e.a!==n&&e.b!==n)continue;
+      const other=e.a===n?e.b:e.a,out=e.a===n?e.i:-e.i;
+      let sym;
+      if(e.p&&e.p.type==='res')sym=`(${vv(n)} − ${vv(other)})/${t2(e.p.value)}`;
+      else sym=`I(${e.nm})`+(e.a===n?'':'′');
+      terms.push({sym:e.p&&e.p.type==='res'?sym:(e.a===n?'':'−')+'I('+e.nm+')',val:out,nm:e.nm});
+    }
+    if(terms.length<2)continue;
+    const sum=terms.reduce((s,t)=>s+t.val,0);
+    kcl.push({n:nn(n),sym:terms.map((t,i)=>(i&&!t.sym.startsWith('−')?' + ':i?' ':'')+t.sym.replace(/^−/,i?'− ':'−')).join('')+' = 0',
+      num:terms.map((t,i)=>{const m=t.val*1e3;return (i?(m<0?' − ':' + '):(m<0?'−':''))+t2(Math.abs(m))}).join('')+' = '+t2(sum*1e3)+' mA',ok:Math.abs(sum)<Math.max(1e-6,1e-3*Math.max(...terms.map(t=>Math.abs(t.val))))});
+  }
+  // KGY: kaynaktan başlayan kapsayan ağaç, ağaçta olmayan her eleman bir bağımsız döngü kurar
+  const adj={};els.forEach((e,i)=>{(adj[e.a]=adj[e.a]||[]).push(i);(adj[e.b]=adj[e.b]||[]).push(i)});
+  const parent={},pedge={},seen=new Set([G(0)]),q=[G(0)],tree=new Set();
+  while(q.length){const x=q.shift();for(const i of adj[x]||[]){const e=els[i],y=e.a===x?e.b:e.a;if(seen.has(y))continue;seen.add(y);parent[y]=x;pedge[y]=i;tree.add(i);q.push(y)}}
+  const pathUp=x=>{const p=[x];while(parent[x]!==undefined){x=parent[x];p.push(x)}return p};
+  const kvl=[];
+  els.forEach((e,i)=>{
+    if(tree.has(i)||!seen.has(e.a)||!seen.has(e.b)||e.a===e.b||kvl.length>=8)return;
+    // döngü: e.a → (e boyunca) e.b → ağaçta e.a'ya geri
+    const pa=pathUp(e.a),pb=pathUp(e.b),common=pa.find(x=>pb.includes(x));
+    const up=pb.slice(0,pb.indexOf(common)+1),down=pa.slice(0,pa.indexOf(common)).reverse();
+    const seq=[e.a,e.b];up.slice(1).forEach(x=>seq.push(x));down.forEach(x=>seq.push(x));
+    const steps=[];
+    for(let j=0;j<seq.length-1;j++){
+      const x=seq[j],y=seq[j+1];
+      const ei=j===0?i:(pedge[x]!==undefined&&parent[x]===y?pedge[x]:pedge[y]);
+      const el=els[ei];steps.push({nm:el.nm,drop:V(x)-V(y),src:!!el.src||el.p.type==='vdc'});
+    }
+    const sum=steps.reduce((s,t)=>s+t.drop,0);
+    kvl.push({path:seq.map(nn).join(' → '),eq:steps.map((t,j)=>{const v=t.drop;return (j?(v<0?' − ':' + '):(v<0?'−':''))+t2(Math.abs(v))+' V ('+t.nm+')'}).join('')+' = '+t2(Math.abs(sum)<5e-4?0:sum)+' V',ok:Math.abs(sum)<1e-3});
+  });
+  return {warn,nodeRows,kcl,kvl,els,name:nn};
+}
+function showKirchhoff(){
+  const K=kirchhoff(),b=$('kcBody');
+  if(K.err){b.innerHTML=`<p>${K.err}</p>`;openDlg('kcDlg');return}
+  const ok=x=>x?'<span class="ok">✓</span>':'<span class="bad">✗</span>';
+  let h='';
+  if(K.warn.length)h+=K.warn.map(w=>`<p class="nt">${w}</p>`).join('');
+  h+=`<h3>Düğüm gerilimleri</h3><div class="scroll"><table class="gt"><thead><tr><th>Düğüm</th><th>Gerilim</th><th>Breadboard’da</th></tr></thead><tbody>${K.nodeRows.map(x=>`<tr><td>${x.n}${/^N\d/.test(x.n)?' (V'+x.n.slice(1)+')':''}</td><td>${fmtV(x.v)}</td><td>${x.where}</td></tr>`).join('')}</tbody></table></div><p class="nt">Toprak (0) referans alındı. Kabloyla birbirine bağlı delikler aynı düğümdür.</p>`;
+  h+=`<h3>Kirchhoff akım yasası (KAY)</h3><p class="nt">Her düğümden çıkan akımların toplamı sıfırdır. Direnç akımı (düğüm gerilimi − komşu düğüm gerilimi) / R.</p>`;
+  h+=K.kcl.length?K.kcl.map(x=>`<p class="eq"><b>${x.n}:</b> ${esc(x.sym)}<br>&nbsp;&nbsp;${esc(x.num)} ${ok(x.ok)}</p>`).join(''):'<p class="nt">Kaynak dışında bilinmeyen düğüm yok.</p>';
+  h+=`<h3>Kirchhoff gerilim yasası (KGY)</h3><p class="nt">Kapalı bir döngüde gerilim düşümlerinin toplamı sıfırdır. Kaynak üzerindeki “düşüm” eksi çıkar, çünkü orada gerilim yükselir.</p>`;
+  h+=K.kvl.length?K.kvl.map((x,i)=>`<p class="eq"><b>Döngü ${i+1}:</b> ${esc(x.path)}<br>&nbsp;&nbsp;${esc(x.eq)} ${ok(x.ok)}</p>`).join(''):'<p class="nt">Devrede kapalı döngü yok.</p>';
+  h+=`<h3>Elemanlar</h3><div class="scroll"><table class="gt"><thead><tr><th>Eleman</th><th>Değer</th><th>Uçları</th><th>Gerilim</th><th>Akım</th><th>Güç</th></tr></thead><tbody>${K.els.map(e=>`<tr><td>${esc(e.nm)}</td><td>${e.val}</td><td>${K.name(e.a)} – ${K.name(e.b)}</td><td>${fmtV(Math.abs(e.v))}</td><td>${fmtI(e.i)}</td><td>${t2(Math.abs(e.v*e.i)*1e3)} mW</td></tr>`).join('')}</tbody></table></div>`;
+  b.innerHTML=h;openDlg('kcDlg');
+}
+$('kcCopy').addEventListener('click',async()=>{const t=$('kcBody').innerText.replace(/[✓]/g,'(sağlandı)').replace(/[✗]/g,'(sağlanmadı)');toast(await copyText(t)?'Kopyalandı, rapora yapıştırabilirsin':'Kopyalanamadı')});
 
 // ---- sadeleştirme makinesi ----
 {
