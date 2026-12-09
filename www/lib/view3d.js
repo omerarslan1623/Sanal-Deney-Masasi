@@ -3,6 +3,7 @@
 // Dünya koordinatları breadboard SVG'siyle aynıdır: x sağa, z aşağıya (izleyiciye doğru), y yukarı.
 import * as THREE from './three.module.min.js';
 import { OrbitControls } from './OrbitControls.js';
+import { solveWires, WIRE_R, COLLAR_TOP } from './wirephys.js';
 
 let V = null;
 
@@ -55,7 +56,7 @@ function init(B) {
   const partsG = new THREE.Group();
   scene.add(boardG, partsG);
 
-  const st = { cols: -1, sig: '', dirty: true, last: 0, open: false, raf: 0, smoke: [], danger: [], tween: null };
+  const st = { cols: -1, sig: '', dirty: true, last: 0, open: false, raf: 0, smoke: [], danger: [], tween: null, wires: [], obs: [], wireKey: '', wirePts: null };
 
   // ---------- yardımcılar ----------
   const mats = new Map();
@@ -192,6 +193,12 @@ function init(B) {
   }
   const center = () => new THREE.Vector3(B.BW() / 2, 0, 174);
 
+  // kabloların içinden geçemeyeceği kutu (yaklaşık)
+  function block(cx, cz, hx, hz, y0, y1) { st.obs.push({ x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz, y0, y1 }); }
+  function blockAlong(M, dir, halfLen, rad, y0, y1) {
+    block(M.x, M.z, Math.abs(dir.x) * halfLen + rad, Math.abs(dir.z) * halfLen + rad, y0, y1);
+  }
+
   // ---------- parçalar ----------
   function legs(a, b, h, ia, ib, m = METAL, r = 0.9) {
     // a, b: delik konumları; ia, ib: gövdenin bağlandığı noktalar (h yüksekliğinde)
@@ -206,11 +213,17 @@ function init(B) {
     const perp = new THREE.Vector3(-dir.z, 0, dir.x);
 
     if (p.type === 'wire') {
-      const h = Math.min(22, dist * 0.25) + 6;
-      const m = mat(p.col || '#e0452b', { roughness: 0.45 });
-      partsG.add(tube([a.clone().setY(-3), a.clone().setY(h * 0.45), M.clone().setY(h), b.clone().setY(h * 0.45), b.clone().setY(-3)], 2.3, m, 0.5));
-      [a, b].forEach((q) => { const pin = mesh(new THREE.CylinderGeometry(2.8, 2.8, 5, 12), mat('#555b62')); pin.position.copy(q).setY(1.5); partsG.add(pin); });
-      return M.setY(h);
+      // tüpü fizik çözümünden sonra çiziyoruz (drawWires); burada sadece uçlar
+      const col = p.col || '#e0452b';
+      st.wires.push({ a, b, col });
+      const dark = '#' + new THREE.Color(col).multiplyScalar(0.62).getHexString();
+      [a, b].forEach((q) => {
+        const pin = mesh(new THREE.CylinderGeometry(0.9, 0.9, 7, 8), METAL, false); pin.position.copy(q).setY(-2.3);
+        const collar = mesh(new THREE.CylinderGeometry(WIRE_R * 1.08, WIRE_R * 1.32, COLLAR_TOP - 1.2, 16), mat(dark, { roughness: 0.4 }));
+        collar.position.copy(q).setY(1.2 + (COLLAR_TOP - 1.2) / 2);
+        partsG.add(pin, collar);
+      });
+      return M.setY(Math.min(22, dist * 0.3) + 8);
     }
 
     if (p.type === 'res') {
@@ -222,6 +235,7 @@ function init(B) {
       const body = alongDir(mesh(new THREE.CapsuleGeometry(5.2, Math.max(1, Lb - 10.4), 6, 18), mat(bodyCol, hot ? { emissive: '#ff5a1f', emissiveIntensity: 0.6 } : {})), dir);
       body.position.copy(M).setY(H);
       partsG.add(body);
+      blockAlong(M, dir, Lb / 2, 5.2, H - 5.2, H + 5.2);
       if (!p.burnt) {
         const s = Lb / 28;
         [...B.bands(p.value), '#c9a227'].forEach((c, i) => {
@@ -238,14 +252,29 @@ function init(B) {
       const L = B.LEDS[p.color];
       const br = p.burnt ? 0 : Math.min(1, Math.sqrt(Math.max(0, d.i || 0) / 0.004));
       const H = 12;
+      block(M.x, M.z, 7.6, 7.6, 0, H + 17);
       legs(a, b, H, M.clone().addScaledVector(dir, -2.6).setY(H), M.clone().addScaledVector(dir, 2.6).setY(H));
-      const col = p.burnt ? '#4a4a4a' : L.col;
-      const lm = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: br * 2.2, transparent: true, opacity: p.burnt ? 1 : 0.82, roughness: 0.15 });
+      // sönükken koyu ve donuk, yanınca parlak: fark net görünsün
+      const lit = br > 0.02;
+      const base = new THREE.Color(p.burnt ? '#4a4a4a' : L.col);
+      const col = p.burnt ? base : lit ? base.clone().lerp(new THREE.Color('#ffffff'), 0.08 * br) : base.clone().multiplyScalar(0.38);
+      const lm = new THREE.MeshStandardMaterial({ color: col, emissive: lit ? base : '#000000', emissiveIntensity: lit ? 0.8 + br * 2.4 : 0, transparent: true, opacity: p.burnt ? 1 : lit ? 0.95 : 0.7, roughness: lit ? 0.1 : 0.35 });
       const rim = mesh(new THREE.CylinderGeometry(7.6, 7.6, 1.6, 24), lm); rim.position.copy(M).setY(H + 0.8);
       const cyl = mesh(new THREE.CylinderGeometry(6.6, 6.6, 9, 24), lm); cyl.position.copy(M).setY(H + 6);
       const dome = mesh(new THREE.SphereGeometry(6.6, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), lm); dome.position.copy(M).setY(H + 10.5);
       partsG.add(rim, cyl, dome);
-      if (br > 0.02) partsG.add(glow(L.col, M.clone().setY(H + 9), 34 + br * 46, 0.35 + br * 0.55));
+      if (lit) {
+        // içte beyaza yakın sıcak nokta, etrafında hale, masaya düşen renkli ışık
+        const core = mesh(new THREE.SphereGeometry(2.6 + br * 1.4, 12, 8), new THREE.MeshBasicMaterial({ color: base.clone().lerp(new THREE.Color('#ffffff'), 0.45) }), false);
+        core.position.copy(M).setY(H + 8);
+        partsG.add(core);
+        partsG.add(glow(L.col, M.clone().setY(H + 9), 50 + br * 80, 0.55 + br * 0.45));
+        partsG.add(glow('#ffffff', M.clone().setY(H + 9), 16 + br * 18, 0.35 + br * 0.4));
+        const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex, color: L.col, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.35 + br * 0.5, depthWrite: false }));
+        pool.rotation.x = -Math.PI / 2; pool.position.copy(M).setY(0.3);
+        const ps = 70 + br * 90; pool.scale.set(ps, ps, 1);
+        partsG.add(pool);
+      }
       if (p.label) { const lb = label(p.label, '#2c3e50', '#fff', 11); lb.position.copy(M).setY(H + 30); partsG.add(lb); }
       if (p.burnt) addSmoke(M.clone().setY(H + 16));
       return M.setY(H + 8);
@@ -259,6 +288,7 @@ function init(B) {
         disc.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), perp);
         disc.position.copy(M).setY(H + 8);
         partsG.add(disc);
+        block(M.x, M.z, 8.5, 8.5, H, H + 16.5);
         const lb = label(B.t2(p.value * 1e9) + 'n', '#3a2205', '#ffd9a0', 9); lb.position.copy(M).setY(H + 24); partsG.add(lb);
         return M.setY(H + 8);
       }
@@ -271,6 +301,7 @@ function init(B) {
       stripe.position.copy(can.position);
       const lid = mesh(new THREE.CylinderGeometry(7.6, 7.6, 0.6, 28), METAL); lid.position.copy(M).setY(H + 20.3);
       partsG.add(can, stripe, lid);
+      block(M.x, M.z, 8, 8, 0, H + 20.6);
       const lb = label(B.fmtC(p.value).replace(' ', ''), '#2c3e50', '#fff', 9); lb.position.copy(M).setY(H + 34); partsG.add(lb);
       return M.setY(H + 10);
     }
@@ -281,6 +312,7 @@ function init(B) {
       const core = alongDir(mesh(new THREE.CylinderGeometry(6.5, 6.5, Lb, 24), mat('#b87333', { metalness: 0.6, roughness: 0.35 })), dir);
       core.position.copy(M).setY(H);
       partsG.add(core);
+      blockAlong(M, dir, Lb / 2, 7.5, H - 7.5, H + 7.5);
       const n = Math.max(3, Math.round(Lb / 4));
       for (let i = 0; i < n; i++) {
         const ring = alongDir(mesh(new THREE.TorusGeometry(6.6, 0.9, 6, 24).rotateX(Math.PI / 2), mat('#7a4a1e'), false), dir);
@@ -317,6 +349,7 @@ function init(B) {
     box.position.copy(M).setY(H + bh / 2);
     box.rotation.y = Math.atan2(-dir.z, dir.x);
     partsG.add(box);
+    block(M.x, M.z, Math.max(bw, bd) / 2, Math.max(bw, bd) / 2, 0, H + bh);
     const plus = label('+', '#c0392b', '#fff', 9); plus.position.copy(a).addScaledVector(perp, 10).setY(14); partsG.add(plus);
     return M.setY(H + bh);
   }
@@ -344,6 +377,7 @@ function init(B) {
     const box = mesh(new THREE.BoxGeometry(bw, bh, bd), [sideM, sideM, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }), sideM, sideM, sideM]);
     box.position.set((xa + xb) / 2, y0 + bh / 2, (za + zb) / 2);
     partsG.add(box);
+    st.obs.push({ x0: xa, x1: xb, z0: za, z1: zb, y0: 0, y1: y0 + bh });
     if (d && d.powered) {
       B.outLevels(p, C).forEach((o) => {
         const q = B.icPin(p, o.k);
@@ -381,6 +415,7 @@ function init(B) {
     box.userData.tex = tex;
     box.position.set((xa + xb) / 2, bh / 2 + 1, (za + zb) / 2);
     partsG.add(box);
+    st.obs.push({ x0: xa, x1: xb, z0: za, z1: zb, y0: 0, y1: bh + 1 });
     const any = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].some((s) => br(s) > 0.02);
     if (any) partsG.add(glow('#ff3b30', new THREE.Vector3((xa + xb) / 2 - 6, bh + 4, (za + zb) / 2), 70, 0.35));
     if (p.burnt) addSmoke(new THREE.Vector3((xa + xb) / 2, bh + 6, (za + zb) / 2));
@@ -400,6 +435,7 @@ function init(B) {
     box.position.set(x, 5, z);
     box.userData.swId = p.id;
     partsG.add(box);
+    block(x, z, 10, 10, 0, 10);
     const pin = mesh(new THREE.CylinderGeometry(1, 1, 6, 8), METAL); pin.position.set(x, -1, z); partsG.add(pin);
     if (p.label) { const lb = label(p.label, '#2c3e50', '#fff', 11); lb.position.set(x, 26, z); partsG.add(lb); }
     return new THREE.Vector3(x, 10, z);
@@ -420,6 +456,17 @@ function init(B) {
     partsG.add(tip, rod, guard, cable, lb);
   }
 
+  // bütün kabloları birlikte çöz, sonra çiz. Kablolar ve parçalar değişmediyse eski çözümü kullan.
+  function drawWires() {
+    const k = JSON.stringify([st.wires.map((w) => [w.a.x, w.a.z, w.b.x, w.b.z]), st.obs]);
+    if (k !== st.wireKey) { st.wireKey = k; st.wirePts = solveWires(st.wires, st.obs); }
+    st.wires.forEach((w, i) => {
+      const pts = st.wirePts[i];
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      partsG.add(mesh(new THREE.TubeGeometry(curve, Math.min(480, pts.length * 3), WIRE_R, 10, false), mat(w.col, { roughness: 0.45 })));
+    });
+  }
+
   function rebuild() {
     partsG.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
@@ -427,7 +474,7 @@ function init(B) {
       if (o.isSprite && o.material.map === smokeTex) o.material.dispose();
     });
     partsG.clear();
-    st.smoke = []; st.danger = [];
+    st.smoke = []; st.danger = []; st.wires = []; st.obs = [];
     const S = B.S, res = B.ui.res, danger = B.ui.danger || [];
     if (B.cols() !== st.cols) { st.cols = B.cols(); buildBoard(); }
     for (const p of S.parts) {
@@ -439,6 +486,7 @@ function init(B) {
       else at = twoLead(p, d);
       if (danger.includes(p.id) && at) addDanger(at.clone().setY(1), p.type === 'ic' || p.type === 'seg' ? 40 : 18);
     }
+    drawWires();
     Object.keys(B.PROBES).forEach(probe);
     updatePowerBtn();
   }

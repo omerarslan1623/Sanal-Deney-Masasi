@@ -1,7 +1,7 @@
 // Sanal Deney Masası: çevrimdışı çalışma
 // Uygulamanın dosyaları ilk açılışta telefona kaydedilir, sonra internet olmadan da açılır.
 // Her açılışta önce kayıtlı sürüm gösterilir, arka planda yenisi indirilir; güncelleme bir sonraki açılışta görünür.
-const CACHE = 'sdm-v1';
+const CACHE = 'sdm-v2';
 const FILES = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const FILES = [
   './icon-512.png',
   './icon-maskable-512.png',
   './lib/view3d.js',
+  './lib/wirephys.js',
   './lib/three.module.min.js',
   './lib/OrbitControls.js'
 ];
