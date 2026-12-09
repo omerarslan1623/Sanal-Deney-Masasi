@@ -40,8 +40,13 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .mact{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .sdlab{display:block;font-weight:700;margin:10px 0 6px}
 .sdin{width:100%;min-height:50px;border-radius:10px;border:1px solid var(--line);background:#0f2a3d;color:inherit;font:600 19px "Share Tech Mono",ui-monospace,monospace;padding:0 12px;letter-spacing:.5px}
-.sdkeys{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.sdkeys button{min-width:44px;min-height:42px;border-radius:9px;border:1px solid var(--line);background:var(--chip);color:inherit;font:700 18px "Share Tech Mono",ui-monospace,monospace;cursor:pointer}
+.sdkeys{display:flex;gap:14px;margin-top:10px;align-items:flex-start}
+.sdkv,.sdko{display:grid;gap:8px;padding:8px;border-radius:12px}
+.sdkv{grid-template-columns:repeat(2,52px);background:rgba(47,140,255,.10);border:1px solid rgba(47,140,255,.35)}
+.sdko{grid-template-columns:repeat(4,48px);background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.35)}
+.sdkeys button{min-height:46px;border-radius:9px;border:1px solid var(--line);background:var(--chip);color:inherit;font:700 19px "Share Tech Mono",ui-monospace,monospace;cursor:pointer}
+.sdkv button{color:#cfe3ff}.sdko button{color:#ffe2a8}
+.sdko [data-sdk="⌫"]{color:#ffb4a8}
 .sdex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0;color:var(--mute);font-size:14px}
 .sdex button{border:1px dashed var(--line);background:none;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
 .sdcard{background:#163a55;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
@@ -2584,10 +2589,83 @@ function showMeas(){
 $('msClear').addEventListener('click',()=>{MEAS={};saveMeas();if(!$('msDlg').hidden){closeDlg('msDlg');setTimeout(showMeas,80)}});
 $('msCopy').addEventListener('click',async()=>{const rows=measRows();const t=rows.map(r=>`${r.nm} ${r.label.toLowerCase()}: beklenen ${t2(measOf(ui.res,r))} ${r.unit}, ölçülen ${MEAS[r.key]||'–'} ${r.unit}`).join('\n')+'\n'+$('msDx').innerText;toast(await copyText(t)?'Kopyalandı, rapora yapıştırabilirsin':'Kopyalanamadı')});
 
+// ---- fonksiyondan devreye: sadeleşmiş fonksiyonu lab'daki entegrelerle breadboard'a kurar ----
+// Kapılar 2 girişlidir. 'ao' kipi: DEĞİL 7404, VE 7408, VEYA 7432. 'nand' kipi: hepsi 7400 ile (NAND-NAND).
+function buildLogic(r,mode){
+  const n=r.vars.length,terms=r.chosen;
+  if(!terms.length||r.sop==='0')throw new Error('Fonksiyon her zaman 0, kurulacak devre yok.');
+  if(r.sop==='1')throw new Error('Fonksiyon her zaman 1, kapıya gerek yok.');
+  if(n>6)throw new Error('En fazla 6 girişli devre kurulabilir.');
+  const nets=[],gates=[];
+  const net=drv=>{const x={id:nets.length,drv,sinks:[]};nets.push(x);return x};
+  const gate=(type,ins)=>{const o=net(null);gates.push({type,ins,out:o});o.drvGate=gates[gates.length-1];return o};
+  const V=r.vars.map((v,i)=>net({sw:i})),NV={};
+  const lit=(i,neg)=>!neg?V[i]:(NV[i]||(NV[i]=mode==='nand'?gate('nand',[V[i],V[i]]):gate('not',[V[i]])));
+  const termLits=t=>[...t].map((c,i)=>c==='-'?null:lit(i,c==='0')).filter(Boolean);
+  let out;
+  if(mode==='nand'){
+    // nandOf(L): L'deki sinyallerin VE DEĞİL'i. 2'den fazlaysa: öncekilerin VE'si (NAND'in tersi) ile sonuncunun NAND'i
+    const nandOf=L=>{if(L.length===1)return gate('nand',[L[0],L[0]]);if(L.length===2)return gate('nand',[L[0],L[1]]);
+      const y=nandOf(L.slice(0,-1));return gate('nand',[gate('nand',[y,y]),L[L.length-1]])};
+    const inv=terms.map(t=>nandOf(termLits(t))); // her çarpım teriminin tersi
+    out=inv.length===1?gate('nand',[inv[0],inv[0]]):nandOf(inv);
+  }else{
+    const andOf=L=>L.reduce((a,b)=>gate('and',[a,b]));
+    const T=terms.map(t=>andOf(termLits(t)));
+    out=T.reduce((a,b)=>gate('or',[a,b]));
+  }
+  // kapıları entegrelere dağıt
+  const CHIP={not:'7404',and:'7408',or:'7432',nand:'7400'};
+  const ics=[];
+  for(const type of ['not','and','or','nand']){
+    const G=gates.filter(g=>g.type===type),cap=ICS[CHIP[type]].gates.length;
+    for(let k=0;k<G.length;k+=cap)ics.push({chip:CHIP[type],gates:G.slice(k,k+cap)});
+  }
+  const c0=2*n+2,STEP=9,ledC=c0+ics.length*STEP;
+  const cols=ledC+5<=30?30:ledC+5<=60?60:0;
+  if(!cols)throw new Error(`Bu devre ${ics.length} entegre istiyor, breadboard’a sığmıyor. Fonksiyonu bölerek kurmayı dene.`);
+  const parts=[],used=new Set(),K=(q)=>q.r+','+q.c,take=q=>{used.add(K(q));return q};
+  const pinHole=(ic,k)=>k<=7?{r:7,c:ic.c+k-1}:{r:6,c:ic.c+14-k};
+  ics.forEach((ic,i)=>{
+    ic.c=c0+i*STEP;
+    parts.push({type:'ic',chip:ic.chip,a:{r:6,c:ic.c},b:{r:6,c:ic.c}});
+    for(let k=1;k<=14;k++)take(pinHole(ic,k));
+    parts.push({type:'wire',a:take({r:2,c:ic.c}),b:{r:0,c:ic.c},col:'#e0452b'});        // 14. bacak +5 V
+    parts.push({type:'wire',a:take({r:11,c:ic.c+6}),b:{r:13,c:ic.c+6},col:'#2b2b2b'});  // 7. bacak toprak
+    ic.gates.forEach((g,j)=>{const slot=ICS[ic.chip].gates[j];g.pins=slot.slice(0,-1).map(k=>pinHole(ic,k));g.outPin=pinHole(ic,slot[slot.length-1])});
+  });
+  // girişler: alt yarının en altında anahtarlar
+  r.vars.forEach((v,i)=>{const q=take({r:11,c:2*i+1});parts.push({type:'sw',a:q,b:q,on:false,label:v});V[i].drv={hole:q}});
+  gates.forEach(g=>{g.out.drv={hole:g.outPin};g.ins.forEach((x,j)=>x.sinks.push(g.pins[g.ins.length===1?0:j]))});
+  // çıkış: LED + 330 Ω
+  take({r:8,c:ledC});take({r:8,c:ledC+3});take({r:9,c:ledC+3});
+  parts.push({type:'led',a:{r:8,c:ledC},b:{r:8,c:ledC+3},color:'red',label:'F'},{type:'res',a:{r:9,c:ledC+3},b:{r:13,c:ledC+3},value:330});
+  out.sinks.push({r:8,c:ledC});
+  // kablolar: her sinyal sürücüden başlayıp bacaklara zincir halinde gider
+  const free=q=>{const rows=q.r>=7?[8,9,10,11,7]:[5,4,3,2,6];for(const rr of rows){const h={r:rr,c:q.c};if(!used.has(K(h)))return take(h)}throw new Error('Breadboard’da kablo takacak boş delik kalmadı.')};
+  const PAL=['#1f6fd1','#f0a400','#1d9a5b','#7a43c8','#d8321f','#00a3a3','#c2185b','#8d6e63','#546e7a','#9e9d24'];
+  for(const x of nets){
+    if(!x.drv||!x.sinks.length)continue;
+    const col=PAL[x.id%PAL.length];
+    const sinks=[...x.sinks].sort((a,b)=>a.c-b.c||a.r-b.r);
+    let prev=x.drv.hole;
+    for(const s of sinks){
+      if(s.c===prev.c&&(s.r>=7)===(prev.r>=7)){prev=s;continue} // aynı sütun: zaten bağlı
+      parts.push({type:'wire',a:free(prev),b:free(s),col});prev=s;
+    }
+  }
+  return {parts,cols,ics:ics.map(i=>ICS[i.chip].name),gates:gates.length};
+}
+function applyBuilt(B){
+  const prot=S.protect;S=DEF();S.protect=prot;S.cols=B.cols;
+  S.parts=B.parts.map((p,i)=>Object.assign({id:i+1},p));S.nid=S.parts.length+1;S.supply.on=true;S.supply.v=5;
+  setCols(S.cols);scBuf.length=0;setSel([]);ui.tool='select';ui.pending=null;ui.strip=null;commit();
+}
+
 // ---- sadeleştirme makinesi ----
 {
-  const KEYS=['A','B','C','D','′','+','(',')','⊕','⌫'];
-  $('sdKeys').innerHTML=KEYS.map(k=>`<button type="button" data-sdk="${k}" aria-label="${k==='⌫'?'Sil':k==='′'?'Değil (üs)':k}">${k}</button>`).join('');
+  const KV=['A','B','C','D'],KO=[['′','Değil'],['·','Ve (çarpı)'],['+','Veya (artı)'],['⊕','Özel veya'],['(','Parantez aç'],[')','Parantez kapat'],['⌫','Sil']];
+  $('sdKeys').innerHTML=`<div class="sdkv" role="group" aria-label="Değişkenler">${KV.map(k=>`<button type="button" data-sdk="${k}">${k}</button>`).join('')}</div><div class="sdko" role="group" aria-label="İşlemler">${KO.map(([k,l])=>`<button type="button" data-sdk="${k}" aria-label="${l}" title="${l}">${k}</button>`).join('')}</div>`;
   const inp=$('sdFn');
   $('sdKeys').addEventListener('click',e=>{const b=e.target.closest('[data-sdk]');if(!b)return;const k=b.dataset.sdk,st=inp.selectionStart??inp.value.length,en=inp.selectionEnd??st;
     if(k==='⌫'){if(st===en&&st>0)inp.setRangeText('',st-1,en,'end');else inp.setRangeText('',st,en,'end')}
@@ -2620,8 +2698,15 @@ $('msCopy').addEventListener('click',async()=>{const rows=measRows();const t=row
       <div class="sdsub" style="margin-top:10px">Toplamların çarpımı (POS):</div><div class="sdres" style="font-size:19px">F = ${esc(r.pos)}</div></div>
       <div class="sdcard"><h2>Karnaugh diyagramı</h2>${km}<p class="sdsub">Mintermler: ${r.ones.join(', ')||'yok'}${r.dc.length?' · Önemsiz (X): '+r.dc.join(', '):''}</p></div>
       <div class="sdcard"><h2>Asal implikantlar</h2>${pis}</div>
-      <div class="sdcard"><h2>Adım adım</h2>${steps}</div>`;
+      <div class="sdcard"><h2>Adım adım</h2>${steps}</div>
+      <div class="sdcard"><h2>Masaya kur</h2><p class="sdsub" style="margin:0 0 10px">En sade hali lab’daki entegrelerle breadboard’a kurar. Girişler anahtar, çıkış F LED’i olur. Masadaki devren değişir, “Geri al” ile dönebilirsin.</p>
+        <div class="opts"><button class="btn pri" data-sdbuild="ao">VE, VEYA, DEĞİL ile</button><button class="btn" data-sdbuild="nand">Sadece NAND ile</button></div></div>`;
+    lastR=r;
   }
+  let lastR=null;
+  $('sdOut').addEventListener('click',e=>{const b=e.target.closest('[data-sdbuild]');if(!b||!lastR)return;
+    try{const B=buildLogic(lastR,b.dataset.sdbuild);applyBuilt(B);location.hash='masa';setTimeout(()=>toast(`${B.gates} kapı, ${B.ics.length} entegre ile kuruldu: ${[...new Set(B.ics)].join(', ')}`),150)}
+    catch(err){toast(err.message||'Kurulamadı')}});
   $('sdGo').addEventListener('click',run);
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
   $('sdDc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
