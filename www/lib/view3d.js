@@ -550,6 +550,7 @@ function init(B) {
     if (!t) return;
     if (t.id === 'v3dClose') { if (history.state && history.state.v3d) history.back(); else hide(); return; }
     if (t.id === 'v3dPower') { B.power(); return; }
+    if (t.dataset.mode) { setMode(t.dataset.mode); return; }
     const v = t.dataset.v3d;
     if (v === 'spin') { ctl.autoRotate = !ctl.autoRotate; t.setAttribute('aria-pressed', ctl.autoRotate); return; }
     if (v) { ctl.autoRotate = false; spinBtn.setAttribute('aria-pressed', false); view(v); }
@@ -557,7 +558,19 @@ function init(B) {
   window.addEventListener('popstate', () => { if (st.open) hide(); });
   window.addEventListener('sdm-render', () => { st.dirty = true; });
 
-  // anahtarlara dokununca 0/1 değişsin; parçaya basılı tutunca parça taşınır
+  // iki mod: kamera (tek parmak döndürür) ve taşıma (tek parmak parçayı sürükler). İki parmak her iki modda yakınlaştırır/kaydırır.
+  const modeBtns = host.querySelectorAll('[data-mode]');
+  const ROT_TOUCH = ctl.touches.ONE, ROT_MOUSE = ctl.mouseButtons.LEFT;
+  function setMode(m) {
+    st.mode = m;
+    modeBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m));
+    ctl.touches.ONE = m === 'cam' ? ROT_TOUCH : -1;
+    ctl.mouseButtons.LEFT = m === 'cam' ? ROT_MOUSE : -1;
+    if (m === 'move') { ctl.autoRotate = false; spinBtn.setAttribute('aria-pressed', false); }
+  }
+  setMode('cam');
+
+  // anahtarlara dokununca 0/1 değişsin; taşıma modunda parçayı sürükleyince taşınır
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   let down = null, hold = null, nPtr = 0;
@@ -592,7 +605,7 @@ function init(B) {
     st.drag = { pid: h.pid, end: h.end, fixRow: p.type === 'ic' || p.type === 'seg', grab, to: grab, valid: true, objs, base: objs.map((o) => o.position.clone()) };
     ctl.enabled = false; ctl.autoRotate = false; spinBtn.setAttribute('aria-pressed', false);
     down = null;
-    try { navigator.vibrate && navigator.vibrate(25); } catch (err) {}
+    try { navigator.vibrate && navigator.vibrate(15); } catch (err) {}
     showDrag();
   }
   function showDrag() {
@@ -623,7 +636,7 @@ function init(B) {
     down = { x: e.clientX, y: e.clientY, t: performance.now() }; ctl.autoRotate = false; spinBtn.setAttribute('aria-pressed', false); st.tween = null;
     rayAt(e);
     const hit = ray.intersectObjects(partsG.children, false).find((x) => x.object.userData.pid !== undefined);
-    if (hit) {
+    if (hit && st.mode === 'move') {
       const p = B.S.parts.find((q) => q.id === hit.object.userData.pid);
       let end = p && p.type === 'wire' ? hit.object.userData.end : undefined;
       // kablonun gövdesine ama uca yakın basıldıysa yine o ucu tut
@@ -633,11 +646,10 @@ function init(B) {
         if (Math.min(da, db) < 11) end = da < db ? 'a' : 'b';
       }
       hold = { pid: hit.object.userData.pid, end, x: e.clientX, y: e.clientY, at: hit.point.clone() };
-      hold.timer = setTimeout(startDrag, 450);
+      startDrag();
     }
   });
   cv.addEventListener('pointermove', (e) => {
-    if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) { clearTimeout(hold.timer); hold = null; }
     const D = st.drag;
     if (!D) return;
     const v = boardPoint(e);

@@ -178,6 +178,12 @@ h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 .v3d .btn[aria-pressed=true]{background:#fff;color:#123047}
 .v3d #v3dPower[aria-pressed=true]{background:#53e08a;color:#0b2a17;border-color:#53e08a}
 .v3d-hint{flex-basis:100%;margin:0;color:var(--mute);font-size:14px}
+.v3d-lt{display:flex;align-items:center;gap:12px}
+.v3d-mode{display:flex;gap:6px}
+.v3d-ic{width:38px;height:38px;padding:8px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(13,36,54,.75);color:#cfe0ee;display:grid;place-items:center;cursor:pointer}
+.v3d-ic svg{width:100%;height:100%}
+.v3d-ic[aria-pressed=true]{background:#ffb020;border-color:#ffb020;color:#1b1203}
+.v3d-ic:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .v3d-open,.v3d-open body{overflow:hidden}
 .open3d{font-weight:800}
 [hidden].view{display:none!important}
@@ -436,10 +442,13 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
 </div>
 <div class="v3d" id="v3d" hidden role="dialog" aria-label="3D görünüm">
   <canvas aria-label="Devrenin 3 boyutlu görünümü"></canvas>
-  <div class="v3d-top"><b>3D görünüm</b><button class="btn" id="v3dClose">Kapat</button></div>
+  <div class="v3d-top"><div class="v3d-lt"><b>3D görünüm</b><div class="v3d-mode" role="group" aria-label="Dokunma modu">
+    <button class="v3d-ic" data-mode="cam" aria-pressed="true" aria-label="Kamera modu: görünümü döndür" title="Kamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button class="v3d-ic" data-mode="move" aria-pressed="false" aria-label="Taşıma modu: parçaları taşı" title="Taşı"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
+  </div></div><button class="btn" id="v3dClose">Kapat</button></div>
   <div class="v3d-bar">
     <button class="btn" data-v3d="front">Önden</button><button class="btn" data-v3d="top">Üstten</button><button class="btn" data-v3d="side">Yandan</button><button class="btn" data-v3d="all">Tüm masa</button><button class="btn" data-v3d="spin" aria-pressed="false">Kendi dönsün</button><button class="btn" id="v3dPower" aria-pressed="false">Gücü aç</button>
-    <p class="v3d-hint">Döndürmek için tek parmakla sürükle, yakınlaştırmak için iki parmakla sıkıştır, kaydırmak için iki parmakla sürükle. Giriş anahtarlarına dokununca 0/1 değişir. Bir parçayı taşımak için üstüne basılı tut ve sürükle. Kablonun tek ucunu başka deliğe almak için o uca basılı tut.</p>
+    <p class="v3d-hint">Döndürmek için tek parmakla sürükle, yakınlaştırmak için iki parmakla sıkıştır, kaydırmak için iki parmakla sürükle. Giriş anahtarlarına dokununca 0/1 değişir. Parça taşımak için sol üstteki ok simgesine bas, sonra parçayı sürükle. Kablonun ucunu sürüklersen sadece o uç taşınır.</p>
   </div>
 </div>
 <div class="modal" id="saveDlg" hidden><form class="mbox" id="saveForm" role="dialog" aria-modal="true" aria-labelledby="saveT">
