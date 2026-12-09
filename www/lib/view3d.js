@@ -557,6 +557,7 @@ function init(B) {
     partsG.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
       if (o.userData.tex) o.userData.tex.dispose();
+      if (o.userData.meter) o.material[2].dispose(); // her yenilemede yeni ekran malzemesi oluşuyor
       if (o.isSprite && o.material.map === smokeTex) o.material.dispose();
     });
     partsG.clear();

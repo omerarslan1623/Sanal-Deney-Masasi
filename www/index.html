@@ -1760,7 +1760,7 @@ function drawSeg(p,d,cls,dang){
 }
 function drawSw(p,cls){
   const x=hx(p.a.c),y=hy(p.a.r);
-  return `<g class="${cls}">${cls.includes(' sel')?`<rect x="${x-14}" y="${y-14}" width="28" height="28" rx="6" fill="rgba(255,138,0,.3)" stroke="#ff8a00" stroke-width="2.5"/>`:''}<rect x="${x-10}" y="${y-10}" width="20" height="20" rx="4" fill="${p.on?'#ff5a3c':'#4a5058'}" stroke="rgba(0,0,0,.35)"/><text x="${x}" y="${y+4.5}" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">${p.on?1:0}</text>${p.label?`<text x="${x}" y="${y+24}" font-size="11" font-weight="800" fill="#2c3e50" text-anchor="middle">${p.label}</text>`:''}<rect class="hitf" data-id="${p.id}" x="${x-11}" y="${y-11}" width="22" height="22"/></g>`;
+  return `<g class="${cls}">${cls.includes(' sel')?`<rect x="${x-14}" y="${y-14}" width="28" height="28" rx="6" fill="rgba(255,138,0,.3)" stroke="#ff8a00" stroke-width="2.5"/>`:''}<rect x="${x-10}" y="${y-10}" width="20" height="20" rx="4" fill="${p.on?'#ff5a3c':'#4a5058'}" stroke="rgba(0,0,0,.35)"/><text x="${x}" y="${y+4.5}" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">${p.on?1:0}</text>${p.label?`<text x="${x}" y="${y+24}" font-size="11" font-weight="800" fill="#2c3e50" text-anchor="middle">${esc(p.label)}</text>`:''}<rect class="hitf" data-id="${p.id}" x="${x-11}" y="${y-11}" width="22" height="22"/></g>`;
 }
 function drawPart(p){
   if(p.type==='ic'||p.type==='sw'||p.type==='seg'){const dang=ui.danger.includes(p.id),cls=`p${ui.ss.has(p.id)?' sel':''}${dang?' danger':''}`,dd=ui.res&&ui.res.parts[p.id];return p.type==='ic'?drawIC(p,dd,cls,dang):p.type==='seg'?drawSeg(p,dd,cls,dang):drawSw(p,cls)}
@@ -1797,7 +1797,7 @@ function drawPart(p){
       g+=`<circle cx="${mx}" cy="${my}" r="8" fill="${p.burnt?'#4a4a4a':L.col}" opacity="${p.burnt?1:0.55+br*0.45}" stroke="rgba(0,0,0,.35)"/>`;
       if(p.burnt)g+=`<path d="M${mx-4} ${my-4}l8 8M${mx+4} ${my-4}l-8 8" stroke="#ddd" stroke-width="1.6"/>`;
       const ux=(x2-x1)/(Math.hypot(x2-x1,y2-y1)||1),uy=(y2-y1)/(Math.hypot(x2-x1,y2-y1)||1);
-      if(p.label)g+=`<rect x="${mx-p.label.length*3.6-4}" y="${my+11}" width="${p.label.length*7.2+8}" height="14" rx="3" fill="#2c3e50"/><text x="${mx}" y="${my+22}" font-size="10.5" font-weight="800" fill="#fff" text-anchor="middle">${p.label}</text>`;
+      if(p.label)g+=`<rect x="${mx-p.label.length*3.6-4}" y="${my+11}" width="${p.label.length*7.2+8}" height="14" rx="3" fill="#2c3e50"/><text x="${mx}" y="${my+22}" font-size="10.5" font-weight="800" fill="#fff" text-anchor="middle">${esc(p.label)}</text>`;
       g+=`<text x="${mx-ux*14-uy*9}" y="${my-uy*14+ux*9+4}" font-size="11" font-weight="800" fill="#c0392b" text-anchor="middle">+</text>`;
     }
   }
@@ -2275,7 +2275,37 @@ async function decodeCircuit(text){
   if(!o||!Array.isArray(o.parts))throw new Error('devre yok');
   return o;
 }
+// Kare koddan gelen devre başkasından geldiği için güvenilmez: sadece bilinen parça türleri ve alanlar,
+// geçerli sayılar, delik numaraları ve renkler alınır. Gerisi atılır.
+function cleanShared(o){
+  const COLS2=o.cols===60?60:30,int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+  const hole=q=>q&&typeof q==='object'&&int(q.r,0,13)&&int(q.c,0,COLS2-1)?{r:q.r,c:q.c}:null;
+  const num=(v,lo,hi)=>typeof v==='number'&&isFinite(v)&&v>=lo&&v<=hi?v:null;
+  const lab=v=>typeof v==='string'?v.replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü ′'+\-_.]/g,'').slice(0,12):undefined;
+  const TYPES=['wire','res','led','cap','ind','vdc','sig','ic','seg','sw'];
+  const parts=[];let id=1;
+  for(const p of Array.isArray(o.parts)?o.parts.slice(0,400):[]){
+    if(!p||!TYPES.includes(p.type))continue;
+    const a=hole(p.a),b=hole(p.b);if(!a||!b)continue;
+    const q={id:id++,type:p.type,a,b};
+    if(p.type==='wire')q.col=typeof p.col==='string'&&/^#[0-9a-fA-F]{3,8}$/.test(p.col)?p.col:'#1f6fd1';
+    if(['res','cap','ind','vdc'].includes(p.type)){const v=num(p.value,1e-15,1e9);if(v===null)continue;q.value=v}
+    if(p.type==='led'){if(!Object.prototype.hasOwnProperty.call(LEDS,p.color))continue;q.color=p.color}
+    if(p.type==='sig'){q.freq=num(p.freq,0.001,1e7)??1000;q.amp=num(p.amp,0,100)??1}
+    if(p.type==='ic'){if(!Object.prototype.hasOwnProperty.call(ICS,p.chip))continue;q.chip=p.chip;q.a={r:6,c:a.c};q.b={r:6,c:a.c};if(a.c+ICS[p.chip].n/2>COLS2)continue}
+    if(p.type==='seg'){q.a={r:6,c:a.c};q.b={r:6,c:a.c};if(a.c+5>COLS2)continue}
+    if(p.type==='sw')q.on=p.on===true;
+    if((p.type==='led'||p.type==='sw')&&lab(p.label))q.label=lab(p.label);
+    parts.push(q);
+  }
+  const m=o.meter||{},sc=o.scope||{},su=o.supply||{};
+  return {parts,cols:COLS2,
+    supply:{v:num(su.v,0,30)??5,ilim:num(su.ilim,0.001,5)??0.5},
+    meter:{mode:['off','V','A','O','Vac','Aac'].includes(m.mode)?m.mode:'off',red:hole(m.red),black:hole(m.black),fuse:m.fuse!==false},
+    scope:{ch1:hole(sc.ch1),ch2:hole(sc.ch2),td:int(sc.td,0,40)?sc.td:13,vd:int(sc.vd,0,20)?sc.vd:4}};
+}
 function loadShared(o){
+  o=cleanShared(o);
   const prot=S.protect,d=DEF();
   S=Object.assign(d,{parts:o.parts,cols:o.cols===60?60:30,supply:Object.assign(d.supply,o.supply,{on:false}),meter:Object.assign(d.meter,o.meter),scope:Object.assign(d.scope,o.scope)});
   S.protect=prot;S.nid=Math.max(1,...S.parts.map(p=>(+p.id||0)+1));
