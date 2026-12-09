@@ -524,29 +524,44 @@ const ICS={
   '7432':{...T14,name:'74LS32',desc:'4 adet 2 girişli VEYA (OR)',kind:'gates',f:(a,b)=>a||b,gates:Q2},
   '7433':{...T14,name:'74LS33',desc:'4 adet 2 girişli VEYA DEĞİL, açık kollektör çıkışlı',kind:'gates',f:(a,b)=>!(a||b),gates:NOR,oc:true},
   '7486':{...T14,name:'74LS86',desc:'4 adet 2 girişli ÖZEL VEYA (XOR)',kind:'gates',f:(a,b)=>a!==b,gates:Q2},
+  '74266':{...T14,name:'74LS266',desc:'4 adet 2 girişli ÖZEL VEYA DEĞİL (XNOR), açık kollektör çıkışlı',kind:'gates',f:(a,b)=>a===b,gates:Q2,oc:true},
+  '7474':{...T14,name:'74LS74',desc:'2 adet D flip-flop (PR ve CLR girişli, yükselen kenarda tetiklenir)',kind:'dff',
+    ffs:[{clr:1,d:2,ck:3,pr:4,q:5,qn:6},{clr:13,d:12,ck:11,pr:10,q:9,qn:8}]},
   '7476':{n:16,vcc:5,gnd:13,vmin:4.5,vmax:5.5,vabs:7,iomax:0.03,name:'74LS76',desc:'2 adet JK flip-flop (PR ve CLR girişli, düşen kenarda tetiklenir)',kind:'jk',
     ffs:[{ck:1,pr:2,clr:3,j:4,k:16,q:15,qn:14},{ck:6,pr:7,clr:8,j:9,k:12,q:11,qn:10}]},
   '7447':{n:16,vcc:16,gnd:8,vmin:4.5,vmax:5.5,vabs:7,iomax:0.04,name:'74LS47',desc:'BCD’den 7 segmente kod çözücü (ortak anotlu display için)',kind:'dec',
     ins:{A:7,B:1,C:2,D:6,LT:3,BI:4,RBI:5},segs:{a:13,b:12,c:11,d:10,e:9,f:15,g:14}},
+  '74138':{n:16,vcc:16,gnd:8,vmin:4.5,vmax:5.5,vabs:7,iomax:0.03,name:'74LS138',desc:'3’ten 8’e kod çözücü (demux), çıkışlar aktif 0',kind:'comb',
+    ins:{A:1,B:2,C:3,'G2A':4,'G2B':5,G1:6},outs:{Y0:15,Y1:14,Y2:13,Y3:12,Y4:11,Y5:10,Y6:9,Y7:7},
+    sel:['A','B','C'],
+    fn:v=>{const en=v.G1&&!v.G2A&&!v.G2B,n=v.A+2*v.B+4*v.C,o={};for(let i=0;i<8;i++)o['Y'+i]=!(en&&i===n);return o}},
+  '74151':{n:16,vcc:16,gnd:8,vmin:4.5,vmax:5.5,vabs:7,iomax:0.03,name:'74LS151',desc:'8’den 1’e veri seçici (mux), Y ve Y′ çıkışlı',kind:'comb',
+    ins:{D0:4,D1:3,D2:2,D3:1,D4:15,D5:14,D6:13,D7:12,A:11,B:10,C:9,G:7},outs:{Y:5,W:6},
+    sel:['A','B','C'],
+    fn:v=>{const y=!v.G&&v['D'+(v.A+2*v.B+4*v.C)];return {Y:y,W:!y}}},
   '555':{n:8,vcc:8,gnd:1,vmin:4.5,vmax:16,vabs:18,iomax:0.2,name:'NE555',desc:'Zamanlayıcı (kare dalga üreteci)',kind:'555'}
 };
 function chipInputs(C){
   if(C.kind==='gates')return C.gates.flatMap(g=>g.slice(0,-1));
   if(C.kind==='jk')return C.ffs.flatMap(f=>[f.ck,f.pr,f.clr,f.j,f.k]);
-  if(C.kind==='dec')return Object.values(C.ins);
+  if(C.kind==='dec'||C.kind==='comb')return Object.values(C.ins);
+  if(C.kind==='dff')return C.ffs.flatMap(f=>[f.ck,f.pr,f.clr,f.d]);
   return [];
 }
 function chipGroups(C){
   if(C.kind==='gates')return C.gates.map(g=>({ins:g.slice(0,-1),outs:[g[g.length-1]]}));
   if(C.kind==='jk')return C.ffs.map(f=>({ins:[f.ck,f.j,f.k],outs:[f.q,f.qn]}));
   if(C.kind==='dec')return [{ins:[7,1,2,6],outs:Object.values(C.segs)}];
+  if(C.kind==='comb')return [{ins:Object.values(C.ins),outs:Object.values(C.outs)}];
+  if(C.kind==='dff')return C.ffs.map(f=>({ins:[f.ck,f.d],outs:[f.q,f.qn]}));
   return [];
 }
 function initSt(p){
   const C=ICS[p.chip];
   if(p.st&&p.st.kind===C.kind&&(C.kind!=='gates'||(p.st.out&&p.st.out.length===C.gates.length)))return;
   if(C.kind==='gates')p.st={kind:'gates',out:Array.isArray(p.out)&&p.out.length===C.gates.length?p.out.slice():C.gates.map(()=>false)};
-  else if(C.kind==='jk')p.st={kind:'jk',ff:C.ffs.map(()=>({q:false,both:false,ck:null}))};
+  else if(C.kind==='jk'||C.kind==='dff')p.st={kind:C.kind,ff:C.ffs.map(()=>({q:false,both:false,ck:null}))};
+  else if(C.kind==='comb')p.st={kind:'comb',out:C.fn(Object.fromEntries(Object.keys(C.ins).map(k=>[k,1])))};
   else if(C.kind==='dec')p.st={kind:'dec',seg:''};
   else p.st={kind:'555',q:false};
   delete p.out;
@@ -567,7 +582,8 @@ const nodeA=p=>netOf(p.a.r,p.a.c), nodeB=p=>netOf(p.b.r,p.b.c);
 function outputsOf(p,C,ctx){
   const st=p.st;
   if(C.kind==='gates')return C.gates.map((g,gi)=>({k:g[g.length-1],level:st.out[gi],oc:!!C.oc,...TTL}));
-  if(C.kind==='jk')return C.ffs.flatMap((f,i)=>{const s=st.ff[i];return [{k:f.q,level:s.q,...TTL},{k:f.qn,level:s.both?true:!s.q,...TTL}]});
+  if(C.kind==='jk'||C.kind==='dff')return C.ffs.flatMap((f,i)=>{const s=st.ff[i];return [{k:f.q,level:s.q,...TTL},{k:f.qn,level:s.both?true:!s.q,...TTL}]});
+  if(C.kind==='comb')return Object.entries(C.outs).map(([n,k])=>({k,level:!!st.out[n],...TTL}));
   if(C.kind==='dec')return Object.entries(C.segs).map(([s,k])=>({k,level:!st.seg.includes(s),oc:true,...TTL,rlo:15}));
   const vr=ctx.vcc[p.id]||0;
   return [{k:3,level:st.q,vhi:Math.max(0,vr-1.4),rhi:10,vlo:0.1,rlo:10},{k:7,level:st.q,oc:true,vhi:0,rhi:1,vlo:0.1,rlo:20}];
@@ -594,6 +610,26 @@ function updateChip(p,C,read,readV){
       if(q!==s.q||both!==!!s.both){s.q=q;s.both=both;return true}
     }
     return false;
+  }
+  if(C.kind==='dff'){
+    for(let i=0;i<C.ffs.length;i++){
+      const f=C.ffs[i],s=st.ff[i],pr=read(f.pr),clr=read(f.clr),ck=read(f.ck);
+      let q=s.q,both=false;
+      if(pr===false&&clr===false){q=true;both=true}
+      else if(pr===false)q=true;
+      else if(clr===false)q=false;
+      else if(ck===true&&s.ck===false)q=read(f.d)!==false; // yükselen kenar
+      if(ck!==null)s.ck=ck;
+      if(q!==s.q||both!==!!s.both){s.q=q;s.both=both;return true}
+    }
+    return false;
+  }
+  if(C.kind==='comb'){
+    // boşta kalan TTL girişi 1 sayılır
+    const v={};for(const [n,k] of Object.entries(C.ins))v[n]=read(k)===false?0:1;
+    const o=C.fn(v);let ch=false;
+    for(const n in o){if(!!o[n]!==!!st.out[n]){st.out[n]=!!o[n];ch=true}}
+    return ch;
   }
   if(C.kind==='dec'){
     const I=C.ins,lt=read(I.LT),bi=read(I.BI),rbi=read(I.RBI);
@@ -1405,13 +1441,17 @@ function schLogic(){
   const sws=S.parts.filter(p=>p.type==='sw').sort((a,b)=>a.a.c-b.a.c||a.a.r-b.a.r);
   let gi=0;
   sws.forEach(p=>{const e={kind:'in',label:p.label||'G'+(++gi),ins:[],outs:[{n:N(nodeA(p))}],w:34,h:24};els.push(e)});
-  const GT={'7400':'nand','7402':'nor','7404':'not','7408':'and','7410':'nand','7411':'and','7432':'or','7433':'nor','7486':'xor'};
+  const GT={'7400':'nand','7402':'nor','7404':'not','7408':'and','7410':'nand','7411':'and','7432':'or','7433':'nor','7486':'xor','74266':'xnor'};
   for(const p of S.parts){
     if(p.type!=='ic')continue;const C=ICS[p.chip],pn=k=>N(icNode(p,k));
     if(C.kind==='gates')C.gates.forEach(g=>{const o=g[g.length-1];if(!(use[pn(o)]>1))return;
       const ins=g.slice(0,-1).map(k=>({n:pn(k),pin:k}));els.push({kind:'gate',g:GT[p.chip],chip:C.name,ins,outs:[{n:pn(o),pin:o}],w:44+(GT[p.chip]==='not'?0:0),h:Math.max(36,ins.length*16+8)})});
     else if(C.kind==='jk')C.ffs.forEach((f,i)=>{if(!(use[pn(f.q)]>1||use[pn(f.qn)]>1||use[pn(f.ck)]>1))return;
       els.push({kind:'box',title:C.name,ins:[['J',f.j],['CK',f.ck],['K',f.k],['PR',f.pr],['CLR',f.clr]].map(([l,k])=>({n:pn(k),pin:k,lab:l})),outs:[['Q',f.q],['Q′',f.qn]].map(([l,k])=>({n:pn(k),pin:k,lab:l})),w:70,h:5*18+14})});
+    else if(C.kind==='dff')C.ffs.forEach((f,i)=>{if(!(use[pn(f.q)]>1||use[pn(f.qn)]>1||use[pn(f.ck)]>1))return;
+      els.push({kind:'box',title:C.name,ins:[['D',f.d],['CK',f.ck],['PR',f.pr],['CLR',f.clr]].map(([l,k])=>({n:pn(k),pin:k,lab:l})),outs:[['Q',f.q],['Q′',f.qn]].map(([l,k])=>({n:pn(k),pin:k,lab:l})),w:70,h:4*18+14})});
+    else if(C.kind==='comb'){const ins=Object.entries(C.ins),outs=Object.entries(C.outs);
+      els.push({kind:'box',title:C.name,ins:ins.map(([l,k])=>({n:pn(k),pin:k,lab:l})),outs:outs.map(([l,k])=>({n:pn(k),pin:k,lab:l==='W'?'Y′':l})),w:70,h:Math.max(ins.length,outs.length)*16+14})}
     else if(C.kind==='dec'){const I=C.ins;els.push({kind:'box',title:C.name,ins:[['A',I.A],['B',I.B],['C',I.C],['D',I.D]].map(([l,k])=>({n:pn(k),pin:k,lab:l})),outs:Object.entries(C.segs).map(([l,k])=>({n:pn(k),pin:k,lab:l})),w:70,h:7*16+14})}
     else els.push({kind:'box',title:'NE555',sub:'kare dalga',ins:[],outs:[{n:pn(3),pin:3,lab:'OUT'}],w:70,h:44});
   }
@@ -1442,23 +1482,23 @@ function schLogic(){
     if(c>0)col.sort((a,b)=>(a.want??1e9)-(b.want??1e9));
     let bot=-1e9;col.forEach(e=>{e.y=Math.max(e.want??-1e9,bot+26,0);if(c===0)e.y=Math.max(bot+26,0);bot=e.y+e.h;e.x=cx[c]+(cw[c]-e.w)/2})}
   const draw=[],k=SCH.ink,sw=`stroke="${k}" stroke-width="1.6" fill="none"`;
-  const outPt=(e,i)=>{const bub=e.kind==='gate'&&['nand','nor','not'].includes(e.g);return [e.x+e.w+(bub?8:0)+(e.kind==='in'?0:0),e.kind==='in'?e.y+e.h/2:pinY(e,e.outs,i)]};
+  const outPt=(e,i)=>{const bub=e.kind==='gate'&&['nand','nor','not','xnor'].includes(e.g);return [e.x+e.w+(bub?8:0)+(e.kind==='in'?0:0),e.kind==='in'?e.y+e.h/2:pinY(e,e.outs,i)]};
   const inPt=(e,i)=>e.kind==='led'?[e.x,e.y+12]:[e.x,pinY(e,e.ins,i)];
   // elemanlar
   for(const e of els){
     const {x,y,w,h}=e;
     if(e.kind==='in'){draw.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#fff" stroke="${k}" stroke-width="1.6"/>`,schTxt(x+w/2,y+h/2+5,e.label,{fw:700,a:'middle',fs:13}))}
     else if(e.kind==='gate'){
-      const W=w,g=e.g,base=g==='nand'?'and':g==='nor'?'or':g;let d;
-      const ox=g==='xor'?7:0;
+      const W=w,g=e.g,base=g==='nand'?'and':g==='nor'?'or':g==='xnor'?'xor':g;let d;
+      const ox=base==='xor'?7:0;
       if(base==='and')d=`M${x} ${y}H${x+W-h/2}A${h/2} ${h/2} 0 0 1 ${x+W-h/2} ${y+h}H${x}Z`;
       else if(base==='not')d=`M${x} ${y+2}L${x+W} ${y+h/2}L${x} ${y+h-2}Z`;
       else d=`M${x+ox} ${y}Q${x+W*0.62} ${y} ${x+W} ${y+h/2}Q${x+W*0.62} ${y+h} ${x+ox} ${y+h}Q${x+ox+W*0.3} ${y+h/2} ${x+ox} ${y}Z`;
       draw.push(`<path d="${d}" fill="#fff" stroke="${k}" stroke-width="1.6"/>`);
-      if(g==='xor')draw.push(`<path d="M${x} ${y}Q${x+W*0.3} ${y+h/2} ${x} ${y+h}" ${sw}/>`);
-      if(['nand','nor','not'].includes(g))draw.push(`<circle cx="${x+W+4}" cy="${y+h/2}" r="4" fill="#fff" stroke="${k}" stroke-width="1.6"/>`);
+      if(base==='xor')draw.push(`<path d="M${x} ${y}Q${x+W*0.3} ${y+h/2} ${x} ${y+h}" ${sw}/>`);
+      if(['nand','nor','not','xnor'].includes(g))draw.push(`<circle cx="${x+W+4}" cy="${y+h/2}" r="4" fill="#fff" stroke="${k}" stroke-width="1.6"/>`);
       draw.push(schTxt(x+W/2,y+h+12,e.chip,{fs:9,a:'middle',c:'#555'}));
-      e.ins.forEach((q,i)=>{const py=pinY(e,e.ins,i),t=(py-y)/h,ix=base==='or'||g==='xor'?x+W*0.6*t*(1-t):x;
+      e.ins.forEach((q,i)=>{const py=pinY(e,e.ins,i),t=(py-y)/h,ix=base==='or'||base==='xor'?x+W*0.6*t*(1-t):x;
         if(ix>x)draw.push(schLine([[x,py],[ix,py]]));draw.push(schTxt(x-3,py-3,String(q.pin),{fs:8,a:'end',c:'#555'}))});
       const [ox2,oy]=outPt(e,0);draw.push(schTxt(ox2+3,oy-3,String(e.outs[0].pin),{fs:8,c:'#555'}));
     }
@@ -1660,7 +1700,8 @@ function bands(v){const e=Math.floor(Math.log10(v))-1,d=Math.round(v/10**e);retu
 function outLevels(p,C){
   initSt(p);const st=p.st;
   if(C.kind==='gates')return C.gates.map((g,gi)=>({k:g[g.length-1],level:st.out[gi]}));
-  if(C.kind==='jk')return C.ffs.flatMap((f,i)=>[{k:f.q,level:st.ff[i].q},{k:f.qn,level:st.ff[i].both||!st.ff[i].q}]);
+  if(C.kind==='jk'||C.kind==='dff')return C.ffs.flatMap((f,i)=>[{k:f.q,level:st.ff[i].q},{k:f.qn,level:st.ff[i].both||!st.ff[i].q}]);
+  if(C.kind==='comb')return Object.entries(C.outs).map(([n,k])=>({k,level:!!st.out[n]}));
   if(C.kind==='555')return [{k:3,level:st.q}];
   return [];
 }
@@ -1871,10 +1912,13 @@ function renderInfo(){
     let tb='';
     if(C.kind==='gates')tb=`<thead><tr><th>Kapı</th><th>Giriş bacakları</th><th>Çıkış</th></tr></thead><tbody>${C.gates.map((g,gi)=>{const o=g[g.length-1];return `<tr><td>${gi+1}</td><td>${g.slice(0,-1).map(k=>`${k}: ${pv(k)}`).join(' &nbsp; ')}</td><td>${o}: ${pw?L1(p.st.out[gi]):'–'}</td></tr>`}).join('')}</tbody>`;
     else if(C.kind==='jk')tb=`<thead><tr><th>FF</th><th>J</th><th>K</th><th>CK</th><th>PR</th><th>CLR</th><th>Q</th><th>Q′</th></tr></thead><tbody>${C.ffs.map((f,i)=>`<tr><td>${i+1}</td><td>${pv(f.j)}</td><td>${pv(f.k)}</td><td>${pv(f.ck)}</td><td>${pv(f.pr)}</td><td>${pv(f.clr)}</td><td>${pw?L1(p.st.ff[i].q):'–'}</td><td>${pw?L1(p.st.ff[i].both||!p.st.ff[i].q):'–'}</td></tr>`).join('')}</tbody>`;
+    else if(C.kind==='dff')tb=`<thead><tr><th>FF</th><th>D</th><th>CK</th><th>PR</th><th>CLR</th><th>Q</th><th>Q′</th></tr></thead><tbody>${C.ffs.map((f,i)=>`<tr><td>${i+1}</td><td>${pv(f.d)}</td><td>${pv(f.ck)}</td><td>${pv(f.pr)}</td><td>${pv(f.clr)}</td><td>${pw?L1(p.st.ff[i].q):'–'}</td><td>${pw?L1(p.st.ff[i].both||!p.st.ff[i].q):'–'}</td></tr>`).join('')}</tbody>`;
+    else if(C.kind==='comb'){const ins=Object.entries(C.ins),outs=Object.entries(C.outs);
+      tb=`<thead><tr><th>Giriş</th><th>Seviye</th><th>Çıkış</th><th>Seviye</th></tr></thead><tbody>${Array.from({length:Math.max(ins.length,outs.length)},(_,i)=>{const a=ins[i],b=outs[i];return `<tr><td>${a?a[0]+' ('+a[1]+')':''}</td><td>${a?pv(a[1]):''}</td><td>${b?(b[0]==='W'?'Y′':b[0])+' ('+b[1]+')':''}</td><td>${b&&pw?L1(p.st.out[b[0]]):b?'–':''}</td></tr>`}).join('')}</tbody>`}
     else if(C.kind==='dec'){const I=C.ins,bit=k=>d.pins&&d.pins[k]<=0.8?0:1,n=bit(I.A)+2*bit(I.B)+4*bit(I.C)+8*bit(I.D);
       tb=`<thead><tr><th>D</th><th>C</th><th>B</th><th>A</th><th>Sayı</th><th>Yanan segmentler</th></tr></thead><tbody><tr><td>${pv(I.D)}</td><td>${pv(I.C)}</td><td>${pv(I.B)}</td><td>${pv(I.A)}</td><td>${n}</td><td>${pw?(p.st.seg||'hiçbiri'):'–'}</td></tr></tbody>`}
     else tb=`<thead><tr><th>Bacak</th><th>Gerilim</th></tr></thead><tbody>${[[3,'Çıkış (3)'],[2,'Tetik (2)'],[6,'Eşik (6)'],[5,'Kontrol (5)'],[4,'Reset (4)']].map(([k,l])=>`<tr><td>${l}</td><td>${d.pins?fmtV(d.pins[k]):'–'}</td></tr>`).join('')}</tbody>`;
-    extra=`<div class="scroll"><table class="gt">${tb}</table></div><p class="hint" style="font-size:14px">${C.kind==='555'?'Kare dalga frekansı yaklaşık f = 1,44 / ((R1 + 2·R2)·C) olur. Dalgayı osiloskopla izleyebilirsin.':C.kind==='dec'?'Çıkışlar ortak anotlu displayi sürer: yanacak segmentin çıkışı 0 olur. Her segmente seri direnç bağla.':C.kind==='jk'?'Q, saat girişi (CK) 1’den 0’a inerken değişir. PR ve CLR 0 yapılırsa saatten bağımsız olarak Q’yu 1 ya da 0 yapar.':'Kart üzerindeki turuncu noktalar 1 olan çıkışları gösterir.'}</p>`;
+    extra=`<div class="scroll"><table class="gt">${tb}</table></div><p class="hint" style="font-size:14px">${C.kind==='555'?'Kare dalga frekansı yaklaşık f = 1,44 / ((R1 + 2·R2)·C) olur. Dalgayı osiloskopla izleyebilirsin.':C.kind==='dec'?'Çıkışlar ortak anotlu displayi sürer: yanacak segmentin çıkışı 0 olur. Her segmente seri direnç bağla.':C.kind==='jk'?'Q, saat girişi (CK) 1’den 0’a inerken değişir. PR ve CLR 0 yapılırsa saatten bağımsız olarak Q’yu 1 ya da 0 yapar.':C.kind==='dff'?'Saat girişi (CK) 0’dan 1’e çıkarken D girişindeki değer Q’ya geçer. PR ve CLR 0 yapılırsa saatten bağımsız olarak Q’yu 1 ya da 0 yapar.':p.chip==='74138'?'G1 = 1, G2A = 0 ve G2B = 0 iken C B A girişlerinin gösterdiği çıkış 0 olur, diğerleri 1 kalır.':p.chip==='74151'?'G = 0 iken C B A girişlerinin seçtiği D girişi Y çıkışına geçer. Y′ bunun tersidir.':C.oc?'Açık kollektör çıkış: çıkış 1 olacaksa bacağı bir dirençle +5 V’a bağla (pull-up).':'Kart üzerindeki turuncu noktalar 1 olan çıkışları gösterir.'}</p>`;
   }
   else if(p.type==='vdc'){dl=`<dt>Gerilim</dt><dd>${S.supply.on?t2(p.value)+' V':'kapalı'}</dd><dt>Verdiği akım</dt><dd>${fmtI(d.i)}${d.i<-1e-6?' (ters yönde)':''}</dd>`;extra=`<div class="opts"><label for="selvdc">Gerilim</label><select id="selvdc">${VDCV.map(v=>`<option value="${v}" ${v===p.value?'selected':''}>${t2(v)} V</option>`).join('')}</select></div><p class="hint" style="font-size:14px">Ana güç kaynağının AÇIK/KAPALI düğmesiyle birlikte açılıp kapanır.</p>`}
   else if(p.type==='sig'){const a=d.ac;dl=`<dt>Dalga</dt><dd>Sinüs</dd><dt>Genlik</dt><dd>${t2(p.amp)} V tepe (${t2(2*p.amp)} Vpp)</dd><dt>Frekans</dt><dd>${fmtF(p.freq)}</dd>`+(a?`<dt>Devre akımı (etkin)</dt><dd>${fmtI(mag(a.i)/Math.SQRT2)}</dd><dt>Akımın faz farkı</dt><dd>${t2(Math.round(deg(a.i)*10)/10)}°</dd>`:'');
