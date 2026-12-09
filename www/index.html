@@ -457,7 +457,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   </div></div><button class="btn" id="v3dClose">Kapat</button></div>
   <div class="v3d-bar">
     <button class="btn" data-v3d="front">Önden</button><button class="btn" data-v3d="top">Üstten</button><button class="btn" data-v3d="side">Yandan</button><button class="btn" data-v3d="all">Tüm masa</button><button class="btn" data-v3d="spin" aria-pressed="false">Kendi dönsün</button><button class="btn" id="v3dPower" aria-pressed="false">Gücü aç</button>
-    <p class="v3d-hint">Döndürmek için tek parmakla sürükle, yakınlaştırmak için iki parmakla sıkıştır, kaydırmak için iki parmakla sürükle. Giriş anahtarlarına dokununca 0/1 değişir. Parça taşımak için sol üstteki ok simgesine bas, sonra parçayı sürükle. Kablonun ucunu sürüklersen sadece o uç taşınır.</p>
+    <p class="v3d-hint">Döndürmek için tek parmakla sürükle, yakınlaştırmak için iki parmakla sıkıştır, kaydırmak için iki parmakla sürükle. Giriş anahtarlarına dokununca 0/1 değişir. Parça taşımak için sol üstteki ok simgesine bas, sonra parçayı sürükle. Kablonun ucunu sürüklersen sadece o uç taşınır. Multimetrenin problarını da taşıma modunda istediğin bacağa götürebilirsin, masaya bırakırsan çıkar. Kademeyi değiştirmek için multimetreye dokun.</p>
   </div>
 </div>
 <div class="modal" id="saveDlg" hidden><form class="mbox" id="saveForm" role="dialog" aria-modal="true" aria-labelledby="saveT">
@@ -2587,6 +2587,10 @@ window.SDM={get S(){return S},get ui(){return ui},cols:()=>COLS,hx,hy,BW,ICS,LED
   canMove(id,dr,dc){return canDrop({ids:[id],dr,dc})},
   move(id,dr,dc){if(!canDrop({ids:[id],dr,dc}))return false;const p=S.parts.find(q=>q.id===id);const n=shifted(p,dr,dc);p.a=n.a;p.b=n.b;commit();return true},
   canMoveEnd(id,end,q){const p=S.parts.find(x=>x.id===id);if(!p||!inBoard(q))return false;const o=p[end==='a'?'b':'a'];if(o.r===q.r&&o.c===q.c)return false;return !S.parts.some(x=>x.id!==id&&holesOf(x).some(h=>h.r===q.r&&h.c===q.c))},
+  // 3D multimetre: kademe, uçları takma/çıkarma, ekrandaki değer
+  meterMode(k){S.meter.mode=k;commit()},
+  setProbeAt(k,q){if(q&&!inBoard(q))return false;setProbe(k,q?{r:q.r,c:q.c}:null);commit();return true},
+  dmmRead(){const d=$('dmmDisp');return {big:(d.querySelector('span')||d).textContent.trim(),unit:(d.querySelector('small')||{textContent:''}).textContent.trim()}},
   moveEnd(id,end,q){if(!this.canMoveEnd(id,end,q))return false;const p=S.parts.find(x=>x.id===id);p[end]={r:q.r,c:q.c};commit();return true}};
 // ---- otomatik kayıt ----
 // Masadaki devre her değişiklikte telefona yazılır; uygulama arka plana atılınca ya da kapanınca bir kez daha yazılır.

@@ -444,19 +444,100 @@ function init(B) {
     return new THREE.Vector3(x, 10, z);
   }
 
-  function probe(k) {
-    const q = B.getProbe(k);
-    if (!q) return;
+  // ---------- multimetre ----------
+  // Breadboard'un önünde, masada durur. Ekranı 2D multimetreyle aynı değeri gösterir; dokununca kademe değişir.
+  const MODES = [['off', 'KAPALI'], ['V', 'V⎓'], ['A', 'mA⎓'], ['O', 'Ω'], ['Vac', 'V~'], ['Aac', 'mA~']];
+  const MW = 96, ML = 168, MH = 22, MY = -16; // genişlik, boy, kalınlık, masanın yüksekliği
+  // yan görünümde (telefon dik) multimetre 90° döner ki yazıları düz okunsun
+  function meterLocal(x, y, z) {
+    const c = meterPos();
+    return st.face ? new THREE.Vector3(c.x + z, y, c.z - x) : new THREE.Vector3(c.x + x, y, c.z + z);
+  }
+  function meterPos() { return new THREE.Vector3(Math.min(B.BW() - 80, Math.max(80, center().x - 160)), MY, 348 + 150); }
+  function meterModel() {
+    const c = meterPos(), m = B.S.meter, rd = B.dmmRead();
+    const mi = Math.max(0, MODES.findIndex((x) => x[0] === m.mode));
+    const k = 4, W = MW * k, L = ML * k;
+    const tex = new THREE.CanvasTexture((() => {
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = L;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#f2b705'; g.fillRect(0, 0, W, L);
+      g.fillStyle = '#2b2f33'; roundRect(g, 14, 14, W - 28, L - 28, 26); g.fill();
+      // ekran
+      g.fillStyle = '#9fb48e'; roundRect(g, 34, 40, W - 68, 150, 14); g.fill();
+      g.fillStyle = '#1b2414'; g.textAlign = 'right'; g.textBaseline = 'alphabetic';
+      g.font = '700 78px "Share Tech Mono", monospace';
+      g.fillText(m.mode === 'off' ? '' : rd.big || '', W - 92, 158);
+      g.font = '700 38px Archivo, sans-serif'; g.fillText(rd.unit || '', W - 46, 160);
+      g.textAlign = 'left'; g.font = '600 26px Archivo, sans-serif'; g.fillText(MODES[mi][1], 50, 74);
+      // kademe anahtarı
+      const cx = W / 2, cy = 380, R = 78;
+      MODES.forEach(([, lab], i) => {
+        const a = -Math.PI / 2 + (i - (MODES.length - 1) / 2) * 0.5;
+        g.fillStyle = i === mi ? '#ffd34d' : '#d7dde2'; g.font = (i === mi ? '800 ' : '600 ') + '22px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(lab, cx + Math.cos(a) * (R + 40), cy + Math.sin(a) * (R + 40) + 18);
+      });
+      g.fillStyle = '#16191c'; g.beginPath(); g.arc(cx, cy + 18, R, 0, Math.PI * 2); g.fill();
+      const a = -Math.PI / 2 + (mi - (MODES.length - 1) / 2) * 0.5;
+      g.strokeStyle = '#ffd34d'; g.lineWidth = 16; g.lineCap = 'round'; g.beginPath();
+      g.moveTo(cx - Math.cos(a) * 40, cy + 18 - Math.sin(a) * 40); g.lineTo(cx + Math.cos(a) * (R - 10), cy + 18 + Math.sin(a) * (R - 10)); g.stroke();
+      // girişler
+      [['COM', '#1c1c1c', W * 0.33], ['VΩmA', '#d8321f', W * 0.67]].forEach(([t, col, x]) => {
+        g.fillStyle = col; g.beginPath(); g.arc(x, L - 110, 30, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#000'; g.beginPath(); g.arc(x, L - 110, 13, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#d7dde2'; g.font = '600 24px Archivo, sans-serif'; g.textAlign = 'center'; g.fillText(t, x, L - 55);
+      });
+      return cv;
+    })());
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const side = mat('#f2b705', { roughness: 0.6 });
+    const top = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 });
+    const box = mesh(new THREE.BoxGeometry(MW, MH, ML), [side, side, top, side, side, side]);
+    box.position.set(c.x, MY + MH / 2, c.z);
+    if (st.face) box.rotation.y = Math.PI / 2;
+    box.userData.meter = true; box.userData.tex = tex;
+    partsG.add(box);
+    const jy = MY + MH + 1, jz = ML / 2 - 110 / k;
+    return { red: meterLocal(MW * 0.17, jy, jz), black: meterLocal(-MW * 0.17, jy, jz) };
+  }
+
+  // prob: q bir delikse ucu oraya takılı; null ise multimetrenin yanında masada yatar
+  const probeG = {};
+  function probe(k, q = B.getProbe(k), jacks = st.jacks) {
+    if (probeG[k]) { probeG[k].traverse((o) => o.geometry && o.geometry.dispose()); partsG.remove(probeG[k]); probeG[k] = null; }
+    const isDmm = k === 'red' || k === 'black';
+    if (!q && !isDmm) return;
     const [col, lab] = B.PROBES[k];
-    const x = B.hx(q.c), z = B.hy(q.r);
     const m = mat(col, { roughness: 0.4 });
-    const tip = mesh(new THREE.CylinderGeometry(0.9, 0.9, 10, 8), METAL); tip.position.set(x, 3, z);
-    const rod = mesh(new THREE.CylinderGeometry(3.4, 3.4, 44, 16), m);
-    rod.position.set(x - 6, 30, z + 6); rod.rotation.set(0.2, 0, 0.2);
-    const guard = mesh(new THREE.CylinderGeometry(5.5, 5.5, 3, 16), m); guard.position.set(x - 2.2, 9.5, z + 2.2); guard.rotation.copy(rod.rotation);
-    const cable = tube([new THREE.Vector3(x - 10, 52, z + 10), new THREE.Vector3(x - 30, 70, z + 40), new THREE.Vector3(x - 70, 30, z + 140), new THREE.Vector3(x - 90, -14, z + 260)], 1.6, m);
-    const lb = label(lab, col, '#fff', 11); lb.position.set(x - 8, 66, z + 8);
-    partsG.add(tip, rod, guard, cable, lb);
+    const G = new THREE.Group();
+    let top;
+    if (q) {
+      const x = B.hx(q.c), z = B.hy(q.r);
+      const tip = mesh(new THREE.CylinderGeometry(0.9, 0.9, 10, 8), METAL); tip.position.set(x, 3, z);
+      const rod = mesh(new THREE.CylinderGeometry(3.4, 3.4, 44, 16), m);
+      rod.position.set(x - 6, 30, z + 6); rod.rotation.set(0.2, 0, 0.2);
+      const guard = mesh(new THREE.CylinderGeometry(5.5, 5.5, 3, 16), m); guard.position.set(x - 2.2, 9.5, z + 2.2); guard.rotation.copy(rod.rotation);
+      const lb = label(lab, col, '#fff', 11); lb.position.set(x - 8, 66, z + 8);
+      G.add(tip, rod, guard, lb);
+      top = new THREE.Vector3(x - 10, 52, z + 10);
+    } else {
+      // masada yatan prob
+      const dx = k === 'red' ? MW / 2 + 22 : -MW / 2 - 22;
+      const base = meterLocal(dx, MY + 3.6, -10), fwd = meterLocal(dx, MY + 3.6, -11).sub(base).normalize();
+      const rod = alongDir(mesh(new THREE.CylinderGeometry(3.4, 3.4, 44, 16), m), fwd);
+      rod.position.copy(base);
+      const tip = alongDir(mesh(new THREE.CylinderGeometry(0.9, 0.9, 12, 8), METAL), fwd);
+      tip.position.copy(base).addScaledVector(fwd, 28);
+      G.add(rod, tip);
+      top = base.clone().addScaledVector(fwd, -22);
+    }
+    let end;
+    if (isDmm && jacks) end = jacks[k];
+    else end = top.clone().add(new THREE.Vector3(-90, -66, 250));
+    const mid = top.clone().lerp(end, 0.5); mid.y = Math.max(top.y, end.y) + 40;
+    G.add(tube([top, top.clone().lerp(mid, 0.5).setY(mid.y * 0.9 + top.y * 0.1), mid, end.clone().setY(end.y + 18), end], 1.6, m));
+    G.traverse((o) => { o.userData.probe = k; });
+    partsG.add(G); probeG[k] = G;
   }
 
   // bütün kabloları birlikte çöz, sonra çiz. Kablolar ve parçalar değişmediyse eski çözümü kullan.
@@ -494,7 +575,9 @@ function init(B) {
       if (danger.includes(p.id) && at) addDanger(at.clone().setY(1), p.type === 'ic' || p.type === 'seg' ? 40 : 18);
     }
     drawWires();
-    Object.keys(B.PROBES).forEach(probe);
+    for (const k in probeG) probeG[k] = null;
+    st.jacks = meterModel();
+    Object.keys(B.PROBES).forEach((k) => probe(k));
     updatePowerBtn();
   }
 
@@ -505,7 +588,7 @@ function init(B) {
       if (!d) return 0;
       return [Math.round((d.i || 0) * 2e4), d.p > B.PMAX ? 1 : 0, d.powered ? 1 : 0, d.seg ? Object.values(d.seg).map((x) => Math.round(x * 2e4)).join() : ''];
     });
-    return JSON.stringify([B.cols(), S.parts, live, S.meter.red, S.meter.black, S.scope.ch1, S.scope.ch2, B.ui.danger, S.supply.on]);
+    return JSON.stringify([B.cols(), S.parts, live, S.meter.red, S.meter.black, S.meter.mode, B.dmmRead(), S.scope.ch1, S.scope.ch2, B.ui.danger, S.supply.on]);
   }
 
   // ---------- kamera ----------
@@ -517,6 +600,8 @@ function init(B) {
     if (!pts.length) return { T: center(), hw: B.BW() / 2, hd: 174 };
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const q of pts) { const x = B.hx(q.c), z = B.hy(q.r); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    // multimetre kullanılıyorsa o da görünsün
+    if (B.S.meter.mode !== 'off' || B.S.meter.red || B.S.meter.black) { const m = meterPos(); x0 = Math.min(x0, m.x - MW / 2); x1 = Math.max(x1, m.x + MW / 2); z1 = Math.max(z1, m.z + ML / 2); }
     const pad = 45;
     const hw = Math.max(130, (x1 - x0) / 2 + pad), hd = Math.max(90, (z1 - z0) / 2 + pad);
     return { T: new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2), hw, hd };
@@ -529,7 +614,10 @@ function init(B) {
     return Math.max(across / Math.tan(hf), (deep * tilt) / Math.tan(vf)) + 30;
   }
   function view(kind, animate = true) {
-    const { T, hw, hd } = kind === 'all' ? { T: center(), hw: B.BW() / 2, hd: 174 } : focusBox();
+    const face = kind === 'side' ? 1 : 0;
+    if (face !== st.face) { st.face = face; st.sig = ''; st.dirty = true; }
+    const zEnd = meterPos().z + ML / 2;
+    const { T, hw, hd } = kind === 'all' ? { T: new THREE.Vector3(B.BW() / 2, 0, zEnd / 2), hw: B.BW() / 2, hd: zEnd / 2 } : focusBox();
     const dirs = { front: new THREE.Vector3(0, 0.75, 0.66), all: new THREE.Vector3(0, 0.75, 0.66), top: new THREE.Vector3(0, 1, 0.001), side: new THREE.Vector3(0.66, 0.75, 0.001) };
     const dir = dirs[kind].clone().normalize();
     const to = T.clone().addScaledVector(dir, fitDist(hw, hd, kind));
@@ -598,6 +686,14 @@ function init(B) {
   function startDrag() {
     const h = hold; hold = null;
     if (!h) return;
+    if (h.probe) {
+      const q = B.getProbe(h.probe);
+      st.drag = { probe: h.probe, to: q ? { r: q.r, c: q.c } : null, valid: true };
+      ctl.enabled = false; down = null;
+      try { navigator.vibrate && navigator.vibrate(15); } catch (err) {}
+      showDrag();
+      return;
+    }
     const p = B.S.parts.find((q) => q.id === h.pid);
     if (!p) return;
     const objs = partsG.children.filter((o) => o.userData.pid === h.pid && (!h.end || o.userData.end === h.end));
@@ -610,6 +706,12 @@ function init(B) {
   }
   function showDrag() {
     const D = st.drag;
+    if (D.probe) {
+      probe(D.probe, D.to);
+      marker.material = ringOk; marker.visible = !!D.to;
+      if (D.to) marker.position.set(B.hx(D.to.c), 0.6, B.hy(D.to.r));
+      return;
+    }
     const dx = B.hx(D.to.c) - B.hx(D.grab.c), dz = B.hy(D.to.r) - B.hy(D.grab.r);
     D.objs.forEach((o, i) => o.position.copy(D.base[i]).add(new THREE.Vector3(dx, 5, dz)));
     marker.material = D.valid ? ringOk : ringBad;
@@ -620,6 +722,12 @@ function init(B) {
     const D = st.drag; st.drag = null;
     marker.visible = false; ctl.enabled = true;
     if (!D) return;
+    if (D.probe) {
+      const q = B.getProbe(D.probe), same = (q && D.to && q.r === D.to.r && q.c === D.to.c) || (!q && !D.to);
+      if (!drop || same || !B.setProbeAt(D.probe, D.to)) probe(D.probe);
+      st.dirty = true;
+      return;
+    }
     const dr = D.to.r - D.grab.r, dc = D.to.c - D.grab.c;
     let ok = false;
     if (drop && (dr || dc) && D.valid) ok = D.end ? B.moveEnd(D.pid, D.end, D.to) : B.move(D.pid, dr, dc);
@@ -635,6 +743,13 @@ function init(B) {
     if (nPtr > 1) { clearTimeout(hold && hold.timer); hold = null; if (st.drag) endDrag(false); return; } // iki parmak: yakınlaştırma
     down = { x: e.clientX, y: e.clientY, t: performance.now() }; ctl.autoRotate = false; spinBtn.setAttribute('aria-pressed', false); st.tween = null;
     rayAt(e);
+    const all = ray.intersectObjects(partsG.children, true);
+    const ph = all.find((x) => x.object.userData.probe);
+    if (ph && st.mode === 'move' && (!all[0] || all[0].object.userData.probe || all[0].distance > ph.distance - 6)) {
+      hold = { probe: ph.object.userData.probe };
+      startDrag();
+      return;
+    }
     const hit = ray.intersectObjects(partsG.children, false).find((x) => x.object.userData.pid !== undefined);
     if (hit && st.mode === 'move') {
       const p = B.S.parts.find((q) => q.id === hit.object.userData.pid);
@@ -654,6 +769,13 @@ function init(B) {
     if (!D) return;
     const v = boardPoint(e);
     if (!v) return;
+    if (D.probe) {
+      const onBoard = v.x > 6 && v.x < B.BW() - 6 && v.z > 4 && v.z < 344;
+      const h = onBoard ? nearestHole(v.x, v.z) : null;
+      if ((h && D.to && h.r === D.to.r && h.c === D.to.c) || (!h && !D.to)) return;
+      D.to = h; showDrag();
+      return;
+    }
     const h = nearestHole(v.x, v.z);
     if (D.fixRow) h.r = D.grab.r;
     if (h.r === D.to.r && h.c === D.to.c) return;
@@ -671,8 +793,14 @@ function init(B) {
     down = null;
     if (moved > 8 || dt > 500) return;
     rayAt(e);
-    const hit = ray.intersectObjects(partsG.children, false).find((h) => h.object.userData.swId);
-    if (hit) B.toggle(hit.object.userData.swId);
+    const hit = ray.intersectObjects(partsG.children, false).find((h) => h.object.userData.swId || h.object.userData.meter);
+    if (hit && hit.object.userData.swId) B.toggle(hit.object.userData.swId);
+    else if (hit) {
+      const i = MODES.findIndex((x) => x[0] === B.S.meter.mode);
+      const next = MODES[(i + 1) % MODES.length];
+      B.meterMode(next[0]);
+      B.toast('Multimetre: ' + next[1]);
+    }
   };
   cv.addEventListener('pointerup', (e) => up(e, true));
   cv.addEventListener('pointercancel', (e) => up(e, false));
