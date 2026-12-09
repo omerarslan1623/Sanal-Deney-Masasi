@@ -85,6 +85,10 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 #homeSaved span{color:#a9cbe8}
 #undo,#redo{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3)}
 #ttOpen{background:rgba(167,139,250,.18);border-color:rgba(167,139,250,.55);color:#ddd2ff}
+#msOpen{background:rgba(52,199,89,.15);border-color:rgba(52,199,89,.5);color:#c8f5d4}
+.ms input{width:88px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:#0f2a3d;color:inherit;font:600 15px "Share Tech Mono",ui-monospace,monospace;padding:0 8px}
+.ms td.bad{color:#ffb4a8;font-weight:700}.ms td.ok{color:#7ee2a0}
+.msdx{background:#0f2a3d;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}.msdx b{color:#ffd34d}
 #kcOpen{background:rgba(96,165,250,.16);border-color:rgba(96,165,250,.55);color:#cfe3ff}
 .kc h3{margin:14px 0 6px;font-size:16px}.kc .eq{font:500 15px "Share Tech Mono",ui-monospace,monospace;overflow-wrap:anywhere;margin:4px 0}.kc .ok{color:#7ee2a0}.kc .bad{color:#ffb4a8}.kc .nt{color:var(--mute);font-size:13.5px;margin:2px 0 8px}
 #scOpen{background:rgba(45,212,191,.16);border-color:rgba(45,212,191,.5);color:#bff3ea}
@@ -441,6 +445,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
       <button class="btn" id="undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Geri al</button>
       <button class="btn" id="redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Yinele</button>
       <button class="btn" id="ttOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M12 4v16"/></svg>Doğruluk tablosu</button>
+      <button class="btn" id="msOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M6 16l4-6 4 3 5-8"/><circle cx="19" cy="5" r="1.5"/></svg>Ölçüm tablosu</button>
       <button class="btn" id="kcOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21"/><path d="M10 5l2-2 2 2M19 10l2 2-2 2"/></svg>Kirchhoff</button>
       <button class="btn" id="scOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2-5 3 10 3-10 3 10 2-5h3"/></svg>Devre şeması</button>
       <button class="btn" id="rpOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg>Rapor taslağı</button>
@@ -531,6 +536,13 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <h2 id="ttT">Doğruluk tablosu</h2>
   <div id="ttBody"></div>
   <div class="mact"><button type="button" class="btn" data-close>Kapat</button></div>
+</div></div>
+<div class="modal" id="msDlg" hidden><div class="mbox wide" role="dialog" aria-modal="true" aria-labelledby="msT">
+  <h2 id="msT">Beklenen ve ölçülen</h2>
+  <p class="hint" style="font-size:14px;margin:0">Beklenen değerler devrenin hesabından geliyor. Lab’da gerçek multimetreyle ölçtüğün değeri yanına yaz. Fark yüzde 10’u geçerse kırmızı olur ve uygulama hangi bağlantıya bakman gerektiğini tahmin eder.</p>
+  <div id="msBody" class="ms" style="overflow:auto"></div>
+  <div id="msDx" aria-live="polite"></div>
+  <div class="mact"><button type="button" class="btn" id="msClear">Ölçümleri sil</button><button type="button" class="btn" id="msCopy">Metni kopyala</button><button type="button" class="btn" data-close>Kapat</button></div>
 </div></div>
 <div class="modal" id="kcDlg" hidden><div class="mbox wide" role="dialog" aria-modal="true" aria-labelledby="kcT">
   <h2 id="kcT">Kirchhoff analizi</h2>
@@ -2168,6 +2180,7 @@ document.addEventListener('click',e=>{
   if(t.id==='redo'){redo();return}
   if(t.id==='ttOpen'){showTruth();return}
   if(t.id==='kcOpen'){showKirchhoff();return}
+  if(t.id==='msOpen'){showMeas();return}
   if(t.id==='rpOpen'){showReport();return}
   if(t.id==='scOpen'){showSchematic();return}
   if(t.id==='rpCopy'){copyReport();return}
@@ -2490,6 +2503,86 @@ function showKirchhoff(){
   b.innerHTML=h;openDlg('kcDlg');
 }
 $('kcCopy').addEventListener('click',async()=>{const t=$('kcBody').innerText.replace(/[✓]/g,'(sağlandı)').replace(/[✗]/g,'(sağlanmadı)');toast(await copyText(t)?'Kopyalandı, rapora yapıştırabilirsin':'Kopyalanamadı')});
+
+// ---- beklenen ve ölçülen tablosu + hata tanısı ----
+// Lab'da ölçülen değerler beklenenden çok farklıysa, devrede olabilecek hataları (gevşek kablo, kısa devre olmuş
+// ya da boşta kalan bacak, yanlış direnç, ters LED) tek tek simüle eder ve ölçümleri en iyi açıklayanı söyler.
+const MKEY='sanal-deney-olcumler';
+let MEAS=(()=>{try{return JSON.parse(localStorage.getItem(MKEY))||{}}catch(e){return {}}})();
+const saveMeas=()=>{try{localStorage.setItem(MKEY,JSON.stringify(MEAS))}catch(e){}};
+const holeName=q=>q.r===0||q.r===12?'+ ray':q.r===1||q.r===13?'− ray':'abcdefghij'[q.r-2]+(q.c+1);
+function measRows(){
+  const rows=[];let nr=0,nl=0;
+  for(const p of S.parts){
+    if(p.burnt||(p.type!=='res'&&p.type!=='led'))continue;
+    const nm=p.type==='res'?'R'+(++nr):(p.label?'LED '+p.label:'LED'+(++nl));
+    const what=p.type==='res'?fmtR(p.value):LEDS[p.color].name+' LED';
+    rows.push({key:p.id+':V',id:p.id,q:'V',nm,what,label:'Gerilim',unit:'V'},{key:p.id+':I',id:p.id,q:'I',nm,what,label:'Akım',unit:'mA'});
+  }
+  return rows;
+}
+const measOf=(r,row)=>{const d=r.parts[row.id];if(!d)return 0;return row.q==='V'?Math.abs(d.v):Math.abs(d.i)*1e3};
+const pnum=t=>{const v=parseFloat(String(t).replace(',','.'));return isFinite(v)?v:null};
+function faultList(){
+  const F=[],lab=p=>`${holeName(p.a)} – ${holeName(p.b)}`;let nr=0,nl=0;const nm={};
+  for(const p of S.parts){if(p.type==='res')nm[p.id]='R'+(++nr);if(p.type==='led')nm[p.id]=p.label?'LED '+p.label:'LED'+(++nl)}
+  for(const p of S.parts){
+    if(p.burnt)continue;
+    if(p.type==='wire')F.push({txt:`${lab(p)} arasındaki kablo gevşek ya da yanlış deliğe takılı olabilir.`,mut:T=>{T.parts=T.parts.filter(x=>x.id!==p.id)}});
+    if(p.type==='res'){
+      // boşta bacak: parçayı silmek yerine çok büyük direnç yap ki uçları arasındaki gerilim yine ölçülebilsin
+      F.push({txt:`${nm[p.id]}’in bir bacağı boşta kalmış olabilir (${lab(p)}). Deliğe tam oturduğuna bak.`,mut:T=>{T.parts.find(y=>y.id===p.id).value=1e12}});
+      F.push({txt:`${nm[p.id]} kısa devre olmuş olabilir: iki bacağı aynı sütuna takılmış ya da bacakları birbirine değiyor.`,mut:T=>{const x=T.parts.find(y=>y.id===p.id);x.type='wire';x.col='#888'}});
+      F.push({txt:`${nm[p.id]} yerine 10 kat büyük direnç takılmış olabilir (${fmtR(p.value*10)}). Renk kodundaki üçüncü bandı kontrol et.`,mut:T=>{T.parts.find(y=>y.id===p.id).value*=10}});
+      F.push({txt:`${nm[p.id]} yerine 10 kat küçük direnç takılmış olabilir (${fmtR(p.value/10)}). Renk kodundaki üçüncü bandı kontrol et.`,mut:T=>{T.parts.find(y=>y.id===p.id).value/=10}});
+    }
+    if(p.type==='led'){
+      F.push({txt:`${nm[p.id]} ters takılmış olabilir. Uzun bacak (+) ${holeName(p.a)} tarafına gelmeli.`,mut:T=>{const x=T.parts.find(y=>y.id===p.id);[x.a,x.b]=[x.b,x.a]}});
+      F.push({txt:`${nm[p.id]}’in bir bacağı boşta kalmış olabilir (${lab(p)}).`,mut:T=>{const x=T.parts.find(y=>y.id===p.id);x.type='res';x.value=1e12}});
+    }
+  }
+  return F;
+}
+function diagnose(rows){
+  const given=rows.map(r=>({r,m:pnum(MEAS[r.key])})).filter(x=>x.m!==null);
+  if(!given.length)return null;
+  const err=pred=>given.reduce((s,x)=>{const p=pred[x.r.key],fl=x.r.unit==='V'?0.1:0.05;return s+Math.abs(p-Math.abs(x.m))/Math.max(Math.abs(x.m),Math.abs(p),fl)},0)/given.length;
+  const predOf=res=>Object.fromEntries(rows.map(r=>[r.key,measOf(res,r)]));
+  const base=err(predOf(ui.res));
+  const bad=given.filter(x=>{const p=measOf(ui.res,x.r),fl=x.r.unit==='V'?0.1:0.05;return Math.abs(p-Math.abs(x.m))/Math.max(Math.abs(x.m),Math.abs(p),fl)>0.1});
+  if(!bad.length)return {ok:true};
+  const cand=[];
+  for(const f of faultList()){
+    const T=JSON.parse(JSON.stringify(S));T.supply.on=true;T.protect=false;f.mut(T);
+    try{const r2=simulate(T);cand.push({f,e:err(predOf(r2))})}catch(e){}
+  }
+  // neredeyse eşit puanlarda listedeki sıra korunur: sık yapılan hata (ör. ters LED) önce söylenir
+  cand.sort((a,b)=>Math.round(a.e*200)-Math.round(b.e*200));
+  const best=cand[0];
+  return {ok:false,bad,base,best:best&&best.e<0.08&&best.e<base*0.5?best:null,next:cand[1]&&cand[1].e<0.08?cand[1]:null};
+}
+function renderMeasDx(rows){
+  const D=diagnose(rows),el=$('msDx');
+  if(!D){el.innerHTML='';return}
+  if(D.ok){el.innerHTML='<div class="msdx">Ölçümlerin beklenen değerlerle uyuşuyor. Devre doğru kurulmuş görünüyor.</div>';return}
+  let h=`<div class="msdx"><p style="margin:0 0 6px"><b>${D.bad.length} ölçüm beklenenden çok farklı.</b></p>`;
+  if(D.best)h+=`<p style="margin:0">En olası sebep: ${esc(D.best.f.txt)}</p>`+(D.next?`<p class="hint" style="margin:6px 0 0;font-size:14px">Bu değilse: ${esc(D.next.f.txt)}</p>`:'');
+  else h+='<p style="margin:0">Ölçümleri tek bir bağlantı hatasıyla açıklayamadım. Probların doğru yerde olduğuna, multimetrenin doğru kademede olduğuna ve kaynağın gerçekten ayarlanan gerilimi verdiğine bak. Birden fazla hata da olabilir.</p>';
+  el.innerHTML=h+'</div>';
+}
+function showMeas(){
+  const b=$('msBody');
+  if(!S.supply.on){b.innerHTML='<p>Beklenen değerleri hesaplamak için önce güç kaynağını aç.</p>';$('msDx').innerHTML='';openDlg('msDlg');return}
+  const rows=measRows();
+  if(!rows.length){b.innerHTML='<p>Tablo için devrede direnç ya da LED olmalı.</p>';$('msDx').innerHTML='';openDlg('msDlg');return}
+  const cell=r=>{const m=pnum(MEAS[r.key]),e=measOf(ui.res,r);if(m===null)return '<td>–</td>';const d=e?Math.abs(Math.abs(m)-e)/e*100:(Math.abs(m)>0.05?100:0);return `<td class="${d>10?'bad':'ok'}">%${t2(Math.round(d*10)/10)}</td>`};
+  const draw=()=>{b.querySelectorAll('tbody tr').forEach((tr,i)=>{tr.lastElementChild.outerHTML=cell(rows[i])})};
+  b.innerHTML=`<div class="scroll"><table class="gt"><thead><tr><th>Eleman</th><th>Büyüklük</th><th>Beklenen</th><th>Ölçtüğün</th><th>Fark</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.nm)}<br><small style="color:var(--mute)">${r.what}</small></td><td>${r.label}</td><td>${t2(measOf(ui.res,r))} ${r.unit}</td><td><input inputmode="decimal" data-mk="${r.key}" value="${esc(MEAS[r.key]??'')}" aria-label="${esc(r.nm)} ölçülen ${r.label.toLowerCase()} (${r.unit})"> ${r.unit}</td>${cell(r)}</tr>`).join('')}</tbody></table></div>`;
+  b.oninput=e=>{const k=e.target.dataset.mk;if(!k)return;MEAS[k]=e.target.value;saveMeas();draw();clearTimeout(showMeas.h);showMeas.h=setTimeout(()=>renderMeasDx(rows),300)};
+  renderMeasDx(rows);openDlg('msDlg');
+}
+$('msClear').addEventListener('click',()=>{MEAS={};saveMeas();if(!$('msDlg').hidden){closeDlg('msDlg');setTimeout(showMeas,80)}});
+$('msCopy').addEventListener('click',async()=>{const rows=measRows();const t=rows.map(r=>`${r.nm} ${r.label.toLowerCase()}: beklenen ${t2(measOf(ui.res,r))} ${r.unit}, ölçülen ${MEAS[r.key]||'–'} ${r.unit}`).join('\n')+'\n'+$('msDx').innerText;toast(await copyText(t)?'Kopyalandı, rapora yapıştırabilirsin':'Kopyalanamadı')});
 
 // ---- sadeleştirme makinesi ----
 {
