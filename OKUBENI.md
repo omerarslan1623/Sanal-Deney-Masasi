@@ -52,3 +52,23 @@ iPhone'da APK kurulamadığı için uygulama GitHub Pages'te web sitesi olarak d
 `android-imza/debug.keystore` her derlemede APK'yı aynı anahtarla imzalar. Bu dosyayı silme ya da değiştirme;
 değişirse telefondaki uygulama güncellenemez, önce silinmesi gerekir. Bu anahtar herkese açık bir depodadır,
 yani mağazaya koyulacak bir uygulama için değil, kendi aramızda paylaşmak için uygundur.
+
+## Yapılacaklar: depoyu herkese açmadan önce imza anahtarı
+
+APK'yı imzalayan anahtar şu an `android-imza/debug.keystore` dosyasında. Depo herkese açık olursa
+başkası da senin uygulamanın üstüne kurulabilen bir APK imzalayabilir. Derleme artık anahtarı
+GitHub Secrets'tan okuyabiliyor; eklemezsen eskisi gibi dosyadan okur, hiçbir şey bozulmaz.
+
+1. Anahtarı base64 metnine çevir (bilgisayarda): `base64 -w0 android-imza/debug.keystore`
+2. GitHub'da deponun Settings > Secrets and variables > Actions sayfasında "New repository secret" de.
+   Adı `IMZA_ANAHTARI`, değeri az önceki metin olsun.
+3. `android-imza/debug.keystore` dosyasını depodan sil.
+4. Dosya eski kayıtlarda yine görünür. Bu yüzden ya depo geçmişini temizle ya da yeni bir anahtar oluştur.
+   Yeni anahtar seçersen uygulamayı kurmuş olanlar eskisini silip yenisini kurmalı (kayıtlı devreler silinir).
+
+## Yapılacaklar: web sürümünü açmak (iPhone'lar için)
+
+1. Settings > en altta "Change visibility" ile depoyu Public yap.
+2. Settings > Pages > Source: "GitHub Actions" seç.
+3. Bir sonraki güncellemede web sürümü https://omerarslan1623.github.io/Sanal-Deney-Masasi/ adresinde açılır.
+   Kare kodları telefonun kendi kamerasıyla okutmak da o zaman çalışır.
