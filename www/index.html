@@ -487,8 +487,8 @@ const Q2=[[1,2,3],[4,5,6],[9,10,8],[12,13,11]];
 const NOR=[[2,3,1],[5,6,4],[8,9,10],[11,12,13]];
 const T14={n:14,vcc:14,gnd:7,vmin:4.5,vmax:5.5,vabs:7,iomax:0.03};
 const SEG47=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','cdefg','abc','abcdefg','abcfg','deg','cdg','bfg','adfg','defg',''];
-// Laboratuvarda olmayan 3 girişli entegreler listede gösterilmez; eski kayıtlı devreler yine açılsın diye tanımları duruyor.
-const HIDDEN_ICS=['7410','7411'];
+// Laboratuvarda olmayan entegreler (74LS10, 74LS11, 74LS33) listede gösterilmez; eski kayıtlı devreler yine açılsın diye tanımları duruyor.
+const HIDDEN_ICS=['7410','7411','7433'];
 const ICS={
   '7400':{...T14,name:'74LS00',desc:'4 adet 2 girişli VE DEĞİL (NAND)',kind:'gates',f:(a,b)=>!(a&&b),gates:Q2},
   '7402':{...T14,name:'74LS02',desc:'4 adet 2 girişli VEYA DEĞİL (NOR)',kind:'gates',f:(a,b)=>!(a||b),gates:NOR},
@@ -933,11 +933,11 @@ const DENEY2=[
 ];
 const DENEYLER=[...DENEY2,...DENEY3,
   ...DENEY5,
-  ['Deney 6: RS tutucu (74LS33)',()=>({parts:[
-    _IC('7433',10),_W([0,10],[2,10],RED),_W([11,16],[13,16],BLK),
+  // Föyde 74LS33 (açık kollektör) var ama labda yok; aynı bacak dizilişli 74LS02 kullanılır, pull-up direnci gerekmez.
+  ['Deney 6: RS tutucu (74LS02, föyde 74LS33)',()=>({parts:[
+    _IC('7402',10),_W([0,10],[2,10],RED),_W([11,16],[13,16],BLK),
     _W([8,10],[8,14],GRN),_W([9,12],[9,13],ORG),
     _SW(11,11,false,'R'),_SW(11,15,false,'S'),
-    _R([11,10],[12,10],1000),_R([11,13],[12,13],1000),
     _L([10,10],[10,7],'red','Q'),_R([11,7],[13,7],390),
     _L([10,13],[10,18],'green','Q DEĞİL'),_R([11,18],[13,18],390)]})],
   ['Deney 7: 555 ile kare dalga',()=>({parts:[
