@@ -29,6 +29,12 @@ jobs:
       - name: Android projesini oluştur
         run: npx cap add android
 
+      - name: Kamera izni ekle (kare kodla devre açmak için)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.CAMERA' $M || sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>#' $M
+          grep -n 'permission\|uses-feature' $M
+
       - name: Uygulama simgesini kopyala
         run: |
           rm -rf android/app/src/main/res/mipmap-anydpi-v26

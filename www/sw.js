@@ -12,6 +12,7 @@ const FILES = [
   './icon-maskable-512.png',
   './lib/view3d.js',
   './lib/wirephys.js',
+  './lib/qrcode.js',
   './lib/three.module.min.js',
   './lib/OrbitControls.js'
 ];

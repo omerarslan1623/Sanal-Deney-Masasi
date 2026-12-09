@@ -38,6 +38,14 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .mbox p{margin:0;color:#dbe7ee}
 .mbox input[type=text]{min-height:48px;border-radius:10px;border:1px solid var(--line);background:#0f2a3d;color:inherit;font:inherit;font-size:16px;padding:0 12px;width:100%}
 .mact{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.qrbox{background:#fff;border-radius:12px;padding:8px;width:min(100%,320px);align-self:center;aspect-ratio:1}
+.qrbox svg{display:block;width:100%;height:100%}
+.scanbox{position:relative;width:min(100%,320px);aspect-ratio:1;align-self:center;border-radius:12px;overflow:hidden;background:#0a1c29}
+.scanbox[hidden]{display:none}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scanbox i{position:absolute;inset:14%;border:3px solid #ffb020;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+#scanOpen{align-self:flex-start}
+#scanOpen svg{width:20px;height:20px}
 .btn.pri{background:#fff;color:#123047;border-color:#fff}
 .btn.dng{background:var(--burn);color:#fff;border-color:var(--burn)}
 .slist{list-style:none;margin:0;padding:0;overflow-y:auto;display:grid;gap:8px;overscroll-behavior:contain}
@@ -384,6 +392,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <div class="hdbtns">
     <button class="btn" id="saveOpen" aria-label="Devreyi kaydet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span class="lg">Devreyi kaydet</span><span class="sh">Kaydet</span></button>
     <button class="btn" id="listOpen" aria-label="Kayıtlı devreler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lg">Kayıtlı devreler</span><span class="sh">Kayıtlılar</span></button>
+    <button class="btn" id="shareOpen" aria-label="Devreyi kare kodla paylaş"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 14h2M14 18v2h2M18 18h2v2"/></svg><span class="lg">Paylaş</span><span class="sh">Paylaş</span></button>
     <button class="btn" data-go="yardim" aria-label="Yardım rehberi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg><span class="lg">Yardım</span><span class="sh">Yardım</span></button>
   </div>
 </header>
@@ -459,8 +468,23 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
 </form></div>
 <div class="modal" id="listDlg" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="listT">
   <h2 id="listT">Kayıtlı devreler</h2>
+  <button type="button" class="btn" id="scanOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 12h10"/></svg>Kare kodla devre aç</button>
   <ul class="slist" id="slist"></ul>
   <div class="mact"><button type="button" class="btn" data-close>Kapat</button></div>
+</div></div>
+<div class="modal" id="shareDlg" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="shareT">
+  <h2 id="shareT">Devreyi paylaş</h2>
+  <div class="qrbox" id="qrBox"></div>
+  <p id="shareInfo">Arkadaşın Sanal Deney Masası'nda “Kayıtlı devreler”, sonra “Kare kodla devre aç”a dokunup bu kodu okutsun. Devre onun masasına aynen gelir.</p>
+  <div class="mact"><button type="button" class="btn" id="shareSend">Bağlantıyı gönder</button><button type="button" class="btn" data-close>Kapat</button></div>
+</div></div>
+<div class="modal" id="scanDlg" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="scanT">
+  <h2 id="scanT">Kare kodla devre aç</h2>
+  <div class="scanbox" id="scanBox"><video id="scanVid" playsinline muted></video><i aria-hidden="true"></i></div>
+  <p id="scanMsg">Kamera açılıyor…</p>
+  <label for="scanTxt">Ya da sana gönderilen bağlantıyı buraya yapıştır</label>
+  <textarea id="scanTxt" rows="2" autocomplete="off" spellcheck="false" placeholder="https://…?d=…"></textarea>
+  <div class="mact"><button type="button" class="btn" id="scanGo">Aç</button><button type="button" class="btn" data-close>Kapat</button></div>
 </div></div>
 <div class="modal" id="delDlg" hidden><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="delT" aria-describedby="delP">
   <h2 id="delT">Devreyi sil</h2>
@@ -2228,6 +2252,79 @@ $('slist').addEventListener('click',e=>{
     closeDlg('listDlg');toast('“'+x.name+'” açıldı');$('boardBox').scrollLeft=0}
 });
 $('delNo').addEventListener('click',()=>{delId=null;closeDlg('delDlg')});
+
+// ---- kare kodla paylaşma ----
+// Devre sıkıştırılıp kısa bir metne çevrilir ve bağlantının sonuna eklenir: ...?d=KOD
+// Kod devrenin kendisini taşır; sunucu ya da internet gerekmez.
+const SHARE_BASE='https://omerarslan1623.github.io/Sanal-Deney-Masasi/';
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode(...u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ub64u=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))};
+async function zip(u8,mode){const st=new Blob([u8]).stream().pipeThrough(mode==='c'?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(st).arrayBuffer())}
+async function encodeCircuit(){
+  const o={v:1,parts:S.parts.map(({st,...p})=>p),supply:{v:S.supply.v,ilim:S.supply.ilim},meter:{mode:S.meter.mode,red:S.meter.red,black:S.meter.black,fuse:S.meter.fuse},scope:S.scope,cols:S.cols};
+  const raw=new TextEncoder().encode(JSON.stringify(o));
+  if(typeof CompressionStream==='function')try{return '1'+b64u(await zip(raw,'c'))}catch(e){}
+  return '0'+b64u(raw);
+}
+async function decodeCircuit(text){
+  let t=String(text||'').trim();
+  const m=t.match(/[?&#]d=([A-Za-z0-9_-]+)/);if(m)t=m[1];
+  if(!/^[01][A-Za-z0-9_-]+$/.test(t))throw new Error('kod değil');
+  let u=ub64u(t.slice(1));if(t[0]==='1')u=await zip(u,'d');
+  const o=JSON.parse(new TextDecoder().decode(u));
+  if(!o||!Array.isArray(o.parts))throw new Error('devre yok');
+  return o;
+}
+function loadShared(o){
+  const prot=S.protect,d=DEF();
+  S=Object.assign(d,{parts:o.parts,cols:o.cols===60?60:30,supply:Object.assign(d.supply,o.supply,{on:false}),meter:Object.assign(d.meter,o.meter),scope:Object.assign(d.scope,o.scope)});
+  S.protect=prot;S.nid=Math.max(1,...S.parts.map(p=>(+p.id||0)+1));
+  setCols(S.cols);scBuf.length=0;setSel([]);ui.tool='select';ui.pending=null;ui.strip=null;commit();$('boardBox').scrollLeft=0;
+  toast('Paylaşılan devre açıldı. Eski devrene “Geri al” ile dönebilirsin.');
+}
+let shareLink='';
+$('shareOpen').addEventListener('click',async()=>{
+  if(!S.parts.length){toast('Masada paylaşılacak devre yok');return}
+  const code=await encodeCircuit();shareLink=SHARE_BASE+'?d='+code;
+  try{const {qrSVG}=await import('./lib/qrcode.js');$('qrBox').innerHTML=qrSVG(shareLink,shareLink.length>1200?'L':'M');$('qrBox').hidden=false;
+    $('shareInfo').textContent='Arkadaşın Sanal Deney Masası’nda “Kayıtlı devreler”, sonra “Kare kodla devre aç”a dokunup bu kodu okutsun. Devre onun masasına aynen gelir.'}
+  catch(e){$('qrBox').hidden=true;$('shareInfo').textContent='Devre kare koda sığmayacak kadar büyük. “Bağlantıyı gönder” ile mesajla gönderebilirsin.'}
+  openDlg('shareDlg');
+});
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(err){}ta.remove();return ok}}
+$('shareSend').addEventListener('click',async()=>{
+  if(navigator.share)try{await navigator.share({title:'Sanal Deney Masası devresi',text:'Bu devreyi Sanal Deney Masası’nda aç:',url:shareLink});return}catch(e){if(e&&e.name==='AbortError')return}
+  toast(await copyText(shareLink)?'Bağlantı kopyalandı, mesaja yapıştırıp gönderebilirsin':'Kopyalanamadı');
+});
+// okuyucu: telefonun kamerasıyla kare kodu okur (tarayıcı destekliyorsa)
+let scanStream=null,scanTimer=0;
+function stopScan(){clearTimeout(scanTimer);if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}$('scanVid').srcObject=null}
+async function openCode(text){
+  try{const o=await decodeCircuit(text);stopScan();if(!$('scanDlg').hidden)closeDlg('scanDlg');if(!$('listDlg').hidden)setTimeout(()=>closeDlg('listDlg'),60);loadShared(o);return true}
+  catch(e){toast('Bu bir Sanal Deney Masası kodu değil ya da eksik kopyalanmış');return false}
+}
+$('scanOpen').addEventListener('click',async()=>{
+  $('scanTxt').value='';openDlg('scanDlg');
+  const msg=$('scanMsg'),box=$('scanBox');
+  if(!('BarcodeDetector' in window)||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){box.hidden=true;msg.textContent='Bu cihazda uygulama içinden kare kod okunamıyor. Kodu telefonunun kendi kamerasıyla okut ya da sana gönderilen bağlantıyı aşağıya yapıştır.';return}
+  box.hidden=false;msg.textContent='Kamera açılıyor…';
+  try{
+    const det=new BarcodeDetector({formats:['qr_code']});
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    if($('scanDlg').hidden){stopScan();return}
+    const v=$('scanVid');v.srcObject=scanStream;await v.play();msg.textContent='Kare kodu turuncu çerçevenin içine getir.';
+    const tick=async()=>{
+      if($('scanDlg').hidden){stopScan();return}
+      try{const r=await det.detect(v);if(r.length&&await openCode(r[0].rawValue))return}catch(e){}
+      scanTimer=setTimeout(tick,250);
+    };tick();
+  }catch(e){stopScan();box.hidden=true;msg.textContent='Kameraya izin verilmedi ya da açılamadı. Sana gönderilen bağlantıyı aşağıya yapıştırabilirsin.'}
+});
+$('scanGo').addEventListener('click',()=>{const t=$('scanTxt').value;if(!t.trim()){toast('Önce bağlantıyı yapıştır');$('scanTxt').focus();return}openCode(t)});
+window.addEventListener('popstate',()=>{if($('scanDlg').hidden)stopScan()});
+// bağlantıyla açıldıysa (…?d=KOD) devreyi masaya kur
+{const d=new URLSearchParams(location.search).get('d');if(d){window.SDM_SHARED=true;history.replaceState(history.state,'',location.pathname+'#masa');
+  decodeCircuit(d).then(o=>{location.hash='masa';setTimeout(()=>loadShared(o),120)}).catch(()=>setTimeout(()=>toast('Bağlantıdaki devre açılamadı, eksik kopyalanmış olabilir'),400))}}
 $('delYes').addEventListener('click',()=>{const a=loadSaved().filter(q=>q.id!==delId);storeSaved(a);delId=null;closeDlg('delDlg');renderSaved();toast('Devre silindi')});
 
 // ---- şema çiz: sembollerle çizilen devreyi breadboard'a kurar ----
@@ -2498,7 +2595,7 @@ commit();
 route();
 ['pagehide','freeze'].forEach(ev=>addEventListener(ev,save));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
-if(restored)setTimeout(()=>toast('Son devren geri yüklendi, deney masasında seni bekliyor'),400);
+if(restored&&!window.SDM_SHARED)setTimeout(()=>toast('Son devren geri yüklendi, deney masasında seni bekliyor'),400);
 }
 </script>
 <script>
