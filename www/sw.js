@@ -13,6 +13,7 @@ const FILES = [
   './lib/view3d.js',
   './lib/wirephys.js',
   './lib/qrcode.js',
+  './lib/bool.js',
   './lib/three.module.min.js',
   './lib/OrbitControls.js'
 ];

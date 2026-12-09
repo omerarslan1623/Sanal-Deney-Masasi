@@ -38,6 +38,25 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .mbox p{margin:0;color:#dbe7ee}
 .mbox input[type=text]{min-height:48px;border-radius:10px;border:1px solid var(--line);background:#0f2a3d;color:inherit;font:inherit;font-size:16px;padding:0 12px;width:100%}
 .mact{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.sdlab{display:block;font-weight:700;margin:10px 0 6px}
+.sdin{width:100%;min-height:50px;border-radius:10px;border:1px solid var(--line);background:#0f2a3d;color:inherit;font:600 19px "Share Tech Mono",ui-monospace,monospace;padding:0 12px;letter-spacing:.5px}
+.sdkeys{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sdkeys button{min-width:44px;min-height:42px;border-radius:9px;border:1px solid var(--line);background:var(--chip);color:inherit;font:700 18px "Share Tech Mono",ui-monospace,monospace;cursor:pointer}
+.sdex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0;color:var(--mute);font-size:14px}
+.sdex button{border:1px dashed var(--line);background:none;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
+.sdcard{background:#163a55;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.sdcard h2{margin:0 0 8px;font-size:17px}
+.sdres{font:700 24px "Share Tech Mono",ui-monospace,monospace;overflow-wrap:anywhere;color:#ffd34d}
+.sdsub{color:var(--mute);font-size:14px;margin-top:4px}
+.sdkmap{display:block;max-width:100%;margin:4px auto 0}
+.sdpi{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sdpi li{display:flex;gap:10px;align-items:center;font:600 17px "Share Tech Mono",ui-monospace,monospace}
+.sdpi i{width:14px;height:14px;border-radius:4px;flex:none}
+.sdpi small{font:500 13px Archivo,sans-serif;color:var(--mute)}
+.sdtag{font:700 12px Archivo,sans-serif;padding:2px 8px;border-radius:999px;background:#ffd34d;color:#2a1f00}
+.sdsteps{margin:0;padding-left:20px;display:grid;gap:6px;font:500 16px "Share Tech Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.sderr{color:#ffb4a8;margin-top:12px}
+.sdhelp{margin-top:16px}.sdhelp summary{cursor:pointer;font-weight:700}
 .qrbox{background:#fff;border-radius:12px;padding:8px;width:min(100%,320px);align-self:center;aspect-ratio:1}
 .qrbox svg{display:block;width:100%;height:100%}
 .scanbox{position:relative;width:min(100%,320px);aspect-ratio:1;align-self:center;border-radius:12px;overflow:hidden;background:#0a1c29}
@@ -246,6 +265,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <p>Devreni önce burada kur, sonra gerçek masada dene.</p>
     <nav class="homenav">
       <button class="hbtn pri" data-go="masa"><b>Deney masası</b><span>Breadboard, güç kaynağı, multimetre, osiloskop</span></button>
+      <button class="hbtn" data-go="sade"><b>Sadeleştirme makinesi</b><span>Fonksiyonu yaz: Karnaugh, asal implikantlar, en sade hali</span></button>
       <button class="hbtn" data-go="sema"><b>Şema çiz</b><span>Sembollerle çiz, breadboard’a kendisi kursun</span></button>
       <button class="hbtn" id="homeSaved"><b>Kayıtlı devreler</b><span>Kaydettiğin devreleri aç</span></button>
       <button class="hbtn" data-go="yardim"><b>Yardım rehberi</b><span>Ölçümler nasıl yapılır, adım adım</span></button>
@@ -262,6 +282,19 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
       <div class="opts" id="setWireCols"></div></div>
     <div class="setrow"><div><b>Sesi dene</b><p class="hint">Ses açıkken bir örnek çalar.</p></div><button class="btn" id="setTest">Çal</button></div>
   </div>
+</section>
+<section class="view page" id="v-sade" hidden>
+  <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Sadeleştirme makinesi</h1></div>
+  <p class="hint" style="margin-bottom:10px">Fonksiyonu yaz ya da minterm listesini gir. Karnaugh diyagramını, asal ve esas asal implikantları, en sade halini ve adım adım sadeleştirmeyi gösterir.</p>
+  <label class="sdlab" for="sdFn">Fonksiyon</label>
+  <input type="text" id="sdFn" class="sdin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örnek: ABC + ABC′   ya da   Σm(0,2,5,7)">
+  <div class="sdkeys" id="sdKeys" aria-label="Hızlı tuşlar"></div>
+  <label class="sdlab" for="sdDc">Önemsiz durumlar (X), isteğe bağlı</label>
+  <input type="text" id="sdDc" class="sdin" inputmode="numeric" autocomplete="off" placeholder="Örnek: 2, 6">
+  <div class="opts" style="margin-top:10px"><button class="btn pri" id="sdGo">Sadeleştir</button><button class="btn" id="sdClr">Temizle</button></div>
+  <div class="sdex"><span>Örnekler:</span><button data-sdex="ABC + ABC'">ABC + ABC′</button><button data-sdex="A'B'C + A'BC + AB'C + ABC">4 terimli</button><button data-sdex="Σm(1,3,7,11,15)" data-sddc="0,2,5">X’li örnek</button><button data-sdex="(A+B)(A+C)">(A+B)(A+C)</button></div>
+  <div id="sdOut" aria-live="polite"></div>
+  <details class="sdhelp"><summary>Nasıl yazılır?</summary><p class="hint">Değişkenler tek harf: A, B, C, D (en fazla 6 değişken). Değil için harften sonra ′ ya da ' koy: A′. Ve için yan yana yaz: AB. Veya için +. Özel veya için ⊕. Parantez kullanabilirsin: (A + B)C′. Minterm listesi için Σm(1,3,5) ya da m(1,3,5) yaz. Önemsiz durumları alttaki kutuya ya da fonksiyonun sonuna + d(2,6) diye yazabilirsin.</p></details>
 </section>
 <section class="view page" id="v-sema" hidden>
   <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Şema çiz</h1></div>
@@ -2357,6 +2390,51 @@ window.addEventListener('popstate',()=>{if($('scanDlg').hidden)stopScan()});
   decodeCircuit(d).then(o=>{location.hash='masa';setTimeout(()=>loadShared(o),120)}).catch(()=>setTimeout(()=>toast('Bağlantıdaki devre açılamadı, eksik kopyalanmış olabilir'),400))}}
 $('delYes').addEventListener('click',()=>{const a=loadSaved().filter(q=>q.id!==delId);storeSaved(a);delId=null;closeDlg('delDlg');renderSaved();toast('Devre silindi')});
 
+// ---- sadeleştirme makinesi ----
+{
+  const KEYS=['A','B','C','D','′','+','(',')','⊕','⌫'];
+  $('sdKeys').innerHTML=KEYS.map(k=>`<button type="button" data-sdk="${k}" aria-label="${k==='⌫'?'Sil':k==='′'?'Değil (üs)':k}">${k}</button>`).join('');
+  const inp=$('sdFn');
+  $('sdKeys').addEventListener('click',e=>{const b=e.target.closest('[data-sdk]');if(!b)return;const k=b.dataset.sdk,st=inp.selectionStart??inp.value.length,en=inp.selectionEnd??st;
+    if(k==='⌫'){if(st===en&&st>0)inp.setRangeText('',st-1,en,'end');else inp.setRangeText('',st,en,'end')}
+    else inp.setRangeText(k==='+'?' + ':k,st,en,'end');
+    inp.focus({preventScroll:true})});
+  const PAL=['#ff6b3d','#2f8cff','#34c759','#c86bff','#ffcc00','#00c7be','#ff4f9a','#a2845e'];
+  function kmapSVG(r,K){
+    const n=r.n,L=K.kmapLayout(n);if(!L)return '';
+    const cs=52,ox=64,oy=56,R=L.rows.length,C=L.cols.length,W=ox+C*cs+12,H=oy+R*cs+12;
+    const rv=r.vars.slice(0,L.rb).join(''),cv=r.vars.slice(L.rb).join('');
+    let g=`<svg class="sdkmap" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Karnaugh diyagramı">`;
+    g+=`<line x1="8" y1="8" x2="${ox}" y2="${oy}" stroke="#7f9bb0"/><text x="${ox-6}" y="22" fill="#cfe0ee" font-size="15" font-weight="700" text-anchor="end">${cv}</text><text x="10" y="${oy-6}" fill="#cfe0ee" font-size="15" font-weight="700">${rv}</text>`;
+    for(let c=0;c<C;c++)g+=`<text x="${ox+c*cs+cs/2}" y="${oy-10}" fill="#a7bfcc" font-size="15" text-anchor="middle" font-family="Share Tech Mono,monospace">${L.colLabel(c)}</text>`;
+    for(let ri=0;ri<R;ri++){g+=`<text x="${ox-10}" y="${oy+ri*cs+cs/2+5}" fill="#a7bfcc" font-size="15" text-anchor="end" font-family="Share Tech Mono,monospace">${L.rowLabel(ri)}</text>`;
+      for(let c=0;c<C;c++){const m=L.cell(ri,c),v=r.ones.includes(m)?'1':r.dc.includes(m)?'X':'0';
+        g+=`<rect x="${ox+c*cs}" y="${oy+ri*cs}" width="${cs}" height="${cs}" fill="#0f2a3d" stroke="#3b5a70"/><text x="${ox+c*cs+cs/2}" y="${oy+ri*cs+cs/2+7}" text-anchor="middle" font-size="20" font-weight="700" fill="${v==='1'?'#fff':v==='X'?'#ffd34d':'#56738a'}" font-family="Share Tech Mono,monospace">${v}</text><text x="${ox+c*cs+cs-5}" y="${oy+ri*cs+13}" text-anchor="end" font-size="10" fill="#56738a">${m}</text>`}}
+    r.chosen.forEach((p,i)=>{const col=PAL[i%PAL.length],ins=5+i*3;
+      K.kmapRuns(p,n).forEach(q=>{g+=`<rect x="${ox+q.c0*cs+ins}" y="${oy+q.r0*cs+ins}" width="${(q.c1-q.c0+1)*cs-2*ins}" height="${(q.r1-q.r0+1)*cs-2*ins}" rx="12" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="3"/>`})});
+    return g+'</svg>';
+  }
+  async function run(){
+    const out=$('sdOut');let K,r;
+    try{K=await import('./lib/bool.js');r=K.simplify(inp.value,$('sdDc').value)}
+    catch(e){out.innerHTML=`<p class="sderr">${esc(e.message||'Fonksiyonu okuyamadım')}</p>`;return}
+    const t=p=>esc(r.text(p)),col=p=>PAL[r.chosen.indexOf(p)%PAL.length];
+    const pis=r.pis.length?`<ul class="sdpi">${r.pis.map(p=>{const ch=r.chosen.includes(p),es=r.ess.includes(p);return `<li><i style="background:${ch?col(p):'transparent'};border:2px solid ${ch?col(p):'#56738a'}"></i>${t(p)} ${es?'<span class="sdtag">esas</span>':''}<small>${es?'bir mintermi sadece o kapsıyor':ch?'kalan mintermler için seçildi':'gerekmiyor, başkaları kapsıyor'}</small></li>`}).join('')}</ul>`:'<p class="hint">Fonksiyon her yerde 0, asal implikant yok.</p>';
+    const steps=r.steps.length?`<ol class="sdsteps">${r.steps.map(s=>`<li>${esc(s.a)} + ${esc(s.b)} = ${esc(s.common)}(${esc(s.pair)}) = ${esc(s.res)}</li>`).join('')}</ol><p class="sdsub">Her adımda X′ + X = 1 olduğu için o değişken düşer. Son satırlar seçilen implikantları verir.</p>`:'<p class="hint">Birleştirilecek terim yok.</p>';
+    const km=K.kmapLayout(r.n)?kmapSVG(r,K):`<p class="hint">Karnaugh diyagramı 2 ile 4 değişken arası çiziliyor. ${r.n} değişkenli fonksiyonun sadeleştirmesi yine aşağıda.</p>`;
+    out.innerHTML=`<div class="sdcard"><h2>En sade hali</h2><div class="sdres">F = ${esc(r.sop)}</div><div class="sdsub">${r.cost.terms} terim, ${r.cost.lits} harf · Değişkenler: ${r.vars.join(', ')}</div>
+      <div class="sdsub" style="margin-top:10px">Toplamların çarpımı (POS):</div><div class="sdres" style="font-size:19px">F = ${esc(r.pos)}</div></div>
+      <div class="sdcard"><h2>Karnaugh diyagramı</h2>${km}<p class="sdsub">Mintermler: ${r.ones.join(', ')||'yok'}${r.dc.length?' · Önemsiz (X): '+r.dc.join(', '):''}</p></div>
+      <div class="sdcard"><h2>Asal implikantlar</h2>${pis}</div>
+      <div class="sdcard"><h2>Adım adım</h2>${steps}</div>`;
+  }
+  $('sdGo').addEventListener('click',run);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
+  $('sdDc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
+  $('sdClr').addEventListener('click',()=>{inp.value='';$('sdDc').value='';$('sdOut').innerHTML='';inp.focus()});
+  document.querySelector('.sdex').addEventListener('click',e=>{const b=e.target.closest('[data-sdex]');if(!b)return;inp.value=b.dataset.sdex.replace(/'/g,'′');$('sdDc').value=b.dataset.sddc||'';run()});
+}
+
 // ---- şema çiz: sembollerle çizilen devreyi breadboard'a kurar ----
 const EKEY='sanal-deney-sema',EG=56,ECOL=9,EROW=13;
 const ED=Object.assign({parts:[],nid:1},(()=>{try{return JSON.parse(localStorage.getItem(EKEY))||{}}catch(e){return {}}})());
@@ -2593,7 +2671,7 @@ $('gAkimDemo').addEventListener('click',()=>{
 // ---- sayfalar: ana menü, deney masası, şema çiz, ayarlar ----
 let navFromMenu=false;
 function route(){
-  let h=location.hash.slice(1);if(!['masa','sema','ayarlar','yardim','yardim-akim','yardim-gerilim','yardim-direnc'].includes(h))h='menu';
+  let h=location.hash.slice(1);if(!['masa','sema','sade','ayarlar','yardim','yardim-akim','yardim-gerilim','yardim-direnc'].includes(h))h='menu';
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+h);
   if(h==='masa'){render();drawScope()}
   if(h==='ayarlar')renderSettings();
