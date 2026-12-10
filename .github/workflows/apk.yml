@@ -45,18 +45,17 @@ jobs:
 
       - name: Sabit imza anahtarını kullan
         # Her derleme aynı anahtarla imzalanır; böylece yeni APK eskisinin üstüne "Güncelle" ile kurulur.
-        # Anahtar GitHub Secrets'ta (IMZA_ANAHTARI, base64) varsa oradan okunur; yoksa depodaki dosya kullanılır.
+        # Anahtar depoda değil, GitHub Secrets'ta (IMZA_ANAHTARI, base64) durur.
         env:
           IMZA_ANAHTARI: ${{ secrets.IMZA_ANAHTARI }}
         run: |
           mkdir -p ~/.android
-          if [ -n "$IMZA_ANAHTARI" ]; then
-            echo "$IMZA_ANAHTARI" | base64 -d > ~/.android/debug.keystore
-            echo "İmza anahtarı GitHub Secrets'tan alındı"
-          else
-            cp android-imza/debug.keystore ~/.android/debug.keystore
-            echo "İmza anahtarı depodaki dosyadan alındı"
+          if [ -z "$IMZA_ANAHTARI" ]; then
+            echo "::error::IMZA_ANAHTARI gizli değeri bulunamadı. Settings > Secrets and variables > Actions bölümüne ekle."
+            exit 1
           fi
+          echo "$IMZA_ANAHTARI" | base64 -d > ~/.android/debug.keystore
+          echo "İmza anahtarı GitHub Secrets'tan alındı. Parmak izi: $(sha256sum ~/.android/debug.keystore | cut -c1-16)"
 
       - name: APK derle
         run: |
