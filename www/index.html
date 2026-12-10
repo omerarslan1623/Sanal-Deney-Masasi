@@ -236,6 +236,7 @@ h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 .gfig b{display:block;font-size:15px;margin-top:4px}.gfig.ok b{color:#1d8a4c}.gfig.bad b{color:#c0392b}
 .fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;user-select:none;-webkit-user-select:none}
 .fold>summary::-webkit-details-marker{display:none}
+.ds{margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:2px 12px 10px}.ds>summary h3{font-size:16px}.dsh{margin:12px 0 4px;font-size:14px;color:#ffd34d}.dsl{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14.5px}
 .anl{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:4px 12px 8px;background:rgba(255,255,255,.03)}
 .anl>summary h3{flex:0 0 auto;font-size:16px}.anlsub{flex:1;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .anl .acts{margin-top:6px}
@@ -2018,7 +2019,7 @@ function renderInfo(){
     else if(C.kind==='dec'){const I=C.ins,bit=k=>d.pins&&d.pins[k]<=0.8?0:1,n=bit(I.A)+2*bit(I.B)+4*bit(I.C)+8*bit(I.D);
       tb=`<thead><tr><th>D</th><th>C</th><th>B</th><th>A</th><th>Sayı</th><th>Yanan segmentler</th></tr></thead><tbody><tr><td>${pv(I.D)}</td><td>${pv(I.C)}</td><td>${pv(I.B)}</td><td>${pv(I.A)}</td><td>${n}</td><td>${pw?(p.st.seg||'hiçbiri'):'–'}</td></tr></tbody>`}
     else tb=`<thead><tr><th>Bacak</th><th>Gerilim</th></tr></thead><tbody>${[[3,'Çıkış (3)'],[2,'Tetik (2)'],[6,'Eşik (6)'],[5,'Kontrol (5)'],[4,'Reset (4)']].map(([k,l])=>`<tr><td>${l}</td><td>${d.pins?fmtV(d.pins[k]):'–'}</td></tr>`).join('')}</tbody>`;
-    extra=`<div class="scroll"><table class="gt">${tb}</table></div><p class="hint" style="font-size:14px">${C.kind==='555'?'Kare dalga frekansı yaklaşık f = 1,44 / ((R1 + 2·R2)·C) olur. Dalgayı osiloskopla izleyebilirsin.':C.kind==='dec'?'Çıkışlar ortak anotlu displayi sürer: yanacak segmentin çıkışı 0 olur. Her segmente seri direnç bağla.':C.kind==='jk'?'Q, saat girişi (CK) 1’den 0’a inerken değişir. PR ve CLR 0 yapılırsa saatten bağımsız olarak Q’yu 1 ya da 0 yapar.':C.kind==='dff'?'Saat girişi (CK) 0’dan 1’e çıkarken D girişindeki değer Q’ya geçer. PR ve CLR 0 yapılırsa saatten bağımsız olarak Q’yu 1 ya da 0 yapar.':p.chip==='74138'?'G1 = 1, G2A = 0 ve G2B = 0 iken C B A girişlerinin gösterdiği çıkış 0 olur, diğerleri 1 kalır.':p.chip==='74151'?'G = 0 iken C B A girişlerinin seçtiği D girişi Y çıkışına geçer. Y′ bunun tersidir.':C.oc?'Açık kollektör çıkış: çıkış 1 olacaksa bacağı bir dirençle +5 V’a bağla (pull-up).':'Kart üzerindeki turuncu noktalar 1 olan çıkışları gösterir.'}</p>`;
+    extra=dsSummary(p.chip)+`<div class="scroll"><table class="gt">${tb}</table></div><p class="hint" style="font-size:14px">${C.kind==='555'?'Kare dalga frekansı yaklaşık f = 1,44 / ((R1 + 2·R2)·C) olur. Dalgayı osiloskopla izleyebilirsin.':C.kind==='dec'?'Çıkışlar ortak anotlu displayi sürer: yanacak segmentin çıkışı 0 olur. Her segmente seri direnç bağla.':C.kind==='jk'?'Q, saat girişi (CK) 1’den 0’a inerken değişir. PR ve CLR 0 yapılırsa saatten bağımsız olarak Q’yu 1 ya da 0 yapar.':C.kind==='dff'?'Saat girişi (CK) 0’dan 1’e çıkarken D girişindeki değer Q’ya geçer. PR ve CLR 0 yapılırsa saatten bağımsız olarak Q’yu 1 ya da 0 yapar.':p.chip==='74138'?'G1 = 1, G2A = 0 ve G2B = 0 iken C B A girişlerinin gösterdiği çıkış 0 olur, diğerleri 1 kalır.':p.chip==='74151'?'G = 0 iken C B A girişlerinin seçtiği D girişi Y çıkışına geçer. Y′ bunun tersidir.':C.oc?'Açık kollektör çıkış: çıkış 1 olacaksa bacağı bir dirençle +5 V’a bağla (pull-up).':'Kart üzerindeki turuncu noktalar 1 olan çıkışları gösterir.'}</p>`;
   }
   else if(p.type==='vdc'){dl=`<dt>Gerilim</dt><dd>${S.supply.on?t2(p.value)+' V':'kapalı'}</dd><dt>Verdiği akım</dt><dd>${fmtI(d.i)}${d.i<-1e-6?' (ters yönde)':''}</dd>`;extra=`<div class="opts"><label for="selvdc">Gerilim</label><select id="selvdc">${VDCV.map(v=>`<option value="${v}" ${v===p.value?'selected':''}>${t2(v)} V</option>`).join('')}</select></div><p class="hint" style="font-size:14px">Ana güç kaynağının AÇIK/KAPALI düğmesiyle birlikte açılıp kapanır.</p>`}
   else if(p.type==='sig'){const a=d.ac;dl=`<dt>Dalga</dt><dd>Sinüs</dd><dt>Genlik</dt><dd>${t2(p.amp)} V tepe (${t2(2*p.amp)} Vpp)</dd><dt>Frekans</dt><dd>${fmtF(p.freq)}</dd>`+(a?`<dt>Devre akımı (etkin)</dt><dd>${fmtI(mag(a.i)/Math.SQRT2)}</dd><dt>Akımın faz farkı</dt><dd>${t2(Math.round(deg(a.i)*10)/10)}°</dd>`:'');
@@ -2435,6 +2436,56 @@ window.addEventListener('popstate',()=>{if($('scanDlg').hidden)stopScan()});
 {const d=new URLSearchParams(location.search).get('d');if(d){window.SDM_SHARED=true;history.replaceState(history.state,'',location.pathname+'#masa');
   decodeCircuit(d).then(o=>{location.hash='masa';setTimeout(()=>loadShared(o),120)}).catch(()=>setTimeout(()=>toast('Bağlantıdaki devre açılamadı, eksik kopyalanmış olabilir'),400))}}
 $('delYes').addEventListener('click',()=>{const a=loadSaved().filter(q=>q.id!==delId);storeSaved(a);delId=null;closeDlg('delDlg');renderSaved();toast('Devre silindi')});
+
+// ---- datasheet özeti: bacak diyagramı, doğruluk tablosu, besleme ve sınır değerler ----
+function pinNames(C){
+  const N=Array(C.n+1).fill('NC');N[C.vcc]='VCC';N[C.gnd]='GND';
+  if(C.kind==='gates')C.gates.forEach((g,i)=>{const L=['A','B','C'];g.slice(0,-1).forEach((k,j)=>N[k]=(i+1)+L[j]);N[g[g.length-1]]=(i+1)+'Y'});
+  if(C.kind==='jk'||C.kind==='dff')C.ffs.forEach((f,i)=>{const n=i+1;for(const [key,lab] of [['j','J'],['k','K'],['d','D'],['ck','CK'],['pr','PR′'],['clr','CLR′'],['q','Q'],['qn','Q′']])if(f[key])N[f[key]]=n+lab});
+  if(C.kind==='comb'){const low={G2A:1,G2B:1,G:1};for(const [k,v] of Object.entries(C.ins))N[v]=k+(low[k]?'′':'');for(const [k,v] of Object.entries(C.outs))N[v]=k==='W'?'Y′':k+(C===ICS['74138']?'′':'')}
+  if(C.kind==='dec'){for(const [k,v] of Object.entries(C.ins))N[v]=k+(['LT','BI','RBI'].includes(k)?'′':'');for(const [k,v] of Object.entries(C.segs))N[v]=k+'′'}
+  if(C.kind==='555'){[,'GND','TRIG','OUT','RESET′','CTRL','THR','DIS','VCC'].forEach((t,k)=>{if(t)N[k]=t})}
+  return N;
+}
+function pinoutSVG(C){
+  const N=pinNames(C),h=C.n/2,sp=46,W=40+h*sp,H=150,bx=20,by=48,bw=h*sp,bh=54;
+  let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;display:block;margin:6px auto" role="img" aria-label="${C.name} bacak diyagramı">`;
+  g+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" fill="#1d2329" stroke="#56738a"/><path d="M${bx} ${by+bh/2-9}a9 9 0 0 1 0 18" fill="#0f2a3d" stroke="#56738a"/><circle cx="${bx+16}" cy="${by+bh-12}" r="3.5" fill="#56738a"/>`;
+  g+=`<text x="${bx+bw/2}" y="${by+bh/2+5}" text-anchor="middle" font-size="15" font-weight="800" fill="#d7dde2">${C.name}</text>`;
+  for(let i=0;i<h;i++){
+    const x=bx+sp/2+i*sp,kb=i+1,kt=C.n-i;
+    const col=k=>N[k]==='VCC'?'#ff7a59':N[k]==='GND'?'#7f9bb0':'#ffd34d';
+    g+=`<rect x="${x-6}" y="${by+bh}" width="12" height="12" fill="#b8c2cc"/><text x="${x}" y="${by+bh+26}" text-anchor="middle" font-size="11" fill="#a7bfcc">${kb}</text><text x="${x}" y="${by+bh+42}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${col(kb)}">${N[kb]}</text>`;
+    g+=`<rect x="${x-6}" y="${by-12}" width="12" height="12" fill="#b8c2cc"/><text x="${x}" y="${by-17}" text-anchor="middle" font-size="11" fill="#a7bfcc">${kt}</text><text x="${x}" y="${by-31}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${col(kt)}">${N[kt]}</text>`;
+  }
+  return g+'</svg><p class="hint" style="font-size:13px;margin:0">Üstten görünüş. Çentik solda, 1. bacak sol altta, sayım saat yönünün tersine. ′ işareti o bacağın 0’da etkin olduğunu gösterir.</p>';
+}
+function dsTruth(C,chip){
+  const row=c=>`<tr>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`,T=(h,r)=>`<div class="scroll"><table class="gt"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(row).join('')}</tbody></table></div>`,b=v=>v?1:0;
+  if(C.kind==='gates'){const k=C.gates[0].length-1,ins=['A','B','C'].slice(0,k),r=[];for(let m=0;m<1<<k;m++){const v=ins.map((_,j)=>!!(m>>(k-1-j)&1));r.push([...v.map(b),b(C.f(...v))])}return T([...ins,'Y'],r)+(C.oc?'<p class="hint" style="font-size:13px;margin:0">Açık kollektör: Y = 1 olması için çıkışı bir dirençle +5 V’a bağla.</p>':'')}
+  if(C.kind==='jk')return T(['PR′','CLR′','CK','J','K','Q'],[[0,1,'x','x','x',1],[1,0,'x','x','x',0],[0,0,'x','x','x','geçersiz'],[1,1,'↓',0,0,'değişmez'],[1,1,'↓',1,0,1],[1,1,'↓',0,1,0],[1,1,'↓',1,1,'tersine döner']]);
+  if(C.kind==='dff')return T(['PR′','CLR′','CK','D','Q'],[[0,1,'x','x',1],[1,0,'x','x',0],[0,0,'x','x','geçersiz'],[1,1,'↑',1,1],[1,1,'↑',0,0],[1,1,'0','x','değişmez']]);
+  if(chip==='74138'){const r=[['0','x','x','x x x','hepsi 1'],['x','1','x','x x x','hepsi 1'],['x','x','1','x x x','hepsi 1']];for(let n=0;n<8;n++)r.push(['1','0','0',`${n>>2&1} ${n>>1&1} ${n&1}`,`Y${n}′ = 0, diğerleri 1`]);return T(['G1','G2A′','G2B′','C B A','Çıkışlar'],r)}
+  if(chip==='74151'){const r=[['1','x x x','0','1']];for(let n=0;n<8;n++)r.push(['0',`${n>>2&1} ${n>>1&1} ${n&1}`,'D'+n,'D'+n+'′']);return T(['G′','C B A','Y','Y′'],r)}
+  if(C.kind==='dec'){const r=[];for(let n=0;n<10;n++)r.push(['1','1',`${n>>3&1} ${n>>2&1} ${n>>1&1} ${n&1}`,n]);r.push(['0','1','x x x x','8 (bütün segmentler)'],['x','0','x x x x','boş (hepsi sönük)']);return T(['LT′','BI′','D C B A','Display’de'],r)+'<p class="hint" style="font-size:13px;margin:0">Segment çıkışları (a′–g′) 0’da etkindir; ortak anotlu display ile kullanılır.</p>'}
+  if(C.kind==='555')return '<p style="margin:4px 0">RESET′ = 0 ise çıkış 0 olur. TRIG ⅓ VCC’nin altına inince çıkış 1, THR ⅔ VCC’yi geçince çıkış 0 olur. Kararsız (astable) bağlantıda frekans f ≈ 1,44 / ((R1 + 2·R2)·C).</p>';
+  return '';
+}
+function dsLimits(C,chip){
+  const li=(a,b)=>`<li><b>${a}:</b> ${b}</li>`;
+  if(C.kind==='555')return li('Besleme',`${C.vcc}. bacak VCC, ${C.gnd}. bacak GND. Çalışma aralığı 4,5–16 V`)+li('Mutlak en yüksek','18 V (aşılırsa entegre zarar görür)')+li('Çıkış akımı','En fazla 200 mA (çeker ya da verir)');
+  let out='Lojik 0’da en fazla 8 mA çeker, lojik 1’de en fazla 0,4 mA verir';
+  if(C.oc)out='Açık kollektör: lojik 0’da en fazla 8 mA çeker, 1 için dışarıdan direnç (pull-up) gerekir';
+  if(chip==='7447')out='Segment çıkışları açık kollektör, en fazla 24 mA çeker; her segmente seri direnç tak';
+  return li('Besleme',`${C.vcc}. bacak VCC (+5 V), ${C.gnd}. bacak GND. Önerilen 4,75–5,25 V`)+li('Mutlak en yüksek','Besleme ve girişler için 7 V (aşılırsa entegre zarar görür)')+li('Giriş eşikleri','2 V ve üstü lojik 1, 0,8 V ve altı lojik 0. Arası belirsiz')+li('Çıkış akımı',out)+li('Boş giriş','TTL’de bağlanmamış giriş 1 gibi davranır ama gürültü alır; kullanılmayanları bağla');
+}
+function dsSummary(chip){
+  const C=ICS[chip];if(!C)return '';
+  return `<details class="fold ds"><summary><h3>Datasheet özeti</h3><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <h4 class="dsh">Bacak diyagramı</h4>${pinoutSVG(C)}
+    <h4 class="dsh">${C.kind==='555'?'Çalışma kuralı':'Doğruluk tablosu'}</h4>${dsTruth(C,chip)}
+    <h4 class="dsh">Besleme ve sınır değerler</h4><ul class="dsl">${dsLimits(C,chip)}</ul></details>`;
+}
 
 // ---- zamanlama diyagramı ----
 // Anahtar ve LED seviyeleri her değişimde bir adım olarak kaydedilir (en fazla 80 adım).
