@@ -545,7 +545,12 @@ function init(B) {
     if (isDmm && jacks) end = jacks[k];
     else end = top.clone().add(new THREE.Vector3(-90, -66, 250));
     const mid = top.clone().lerp(end, 0.5); mid.y = Math.max(top.y, end.y) + 40;
-    G.add(tube([top, top.clone().lerp(mid, 0.5).setY(mid.y * 0.9 + top.y * 0.1), mid, end.clone().setY(end.y + 18), end], 1.6, m));
+    const cpts = [top, top.clone().lerp(mid, 0.5).setY(mid.y * 0.9 + top.y * 0.1), mid, end.clone().setY(end.y + 18), end];
+    G.add(tube(cpts, 1.6, m));
+    // akış halkaları kablonun tam kavisini izlesin diye: uçtan kabloya, kablo boyunca girişe kadar olan noktalar
+    const tipP = q || at ? new THREE.Vector3(q ? B.hx(q.c) : at.x, (q ? 3 : 19), q ? B.hy(q.r) : at.z) : null;
+    st.cable = st.cable || {};
+    st.cable[k] = tipP ? [tipP, ...new THREE.CatmullRomCurve3(cpts, false, 'catmullrom', 0.5).getPoints(40)] : null;
     G.traverse((o) => { o.userData.probe = k; });
     partsG.add(G); probeG[k] = G;
   }
@@ -608,10 +613,12 @@ function init(B) {
     const m = S.meter, mi = res.meter && res.meter.i;
     // ampermetre kısa devresinde (probların kaynağa doğrudan değmesi) yol multimetrenin içinden geçer
     if ((!onlyShort || Math.abs(mi || 0) > 0.2) && m.mode === 'A' && m.red && m.black && st.jacks && Math.abs(mi || 0) > 1e-5) {
-      const tip = (q) => new THREE.Vector3(B.hx(q.c), 3, B.hy(q.r)), top = (q) => tip(q).add(new THREE.Vector3(-10, 49, 10));
-      let pts = [tip(m.red), top(m.red), st.jacks.red.clone().setY(st.jacks.red.y + 18), st.jacks.red, st.jacks.black, st.jacks.black.clone().setY(st.jacks.black.y + 18), top(m.black), tip(m.black)];
+      // kırmızı probun ucu → kırmızı kablo boyunca → multimetrenin içinden → siyah kablo boyunca → siyah probun ucu
+      const cr = st.cable && st.cable.red, cb = st.cable && st.cable.black;
+      if (!cr || !cb) return;
+      let pts = [...cr, ...[...cb].reverse()];
       if (mi < 0) pts = pts.reverse();
-      add(pts, mi, Math.abs(mi) > 0.2 || bad.has('meter'), () => 3);
+      add(pts, mi, Math.abs(mi) > 0.2 || bad.has('meter'), () => 3.4);
     }
   }
   const Z = new THREE.Vector3(0, 0, 1), TQ = new THREE.Quaternion(), TS = new THREE.Vector3(), TD = new THREE.Vector3();
