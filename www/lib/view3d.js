@@ -510,23 +510,24 @@ function init(B) {
   const probeG = {};
   // parmakla kolay tutulsun diye probun etrafında görünmeyen kalın bir tutma alanı
   const HITMAT = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-  function probe(k, q = B.getProbe(k), jacks = st.jacks) {
+  // at: prob elde taşınıyorsa parmağın altındaki nokta (prob havada, deliğe takılı değil)
+  function probe(k, q = B.getProbe(k), jacks = st.jacks, at = null) {
     if (probeG[k]) { probeG[k].traverse((o) => o.geometry && o.geometry.dispose()); partsG.remove(probeG[k]); probeG[k] = null; }
     const isDmm = k === 'red' || k === 'black';
-    if (!q && !isDmm) return;
+    if (!q && !at && !isDmm) return;
     const [col, lab] = B.PROBES[k];
     const m = mat(col, { roughness: 0.4 });
     const G = new THREE.Group();
     let top;
-    if (q) {
-      const x = B.hx(q.c), z = B.hy(q.r);
-      const tip = mesh(new THREE.CylinderGeometry(0.9, 0.9, 10, 8), METAL); tip.position.set(x, 3, z);
+    if (q || at) {
+      const x = q ? B.hx(q.c) : at.x, z = q ? B.hy(q.r) : at.z, L = q ? 0 : 16; // elde taşınırken biraz havada
+      const tip = mesh(new THREE.CylinderGeometry(0.9, 0.9, 10, 8), METAL); tip.position.set(x, 3 + L, z);
       const rod = mesh(new THREE.CylinderGeometry(3.4, 3.4, 44, 16), m);
-      rod.position.set(x - 6, 30, z + 6); rod.rotation.set(0.2, 0, 0.2);
-      const guard = mesh(new THREE.CylinderGeometry(5.5, 5.5, 3, 16), m); guard.position.set(x - 2.2, 9.5, z + 2.2); guard.rotation.copy(rod.rotation);
-      const lb = label(lab, col, '#fff', 11); lb.position.set(x - 8, 66, z + 8);
+      rod.position.set(x - 6, 30 + L, z + 6); rod.rotation.set(0.2, 0, 0.2);
+      const guard = mesh(new THREE.CylinderGeometry(5.5, 5.5, 3, 16), m); guard.position.set(x - 2.2, 9.5 + L, z + 2.2); guard.rotation.copy(rod.rotation);
+      const lb = label(lab, col, '#fff', 11); lb.position.set(x - 8, 66 + L, z + 8);
       G.add(tip, rod, guard, lb);
-      top = new THREE.Vector3(x - 10, 52, z + 10);
+      top = new THREE.Vector3(x - 10, 52 + L, z + 10);
       const hit = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 60, 8), HITMAT); hit.position.copy(rod.position); hit.rotation.copy(rod.rotation); G.add(hit);
     } else {
       // masada yatan prob
@@ -778,7 +779,8 @@ function init(B) {
     if (!h) return;
     if (h.probe) {
       const q = B.getProbe(h.probe);
-      st.drag = { probe: h.probe, to: q ? { r: q.r, c: q.c } : null, valid: true };
+      // dokunulduğu anda prob kalkar ve parmağı takip eder
+      st.drag = { probe: h.probe, to: q ? { r: q.r, c: q.c } : null, at: q ? null : h.at, valid: true };
       ctl.enabled = false; down = null;
       try { navigator.vibrate && navigator.vibrate(15); } catch (err) {}
       showDrag();
@@ -797,7 +799,7 @@ function init(B) {
   function showDrag() {
     const D = st.drag;
     if (D.probe) {
-      probe(D.probe, D.to);
+      probe(D.probe, D.to, st.jacks, D.to ? null : D.at);
       marker.material = ringOk; marker.visible = !!D.to;
       if (D.to) marker.position.set(B.hx(D.to.c), 0.6, B.hy(D.to.r));
       return;
@@ -840,7 +842,7 @@ function init(B) {
     const all = ray.intersectObjects(partsG.children, true);
     const ph = all.find((x) => x.object.userData.probe);
     if (ph && st.mode === 'move' && (!all[0] || all[0].object.userData.probe || all[0].distance > ph.distance - 6)) {
-      hold = { probe: ph.object.userData.probe };
+      hold = { probe: ph.object.userData.probe, at: new THREE.Vector3(ph.point.x, 0, ph.point.z) };
       startDrag();
       return;
     }
@@ -866,8 +868,8 @@ function init(B) {
     if (D.probe) {
       const onBoard = v.x > 6 && v.x < B.BW() - 6 && v.z > 4 && v.z < 344;
       const h = onBoard ? nearestHole(v.x, v.z) : null;
-      if ((h && D.to && h.r === D.to.r && h.c === D.to.c) || (!h && !D.to)) return;
-      D.to = h; showDrag();
+      if (h && D.to && h.r === D.to.r && h.c === D.to.c) return;
+      D.to = h; D.at = h ? null : v.clone(); showDrag();
       return;
     }
     const h = nearestHole(v.x, v.z);
