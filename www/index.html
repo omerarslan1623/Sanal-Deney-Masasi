@@ -140,7 +140,7 @@ svg.dragging{cursor:grabbing}
 .parts *{pointer-events:none}
 svg.selecting .parts .hit{pointer-events:stroke;cursor:grab}svg.selecting .parts .hitf{pointer-events:all;cursor:grab}.btn[aria-pressed=true]{background:#fff;color:#123047;border-color:#fff}.hitf{fill:transparent}
 .hit{stroke:transparent;stroke-width:16;fill:none}
-.sel .lead{stroke:#ff8a00!important}
+.sel:not(.focus) .lead{stroke:#ff8a00!important}.focus .lead{stroke-width:6px}
 .danger .glowring{animation:pulse .8s ease-in-out infinite alternate}
 @keyframes pulse{from{opacity:.25}to{opacity:.95}}
 .pfwarn{animation:pulse .8s ease-in-out infinite alternate}
@@ -154,6 +154,7 @@ svg.selecting .parts .hit{pointer-events:stroke;cursor:grab}svg.selecting .parts
 button,select{font:inherit;color:inherit}
 .tool,.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-weight:600;font-size:15px}
 .tool[aria-pressed=true]{background:#fff;color:#123047;border-color:#fff}
+.tool{display:inline-flex;align-items:center;gap:7px}.ticon{width:26px;height:19px;flex:none}
 .tool .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
 select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0f2a3d;padding:0 10px;font-size:16px}
@@ -236,6 +237,8 @@ h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 .gfig b{display:block;font-size:15px;margin-top:4px}.gfig.ok b{color:#1d8a4c}.gfig.bad b{color:#c0392b}
 .fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;user-select:none;-webkit-user-select:none}
 .fold>summary::-webkit-details-marker{display:none}
+.parts.wfocus>g:not(.focus){opacity:.28}
+.ktlist{display:grid;gap:8px}.kt{border:1px solid var(--line);border-radius:14px;background:var(--chip);padding:0 14px}.kt>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 0;min-height:56px}.kt>summary::-webkit-details-marker{display:none}.kt>summary b{font-size:17px;min-width:78px}.kt>summary span{flex:1;font-size:14.5px;opacity:.85}.kt[open]>summary .chev{transform:rotate(180deg)}.kt .chev{width:20px;height:20px;flex:none;transition:transform .2s}.ktb{padding-bottom:12px}.ktb .opts{margin-top:12px}#ktF button[aria-pressed="true"]{background:#fff;color:#10202c}
 .ds{margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:2px 12px 10px}.ds>summary h3{font-size:16px}.dsh{margin:12px 0 4px;font-size:14px;color:#ffd34d}.dsl{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14.5px}
 .anl{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:4px 12px 8px;background:rgba(255,255,255,.03)}
 .anl>summary h3{flex:0 0 auto;font-size:16px}.anlsub{flex:1;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -284,6 +287,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <nav class="homenav">
       <button class="hbtn pri" data-go="masa"><b>Deney masası</b><span>Breadboard, güç kaynağı, multimetre, osiloskop</span></button>
       <button class="hbtn" data-go="sade"><b>Sadeleştirme makinesi</b><span>Fonksiyonu yaz: Karnaugh, asal implikantlar, en sade hali</span></button>
+      <button class="hbtn" data-go="katalog"><b>Entegre kataloğu</b><span>Bütün entegreler: bacak bağlantısı, doğruluk tablosu, sınır değerler</span></button>
       <button class="hbtn" data-go="sema"><b>Şema çiz</b><span>Sembollerle çiz, breadboard’a kendisi kursun</span></button>
       <button class="hbtn" id="homeSaved"><b>Kayıtlı devreler</b><span>Kaydettiğin devreleri aç</span></button>
       <button class="hbtn" data-go="yardim"><b>Yardım rehberi</b><span>Ölçümler nasıl yapılır, adım adım</span></button>
@@ -313,6 +317,13 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <div class="sdex"><span>Örnekler:</span><button data-sdex="ABC + ABC'">ABC + ABC′</button><button data-sdex="A'B'C + A'BC + AB'C + ABC">4 terimli</button><button data-sdex="Σm(1,3,7,11,15)" data-sddc="0,2,5">X’li örnek</button><button data-sdex="(A+B)(A+C)">(A+B)(A+C)</button></div>
   <div id="sdOut" aria-live="polite"></div>
   <details class="sdhelp"><summary>Nasıl yazılır?</summary><p class="hint">Değişkenler tek harf: A, B, C, D (en fazla 6 değişken). Değil için harften sonra ′ ya da ' koy: A′. Ve için yan yana yaz: AB. Veya için +. Özel veya için ⊕. Parantez kullanabilirsin: (A + B)C′. Minterm listesi için Σm(1,3,5) ya da m(1,3,5) yaz. Önemsiz durumları alttaki kutuya ya da fonksiyonun sonuna + d(2,6) diye yazabilirsin.</p></details>
+</section>
+<section class="view page" id="v-katalog" hidden>
+  <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Entegre kataloğu</h1></div>
+  <p class="hint" style="margin-bottom:10px">Hangi entegre ne iş yapıyor, buradan bak. Birine dokun, bağlantı şeması, doğruluk tablosu ve sınır değerleri açılır.</p>
+  <input type="search" id="ktQ" class="sdin" autocomplete="off" spellcheck="false" placeholder="Ara: NOR, 7402, flip-flop…" style="font-family:inherit;font-size:17px">
+  <div class="seg" id="ktF" style="margin:10px 0;flex-wrap:wrap"><button data-kf="" aria-pressed="true">Hepsi</button><button data-kf="gates">Kapılar</button><button data-kf="ff">Flip-flop</button><button data-kf="comb">Kod çözücü / seçici</button><button data-kf="555">Zamanlayıcı</button></div>
+  <div id="ktList" class="ktlist"></div>
 </section>
 <section class="view page" id="v-sema" hidden>
   <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Şema çiz</h1></div>
@@ -1235,6 +1246,25 @@ setCols(S.cols);
 const ui={ss:new Set(),multi:false,tool:'select',resVal:330,capVal:100e-9,vdcVal:5,indVal:4.7e-3,sigAmp:5,sigF:1000,ledColor:'red',wireCol:'auto',chip:'7408',pending:null,sel:null,strip:null,msgs:[],danger:[],res:null};
 
 const FINE=matchMedia('(pointer:fine)').matches;
+const TICON={
+  select:'<path d="M8 2l10 8-4.6.8 2.6 4.8-2 1-2.6-4.8L8 15z" fill="#fff" stroke="#10202c" stroke-width="1.2" stroke-linejoin="round"/>',
+  wire:'<path d="M3 13C7 0 15 18 21 4" stroke="#e0452b" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="3" cy="13" r="2" fill="#cfd5db"/><circle cx="21" cy="4" r="2" fill="#cfd5db"/>',
+  res:'<path d="M0 9h24" stroke="#b7bcc2" stroke-width="1.6"/><rect x="5" y="5" width="14" height="8" rx="3.5" fill="#e7cf9d"/><rect x="8" y="5" width="1.8" height="8" fill="#f07a10"/><rect x="11" y="5" width="1.8" height="8" fill="#f07a10"/><rect x="14" y="5" width="1.8" height="8" fill="#7a4a21"/>',
+  led:'<path d="M9.5 12v6M14.5 12v4" stroke="#b7bcc2" stroke-width="1.6"/><path d="M7 12V7a5 5 0 0 1 10 0v5z" fill="#2f8cff"/><rect x="6" y="11" width="12" height="2.2" rx="1" fill="#2f8cff"/><path d="M9.5 6a2.6 2.6 0 0 1 2.4-2" stroke="#cfe5ff" stroke-width="1.3" fill="none" stroke-linecap="round"/>',
+  cap:'<path d="M9.5 11v7M14.5 11v7" stroke="#b7bcc2" stroke-width="1.6"/><ellipse cx="12" cy="7" rx="7" ry="5.5" fill="#d9902f"/><ellipse cx="10" cy="5.5" rx="2.5" ry="1.5" fill="#f2c27a"/>',
+  ind:'<path d="M0 9h3M21 9h3" stroke="#b7bcc2" stroke-width="1.6"/><path d="M3 9c0-5 4.5-5 4.5 0s4.5 5 4.5 0 4.5-5 4.5 0 4.5 5 4.5 0" stroke="#d98a45" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+  vdc:'<path d="M0 9h9M15 9h9" stroke="#b7bcc2" stroke-width="1.6"/><path d="M9 2v14" stroke="#ff5a4a" stroke-width="2.4"/><path d="M15 5v8" stroke="#cfd5db" stroke-width="3.4"/><text x="4" y="5.5" font-size="7" font-weight="800" fill="#ff5a4a" text-anchor="middle">+</text>',
+  sig:'<circle cx="12" cy="9" r="8" fill="#f4f4f0"/><path d="M6.5 9q2.75-6 5.5 0t5.5 0" stroke="#2c3e50" stroke-width="1.8" fill="none"/>',
+  ic:'<g fill="#b7bcc2"><rect x="4" y="1" width="2" height="3"/><rect x="9" y="1" width="2" height="3"/><rect x="14" y="1" width="2" height="3"/><rect x="19" y="1" width="2" height="3" transform="translate(-1 0)"/><rect x="4" y="14" width="2" height="3"/><rect x="9" y="14" width="2" height="3"/><rect x="14" y="14" width="2" height="3"/><rect x="18" y="14" width="2" height="3"/></g><rect x="1.5" y="3.5" width="21" height="11" rx="1.6" fill="#1f2329" stroke="#5b636c"/><path d="M1.5 7a2 2 0 0 1 0 4" fill="#5b636c"/>',
+  seg:'<rect x="4" y="0.5" width="16" height="17" rx="2" fill="#1f2329"/><g stroke="#ff3b30" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M9 9h6M9 15h6M8 4v4M16 4v4M8 10v4M16 10v4"/></g>',
+  sw:'<rect x="3" y="3" width="18" height="12" rx="6" fill="#34c759"/><circle cx="15" cy="9" r="4.4" fill="#fff"/>',
+  red:'<path d="M3 15l5-5" stroke="#9aa0a6" stroke-width="1.6" stroke-linecap="round"/><rect x="8" y="2.5" width="5" height="12" rx="2.2" transform="rotate(45 10.5 8.5)" fill="#e0452b"/><path d="M15 3l5-2" stroke="#e0452b" stroke-width="2"/>',
+  black:'<path d="M3 15l5-5" stroke="#9aa0a6" stroke-width="1.6" stroke-linecap="round"/><rect x="8" y="2.5" width="5" height="12" rx="2.2" transform="rotate(45 10.5 8.5)" fill="#2b2b2b" stroke="#777" stroke-width=".8"/><path d="M15 3l5-2" stroke="#555" stroke-width="2"/>',
+  ch1:'<rect x="1" y="2" width="22" height="14" rx="2" fill="#0d2418" stroke="#f2c230"/><path d="M3 12l3-6 3 6 3-6 3 6 3-6 3 6" stroke="#f2c230" stroke-width="1.5" fill="none"/>',
+  ch2:'<rect x="1" y="2" width="22" height="14" rx="2" fill="#0d2418" stroke="#22c3e6"/><path d="M3 9q2.25-6 4.5 0t4.5 0 4.5 0 4.5 0" stroke="#22c3e6" stroke-width="1.5" fill="none"/>',
+  clear:'<path d="M5 5h14M10 5V3h4v2M7 5l1 12h8l1-12M10.5 8v6M13.5 8v6" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+const tIcon=k=>`<svg class="ticon" viewBox="0 0 24 18" aria-hidden="true">${TICON[k]||''}</svg>`;
 const TOOLS=[['select','Seç'],['wire','Kablo'],['res','Direnç'],['led','LED'],['cap','Kondansatör'],['ind','Bobin'],['vdc','DC kaynak'],['sig','Sinyal jeneratörü'],['ic','Entegre'],['seg','Display'],['sw','Giriş anahtarı'],['red','Kırmızı uç','#e0452b'],['black','Siyah uç','#222'],['ch1','CH1','#f2c230'],['ch2','CH2','#22c3e6']];
 const PROBES={red:['#d8321f','+'],black:['#1c1c1c','COM'],ch1:['#d9a400','CH1'],ch2:['#139fc0','CH2']};
 const probeObj=k=>k==='ch1'||k==='ch2'?S.scope:S.meter;
@@ -1839,17 +1869,29 @@ function drawSw(p,cls){
   const x=hx(p.a.c),y=hy(p.a.r);
   return `<g class="${cls}">${cls.includes(' sel')?`<rect x="${x-14}" y="${y-14}" width="28" height="28" rx="6" fill="rgba(255,138,0,.3)" stroke="#ff8a00" stroke-width="2.5"/>`:''}<rect x="${x-10}" y="${y-10}" width="20" height="20" rx="4" fill="${p.on?'#ff5a3c':'#4a5058'}" stroke="rgba(0,0,0,.35)"/><text x="${x}" y="${y+4.5}" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">${p.on?1:0}</text>${p.label?`<text x="${x}" y="${y+24}" font-size="11" font-weight="800" fill="#2c3e50" text-anchor="middle">${esc(p.label)}</text>`:''}<rect class="hitf" data-id="${p.id}" x="${x-11}" y="${y-11}" width="22" height="22"/></g>`;
 }
+// kablo uçları: her kablonun girdiği delikte kendi renginde nokta (üstte çizilir ki başka kablo örtmesin)
+function wireFocus(){if(ui.ss.size!==1||ui.drag)return null;const id=[...ui.ss][0],p=S.parts.find(q=>q.id===id);return p&&p.type==='wire'?id:null}
+function wireEnds(){
+  const f=wireFocus();let g='',lab='';
+  for(const p of S.parts){if(p.type!=='wire')continue;
+    const c=p.col||'#e0452b',on=f===p.id;
+    for(const q of [p.a,p.b]){const x=hx(q.c),y=hy(q.r);g+=`<g${f&&!on?' opacity=".3"':''}><circle cx="${x}" cy="${y}" r="${on?6.5:5.2}" fill="#1b1b1b"/><circle cx="${x}" cy="${y}" r="${on?4.8:3.7}" fill="${c}"/></g>`}
+    if(on)for(const q of [p.a,p.b]){const t=holeName(q),x=hx(q.c),y=hy(q.r),w=t.length*7.4+10,up=q.r>=7;
+      lab+=`<rect x="${x-w/2}" y="${up?y+10:y-27}" width="${w}" height="17" rx="5" fill="#10202c" stroke="${c}" stroke-width="2"/><text x="${x}" y="${up?y+22.5:y-14.5}" font-size="11.5" font-weight="800" fill="#fff" text-anchor="middle">${t}</text>`}
+  }
+  return `<g class="wends" pointer-events="none">${g}${lab}</g>`;
+}
 function drawPart(p){
   if(p.type==='ic'||p.type==='sw'||p.type==='seg'){const dang=ui.danger.includes(p.id),cls=`p${ui.ss.has(p.id)?' sel':''}${dang?' danger':''}`,dd=ui.res&&ui.res.parts[p.id];return p.type==='ic'?drawIC(p,dd,cls,dang):p.type==='seg'?drawSeg(p,dd,cls,dang):drawSw(p,cls)}
   const x1=hx(p.a.c),y1=hy(p.a.r),x2=hx(p.b.c),y2=hy(p.b.r),mx=(x1+x2)/2,my=(y1+y2)/2;
   const ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI,d=ui.res&&ui.res.parts[p.id]||{i:0,v:0,p:0};
   const dang=ui.danger.includes(p.id),cls=`p${ui.ss.has(p.id)?' sel':''}${dang?' danger':''}`;
-  let g=`<g class="${cls}">`;
-  if(ui.ss.has(p.id))g+=`<path d="M${x1} ${y1}${p.type==='wire'?`Q${mx} ${my-Math.min(22,Math.hypot(x2-x1,y2-y1)*0.25)}`:'L'} ${x2} ${y2}" stroke="#ff8a00" stroke-width="13" stroke-linecap="round" opacity=".38" fill="none"/>`;
+  let g=`<g class="${cls}${wireFocus()===p.id?' focus':''}">`;
+  if(ui.ss.has(p.id))g+=`<path d="M${x1} ${y1}${p.type==='wire'?`Q${mx} ${my-Math.min(22,Math.hypot(x2-x1,y2-y1)*0.25)}`:'L'} ${x2} ${y2}" stroke="${wireFocus()===p.id?'#fff':'#ff8a00'}" stroke-width="${wireFocus()===p.id?11:13}" stroke-linecap="round" opacity="${wireFocus()===p.id?.95:.38}" fill="none"/>`;
   if(dang)g+=`<circle class="glowring" cx="${mx}" cy="${my}" r="18" fill="none" stroke="#ff3b1f" stroke-width="4"/>`;
   if(p.type==='wire'){
     const len=Math.hypot(x2-x1,y2-y1),cy=my-Math.min(22,len*0.25);
-    g+=`<path class="lead" d="M${x1} ${y1}Q${mx} ${cy} ${x2} ${y2}" stroke="${p.col||'#e0452b'}" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="3" fill="#666"/><circle cx="${x2}" cy="${y2}" r="3" fill="#666"/>`;
+    g+=`<path class="lead" d="M${x1} ${y1}Q${mx} ${cy} ${x2} ${y2}" stroke="${p.col||'#e0452b'}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
   }else{
     g+=`<line class="lead" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#9a9a9a" stroke-width="2.2"/><circle cx="${x1}" cy="${y1}" r="2.6" fill="#555"/><circle cx="${x2}" cy="${y2}" r="2.6" fill="#555"/>`;
     if(p.type==='vdc'||p.type==='sig'){
@@ -1934,7 +1976,7 @@ function renderBoard(){
     for(const k of ui.short.probes){const q=getProbe(k);if(q)sg+=`<circle cx="${hx(q.c)}" cy="${hy(q.r)}" r="13" fill="#ff2a12" filter="url(#glow)"/>`}
     if(sg)sg=`<g class="shortglow">${sg}</g>`;
   }
-  svg.innerHTML=`<defs><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs>`+drawBoard()+sg+`<g class="parts">${partsHtml}</g>`+flowHtml()+prb;
+  svg.innerHTML=`<defs><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs>`+drawBoard()+sg+`<g class="parts${wireFocus()?' wfocus':''}">${partsHtml}</g>`+wireEnds()+flowHtml()+prb;
   flowStart();
 }
 const selBusy=()=>{const a=document.activeElement;return !!a&&(a.tagName==='SELECT'||a.tagName==='INPUT')&&!!a.closest('#opts,#info')};
@@ -1947,11 +1989,11 @@ function render(){
   $('undo').disabled=!H.past.length;$('redo').disabled=!H.future.length;
   $('colsSeg').innerHTML=`<button data-cols="30" aria-pressed="${COLS===30}">Yarım boy, 30 sütun</button><button data-cols="60" aria-pressed="${COLS===60}">Tam boy, 60 sütun</button>`;
   $('swipe').classList.toggle('always',COLS===60);
-  $('tools').innerHTML=TOOLS.map(([k,l,c])=>`<button class="tool" data-tool="${k}" aria-pressed="${ui.tool===k}">${c?`<span class="dot" style="background:${c}"></span>`:''}${l}</button>`).join('')+`<button class="tool" id="clear">Tümünü temizle</button>`;
+  $('tools').innerHTML=TOOLS.map(([k,l,c])=>`<button class="tool" data-tool="${k}" aria-pressed="${ui.tool===k}">${tIcon(k)}${l}</button>`).join('')+`<button class="tool" id="clear">${tIcon('clear')}Tümünü temizle</button>`;
   let o='';
   if(ui.tool==='wire')o=`<span class="hint" style="margin:0">Kablo rengi:</span>`+['auto',...WNAMES.map(w=>w[0])].map(c=>wswatch(c,ui.wireCol===c,'data-wcol')).join('');
   if(ui.tool==='res')o=`<label for="resv">Değer</label><select id="resv">${RESV.map(v=>`<option value="${v}" ${v===ui.resVal?'selected':''}>${fmtR(v)}</option>`).join('')}</select>`;
-  if(ui.tool==='ic')o=`<label for="chipc">Entegre</label><select id="chipc">${Object.entries(ICS).filter(([k])=>!HIDDEN_ICS.includes(k)).map(([k,C])=>`<option value="${k}" ${k===ui.chip?'selected':''}>${C.name}: ${C.desc}</option>`).join('')}</select>`;
+  if(ui.tool==='ic')o=`<label for="chipc">Entegre</label><select id="chipc">${Object.entries(ICS).filter(([k])=>!HIDDEN_ICS.includes(k)).map(([k,C])=>`<option value="${k}" ${k===ui.chip?'selected':''}>${C.name}: ${C.desc}</option>`).join('')}</select><button class="btn" id="ktGo">Entegre kataloğu</button>`;
   if(ui.tool==='led')o=`<label for="ledc">Renk</label><select id="ledc">${Object.entries(LEDS).map(([k,L])=>`<option value="${k}" ${k===ui.ledColor?'selected':''}>${L.name}</option>`).join('')}</select>`;
   if(ui.tool==='red'||ui.tool==='black')o=`<button class="btn" id="probesOff">Uçları çıkar</button>`;
   if(ui.tool==='ch1'||ui.tool==='ch2')o=`<button class="btn" id="scOff">Osiloskop uçlarını çıkar</button>`;
@@ -2030,7 +2072,7 @@ function renderInfo(){
     dl=`<dt>Yanan segmentler</dt><dd>${lit||'hiçbiri'}</dd><dt>Görünen</dt><dd>${dg>=0&&dg<10?dg:lit?'tanımsız şekil':'boş'}</dd>`;
     extra='<p class="hint" style="font-size:14px">Ortak anotlu: ortadaki iki bacak (+) 5 V’a bağlanır, segment bacağı 0 V’a çekilince o segment yanar. Her segmente seri direnç bağla.</p>'}
   else if(p.type==='sw'){dl=`<dt>Konum</dt><dd>${p.on?'1 (5 V)':'0 (0 V)'}</dd><dt>Bağlı olduğu yerin gerilimi</dt><dd>${fmtV(d.v)}</dd>`;extra='<div class="opts"><button class="btn" id="toggle">0 / 1 değiştir</button></div>'}
-  else{dl=`<dt>Akım</dt><dd>${fmtI(d.i)}</dd>`;if(p.type==='wire')extra=`<p class="hint" style="font-size:14px;margin-bottom:6px">Kablo rengi</p><div class="opts">${WNAMES.map(w=>wswatch(w[0],p.col===w[0],'data-pcol')).join('')}</div>`}
+  else{dl=`<dt>Akım</dt><dd>${fmtI(d.i)}</dd>`;if(p.type==='wire')extra=`<p style="margin:0 0 8px;font-size:15px"><b>Bağlantı:</b> ${holeName(p.a)} → ${holeName(p.b)}</p>`+`<p class="hint" style="font-size:14px;margin-bottom:6px">Kablo rengi</p><div class="opts">${WNAMES.map(w=>wswatch(w[0],p.col===w[0],'data-pcol')).join('')}</div>`}
   el.innerHTML=`<h3>${pname(p)}</h3><dl>${dl}</dl>${extra}<div class="opts" style="margin-top:10px">${p.burnt?'<button class="btn" id="renew">Yenisiyle değiştir</button>':''}<button class="btn" id="del">Sil</button></div>`;
 }
 
@@ -2520,13 +2562,37 @@ function dsLimits(C,chip){
   if(chip==='7447')out='Segment çıkışları açık kollektör, en fazla 24 mA çeker; her segmente seri direnç tak';
   return li('Besleme',`${C.vcc}. bacak VCC (+5 V), ${C.gnd}. bacak GND. Önerilen 4,75–5,25 V`)+li('Mutlak en yüksek','Besleme ve girişler için 7 V (aşılırsa entegre zarar görür)')+li('Giriş eşikleri','2 V ve üstü lojik 1, 0,8 V ve altı lojik 0. Arası belirsiz')+li('Çıkış akımı',out)+li('Boş giriş','TTL’de bağlanmamış giriş 1 gibi davranır ama gürültü alır; kullanılmayanları bağla');
 }
-function dsSummary(chip){
-  const C=ICS[chip];if(!C)return '';
-  return `<details class="fold ds"><summary><h3>Datasheet özeti</h3><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-    <h4 class="dsh">Bağlantı şeması</h4>${pinoutSVG(C,chip)}
+const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+function dsBody(chip){
+  const C=ICS[chip];
+  return `<h4 class="dsh">Bağlantı şeması</h4>${pinoutSVG(C,chip)}
     <h4 class="dsh">${C.kind==='555'?'Çalışma kuralı':'Doğruluk tablosu'}</h4>${dsTruth(C,chip)}
-    <h4 class="dsh">Besleme ve sınır değerler</h4><ul class="dsl">${dsLimits(C,chip)}</ul></details>`;
+    <h4 class="dsh">Besleme ve sınır değerler</h4><ul class="dsl">${dsLimits(C,chip)}</ul>`;
 }
+function dsSummary(chip){
+  if(!ICS[chip])return '';
+  return `<details class="fold ds"><summary><h3>Datasheet özeti</h3>${CHEV}</summary>${dsBody(chip)}</details>`;
+}
+// ---- entegre kataloğu ----
+let ktOpen=null,ktFilt='';
+const ktGroup=C=>C.kind==='gates'?'gates':(C.kind==='dff'||C.kind==='jk')?'ff':C.kind==='555'?'555':'comb';
+function ktRender(){
+  const q=$('ktQ').value.trim().toLocaleLowerCase('tr');
+  const items=Object.entries(ICS).filter(([k,C])=>!HIDDEN_ICS.includes(k)&&(!ktFilt||ktGroup(C)===ktFilt)&&(!q||(k+' '+C.name+' '+C.desc).toLocaleLowerCase('tr').includes(q))).sort((x,y)=>(x[0]==='555')-(y[0]==='555')||+x[0].slice(2)-+y[0].slice(2));
+  $('ktList').innerHTML=items.length?items.map(([k,C])=>`<details class="kt" data-kt="${k}"${k===ktOpen?' open':''}><summary><b>${C.name}</b><span>${C.desc}</span>${CHEV}</summary><div class="ktb">${k===ktOpen?dsBody(k)+`<div class="opts"><button class="btn pri" data-ktadd="${k}">Masaya tak</button></div>`:''}</div></details>`).join(''):'<p class="hint">Bu aramaya uyan entegre yok.</p>';
+  if(ktOpen){const el=$('ktList').querySelector(`[data-kt="${ktOpen}"]`);if(el&&ktScroll){ktScroll=false;setTimeout(()=>el.scrollIntoView({block:'start',behavior:'smooth'}),30)}}
+}
+let ktScroll=false;
+$('ktQ').addEventListener('input',ktRender);
+$('ktF').addEventListener('click',e=>{const b=e.target.closest('[data-kf]');if(!b)return;ktFilt=b.dataset.kf;$('ktF').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));ktRender()});
+$('ktList').addEventListener('click',e=>{
+  const a=e.target.closest('[data-ktadd]');
+  if(a){ui.tool='ic';ui.chip=a.dataset.ktadd;navFromMenu=false;location.hash='masa';setTimeout(()=>{toast&&toast(ICS[ui.chip].name+' seçildi. Breadboard’un ortasındaki boşluğa dokun.')},120);return}
+  const s=e.target.closest('summary');if(!s)return;e.preventDefault();
+  const k=s.parentElement.dataset.kt;ktOpen=ktOpen===k?null:k;ktScroll=!!ktOpen;ktRender();
+});
+document.addEventListener('click',e=>{if(e.target.closest('#ktGo'))ktShow(ui.chip)});
+function ktShow(chip){ktOpen=chip;ktScroll=true;ktFilt='';$('ktQ').value='';$('ktF').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.kf===''));navFromMenu=true;location.hash='katalog'}
 
 // ---- zamanlama diyagramı ----
 // Anahtar ve LED seviyeleri her değişimde bir adım olarak kaydedilir (en fazla 80 adım).
@@ -3095,10 +3161,11 @@ $('gAkimDemo').addEventListener('click',()=>{
 // ---- sayfalar: ana menü, deney masası, şema çiz, ayarlar ----
 let navFromMenu=false;
 function route(){
-  let h=location.hash.slice(1);if(!['masa','sema','sade','ayarlar','yardim','yardim-akim','yardim-gerilim','yardim-direnc'].includes(h))h='menu';
+  let h=location.hash.slice(1);if(!['masa','sema','sade','katalog','ayarlar','yardim','yardim-akim','yardim-gerilim','yardim-direnc'].includes(h))h='menu';
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+h);
   if(h==='masa'){render();drawScope()}
   if(h==='ayarlar')renderSettings();
+  if(h==='katalog')ktRender();
   if(h.startsWith('yardim-'))guideFigs();
   if(h==='sema'&&window.schEdRender)schEdRender();
   window.scrollTo(0,0);
