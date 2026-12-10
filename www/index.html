@@ -1947,7 +1947,7 @@ function render(){
   $('undo').disabled=!H.past.length;$('redo').disabled=!H.future.length;
   $('colsSeg').innerHTML=`<button data-cols="30" aria-pressed="${COLS===30}">Yarım boy, 30 sütun</button><button data-cols="60" aria-pressed="${COLS===60}">Tam boy, 60 sütun</button>`;
   $('swipe').classList.toggle('always',COLS===60);
-  $('tools').innerHTML=TOOLS.map(([k,l,c])=>`<button class="tool" data-tool="${k}" aria-pressed="${ui.tool===k}">${c?`<span class="dot" style="background:${c}"></span>`:''}${l}</button>`).join('')+`<button class="tool" id="clear">Temizle</button>`;
+  $('tools').innerHTML=TOOLS.map(([k,l,c])=>`<button class="tool" data-tool="${k}" aria-pressed="${ui.tool===k}">${c?`<span class="dot" style="background:${c}"></span>`:''}${l}</button>`).join('')+`<button class="tool" id="clear">Tümünü temizle</button>`;
   let o='';
   if(ui.tool==='wire')o=`<span class="hint" style="margin:0">Kablo rengi:</span>`+['auto',...WNAMES.map(w=>w[0])].map(c=>wswatch(c,ui.wireCol===c,'data-wcol')).join('');
   if(ui.tool==='res')o=`<label for="resv">Değer</label><select id="resv">${RESV.map(v=>`<option value="${v}" ${v===ui.resVal?'selected':''}>${fmtR(v)}</option>`).join('')}</select>`;
@@ -2447,18 +2447,59 @@ function pinNames(C){
   if(C.kind==='555'){[,'GND','TRIG','OUT','RESET′','CTRL','THR','DIS','VCC'].forEach((t,k)=>{if(t)N[k]=t})}
   return N;
 }
-function pinoutSVG(C){
-  const N=pinNames(C),h=C.n/2,sp=46,W=40+h*sp,H=150,bx=20,by=48,bw=h*sp,bh=54;
-  let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;display:block;margin:6px auto" role="img" aria-label="${C.name} bacak diyagramı">`;
-  g+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" fill="#1d2329" stroke="#56738a"/><path d="M${bx} ${by+bh/2-9}a9 9 0 0 1 0 18" fill="#0f2a3d" stroke="#56738a"/><circle cx="${bx+16}" cy="${by+bh-12}" r="3.5" fill="#56738a"/>`;
-  g+=`<text x="${bx+bw/2}" y="${by+bh/2+5}" text-anchor="middle" font-size="15" font-weight="800" fill="#d7dde2">${C.name}</text>`;
-  for(let i=0;i<h;i++){
-    const x=bx+sp/2+i*sp,kb=i+1,kt=C.n-i;
-    const col=k=>N[k]==='VCC'?'#ff7a59':N[k]==='GND'?'#7f9bb0':'#ffd34d';
-    g+=`<rect x="${x-6}" y="${by+bh}" width="12" height="12" fill="#b8c2cc"/><text x="${x}" y="${by+bh+26}" text-anchor="middle" font-size="11" fill="#a7bfcc">${kb}</text><text x="${x}" y="${by+bh+42}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${col(kb)}">${N[kb]}</text>`;
-    g+=`<rect x="${x-6}" y="${by-12}" width="12" height="12" fill="#b8c2cc"/><text x="${x}" y="${by-17}" text-anchor="middle" font-size="11" fill="#a7bfcc">${kt}</text><text x="${x}" y="${by-31}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${col(kt)}">${N[kt]}</text>`;
+// Bağlantı şeması: datasheet'lerdeki gibi entegrenin içindeki kapılar/bloklar ve bacaklara giden çizgiler
+function pinoutSVG(C,chip){
+  const N=pinNames(C),h=C.n/2,sp=56,pad=34,W=pad*2+h*sp,bx=pad-8,bw=h*sp+16,by=58,bh=200,H=by+bh+58;
+  const px=k=>k<=h?pad+(k-0.5)*sp:pad+(C.n-k+0.5)*sp,top=k=>k>h,pyEdge=k=>top(k)?by:by+bh;
+  const ln=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#e8edf2" stroke-width="1.6" fill="none"/>`;
+  const bub=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.6" fill="#1d2329" stroke="#e8edf2" stroke-width="1.6"/>`;
+  let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;display:block;margin:6px auto" role="img" aria-label="${C.name} bağlantı şeması">`;
+  g+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="8" fill="#1d2329" stroke="#56738a" stroke-width="1.5"/><path d="M${bx} ${by+bh/2-12}a12 12 0 0 1 0 24" fill="#0f2a3d" stroke="#56738a" stroke-width="1.5"/>`;
+  if(C.kind==='gates')g+=`<text x="${bx+bw-8}" y="${by+bh/2+5}" text-anchor="end" font-size="13" font-weight="800" fill="#56738a">${C.name}</text>`;
+  // bacaklar, numaralar ve besleme
+  for(let k=1;k<=C.n;k++){const x=px(k),t=top(k),y=t?by-12:by+bh,col=N[k]==='VCC'?'#ff7a59':N[k]==='GND'?'#9fb3c3':'#cfe0ee';
+    g+=`<rect x="${x-7}" y="${y}" width="14" height="12" fill="#b8c2cc"/><text x="${x}" y="${t?by-18:by+bh+26}" text-anchor="middle" font-size="12" font-weight="700" fill="#a7bfcc">${k}</text>`;
+    if(N[k]==='VCC'||N[k]==='GND')g+=`<text x="${x}" y="${t?by-34:by+bh+42}" text-anchor="middle" font-size="12" font-weight="800" fill="${col}">${N[k]}</text>`}
+  if(C.kind==='gates'){
+    const type={'7400':'nand','7402':'nor','7404':'not','7408':'and','7410':'nand','7411':'and','7432':'or','7433':'nor','7486':'xor','74266':'xnor'}[chip]||'and';
+    const base=type==='nand'?'and':type==='nor'?'or':type==='xnor'?'xor':type,inv=['nand','nor','not','xnor'].includes(type);
+    C.gates.forEach(gt=>{
+      const ins=gt.slice(0,-1),out=gt[gt.length-1],row=top(out),dir=Math.sign(px(out)-ins.reduce((s,k)=>s+px(k),0)/ins.length)||1;
+      const gy=row?by+bh*0.3:by+bh*0.7,gw=34,gh=ins.length>2?34:26;
+      const inMax=dir>0?Math.max(...ins.map(px)):Math.min(...ins.map(px));
+      const gx=(inMax+px(out))/2,x0=gx-dir*gw/2,x1=gx+dir*gw/2; // x0: giriş kenarı, x1: çıkış ucu
+      // kapı sembolü sağa bakar şekilde çizilir, dir<0 ise aynalanır
+      const L=-gw/2,R=gw/2,hh=gh/2;let d;
+      if(base==='and')d=`M${L} ${-hh}H0A${hh} ${hh} 0 0 1 0 ${hh}H${L}Z`;
+      else if(base==='not')d=`M${L} ${-hh}L${R-4} 0L${L} ${hh}Z`;
+      else d=`M${L} ${-hh}Q${R*0.2} ${-hh} ${R} 0Q${R*0.2} ${hh} ${L} ${hh}Q${L+8} 0 ${L} ${-hh}Z`;
+      g+=`<g transform="translate(${gx} ${gy}) scale(${dir} 1)"><path d="${d}" fill="#0f2a3d" stroke="#ffd34d" stroke-width="2"/>`+(base==='xor'?`<path d="M${L-6} ${-hh}Q${L+2} 0 ${L-6} ${hh}" fill="none" stroke="#ffd34d" stroke-width="2"/>`:'')+'</g>';
+      const tip=gx+dir*((base==='not'?gw/2-4:gw/2)+(inv?7.2:0));
+      if(inv)g+=bub(gx+dir*((base==='not'?gw/2-4:gw/2)+3.6),gy);
+      // çıkış: uçtan bacağın hizasına, oradan bacağa
+      g+=ln(tip,gy,px(out),gy)+ln(px(out),gy,px(out),pyEdge(out));
+      // girişler: bacaktan dikey çıkıp kapının girişine yatay girer; uzaktaki bacak dıştaki girişe
+      const lv=ins.length===1?[0]:ins.length===2?[-gh/4,gh/4]:[-gh/3,0,gh/3];
+      const ord=[...ins].sort((a,b)=>Math.abs(px(b)-x0)-Math.abs(px(a)-x0)); // uzak olan önce
+      ord.forEach((k,j)=>{const yy=gy+(row?lv[lv.length-1-j]:lv[j]),xe=x0+(base==='or'||base==='xor'?dir*3:0)-(base==='xor'?dir*6:0);
+        g+=ln(px(k),pyEdge(k),px(k),yy)+ln(px(k),yy,xe,yy)});
+    });
+  }else{
+    // blok şema: her flip-flop ya da devre bir kutu; bacaklar çizgiyle kutuya bağlanır, kutunun içinde görevleri yazar
+    const groups=C.ffs?C.ffs.map(f=>Object.entries(f).map(([key,k])=>({k,lab:{j:'J',k:'K',d:'D',ck:'CK',pr:'PR',clr:'CLR',q:'Q',qn:'Q′'}[key],neg:['pr','clr','qn'].includes(key),clk:key==='ck'}))):
+      [Array.from({length:C.n},(_,i)=>i+1).filter(k=>N[k]!=='VCC'&&N[k]!=='GND'&&N[k]!=='NC').map(k=>({k,lab:N[k].replace('′',''),neg:N[k].endsWith('′'),clk:false}))];
+    groups.forEach((G,i)=>{
+      const xs=G.map(p=>px(p.k)),tops=G.some(p=>top(p.k)),bots=G.some(p=>!top(p.k));
+      const x0=Math.min(...xs)-20,x1=Math.max(...xs)+20,y0=tops?by+bh*0.28:by+bh*0.55,y1=bots?by+bh*0.72:by+bh*0.45;
+      g+=`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="4" fill="#0f2a3d" stroke="#ffd34d" stroke-width="2"/>`;
+      G.forEach(p=>{const x=px(p.k),t=top(p.k),ye=t?y0:y1;
+        g+=ln(x,pyEdge(p.k),x,ye+(p.neg?(t?-7.2:7.2):0));
+        if(p.neg)g+=bub(x,ye+(t?-3.6:3.6));
+        if(p.clk)g+=`<path d="M${x-6} ${ye}L${x} ${ye+(t?9:-9)}L${x+6} ${ye}" fill="none" stroke="#ffd34d" stroke-width="1.6"/>`;
+        g+=`<text x="${x}" y="${t?ye+(p.clk?24:18):ye-(p.clk?14:8)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#cfe0ee">${p.lab}</text>`});
+    });
   }
-  return g+'</svg><p class="hint" style="font-size:13px;margin:0">Üstten görünüş. Çentik solda, 1. bacak sol altta, sayım saat yönünün tersine. ′ işareti o bacağın 0’da etkin olduğunu gösterir.</p>';
+  return g+'</svg><p class="hint" style="font-size:13px;margin:0">Üstten görünüş, çentik solda. Küçük yuvarlak “değil” anlamına gelir (çıkış ters ya da giriş 0’da etkin).</p>';
 }
 function dsTruth(C,chip){
   const row=c=>`<tr>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`,T=(h,r)=>`<div class="scroll"><table class="gt"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(row).join('')}</tbody></table></div>`,b=v=>v?1:0;
@@ -2482,7 +2523,7 @@ function dsLimits(C,chip){
 function dsSummary(chip){
   const C=ICS[chip];if(!C)return '';
   return `<details class="fold ds"><summary><h3>Datasheet özeti</h3><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-    <h4 class="dsh">Bacak diyagramı</h4>${pinoutSVG(C)}
+    <h4 class="dsh">Bağlantı şeması</h4>${pinoutSVG(C,chip)}
     <h4 class="dsh">${C.kind==='555'?'Çalışma kuralı':'Doğruluk tablosu'}</h4>${dsTruth(C,chip)}
     <h4 class="dsh">Besleme ve sınır değerler</h4><ul class="dsl">${dsLimits(C,chip)}</ul></details>`;
 }
