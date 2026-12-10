@@ -518,7 +518,7 @@ function init(B) {
     const [col, lab] = B.PROBES[k];
     const m = mat(col, { roughness: 0.4 });
     const G = new THREE.Group();
-    let top;
+    let top, topDir;
     if (q || at) {
       const x = q ? B.hx(q.c) : at.x, z = q ? B.hy(q.r) : at.z, L = q ? 0 : 16; // elde taşınırken biraz havada
       const tip = mesh(new THREE.CylinderGeometry(0.9, 0.9, 10, 8), METAL); tip.position.set(x, 3 + L, z);
@@ -528,6 +528,7 @@ function init(B) {
       const lb = label(lab, col, '#fff', 11); lb.position.set(x - 8, 66 + L, z + 8);
       G.add(tip, rod, guard, lb);
       top = new THREE.Vector3(x - 10, 52 + L, z + 10);
+      topDir = new THREE.Vector3(-0.2, 1, 0.2).normalize(); // sapın doğrultusu
       const hit = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 60, 8), HITMAT); hit.position.copy(rod.position); hit.rotation.copy(rod.rotation); G.add(hit);
     } else {
       // masada yatan prob
@@ -539,18 +540,29 @@ function init(B) {
       tip.position.copy(base).addScaledVector(fwd, 28);
       G.add(rod, tip);
       top = base.clone().addScaledVector(fwd, -22);
+      topDir = fwd.clone().negate();
       const hit = alongDir(new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 70, 8), HITMAT), fwd); hit.position.copy(base).addScaledVector(fwd, 6); G.add(hit);
     }
     let end;
     if (isDmm && jacks) end = jacks[k];
     else end = top.clone().add(new THREE.Vector3(-90, -66, 250));
-    const mid = top.clone().lerp(end, 0.5); mid.y = Math.max(top.y, end.y) + 40;
-    const cpts = [top, top.clone().lerp(mid, 0.5).setY(mid.y * 0.9 + top.y * 0.1), mid, end.clone().setY(end.y + 18), end];
-    G.add(tube(cpts, 1.6, m));
+    // kablo: probun sapından sapın doğrultusunda çıkar, yumuşak bir kavisle iner, girişteki fişe dik oturur (kırılma yok)
+    const up = new THREE.Vector3(0, 1, 0), PLUG = 9;
+    const plugTop = end.clone().addScaledVector(up, PLUG);
+    const kb = THREE.MathUtils.clamp(top.distanceTo(plugTop) * 0.4, 18, 70);
+    const bez = new THREE.CubicBezierCurve3(top, top.clone().addScaledVector(topDir, kb), plugTop.clone().addScaledVector(up, kb), plugTop);
+    const cpts = bez.getPoints(36);
+    G.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cpts, false, 'centripetal'), 72, 1.6, 8, false), m));
+    if (isDmm && jacks) { // girişe takılı muz fiş
+      const plug = mesh(new THREE.CylinderGeometry(3, 3.4, PLUG, 16), mat(col, { roughness: 0.35 }));
+      plug.position.copy(end).addScaledVector(up, PLUG / 2);
+      G.add(plug);
+    }
+    cpts.push(end);
     // akış halkaları kablonun tam kavisini izlesin diye: uçtan kabloya, kablo boyunca girişe kadar olan noktalar
     const tipP = q || at ? new THREE.Vector3(q ? B.hx(q.c) : at.x, (q ? 3 : 19), q ? B.hy(q.r) : at.z) : null;
     st.cable = st.cable || {};
-    st.cable[k] = tipP ? [tipP, ...new THREE.CatmullRomCurve3(cpts, false, 'catmullrom', 0.5).getPoints(40)] : null;
+    st.cable[k] = tipP ? [tipP, ...cpts] : null;
     G.traverse((o) => { o.userData.probe = k; });
     partsG.add(G); probeG[k] = G;
   }
