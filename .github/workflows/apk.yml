@@ -57,12 +57,29 @@ jobs:
           echo "$IMZA_ANAHTARI" | base64 -d > ~/.android/debug.keystore
           echo "İmza anahtarı GitHub Secrets'tan alındı. Parmak izi: $(sha256sum ~/.android/debug.keystore | cut -c1-16)"
 
+      - name: Sürüm numarasını artır
+        # Android, yeni APK'yı eskisinin üstüne ancak sürüm numarası büyükse sorunsuz kurar.
+        run: |
+          G=android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}\"/" $G
+          grep -n "versionCode\|versionName" $G
+
       - name: APK derle
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug -Pandroid.injected.testOnly=false
           cp app/build/outputs/apk/debug/app-debug.apk ../sanal-deney-masasi.apk
+
+      - name: APK'yı sabit anahtarla imzala
+        # Gradle kendi geçici anahtarını kullanabiliyor; her derlemede imza değişirse telefon güncellemeyi reddeder.
+        # Bu yüzden APK'yı burada bizim anahtarla açıkça imzalıyoruz ve sertifikayı kontrol ediyoruz.
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey sanal-deney-masasi.apk
+          D=$($BT/apksigner verify --print-certs sanal-deney-masasi.apk | grep -m1 "SHA-256 digest" | sed 's/.*digest: //')
+          echo "İmza sertifikası: $D"
+          if [ "$D" != "befcd9d39abb9a3071bb0b5ac1f8e34740932354b8693d48201e1ee5a4d35772" ]; then echo "::error::APK beklenen anahtarla imzalanmadı"; exit 1; fi
 
       - name: APK'yı yükle
         uses: actions/upload-artifact@v4
