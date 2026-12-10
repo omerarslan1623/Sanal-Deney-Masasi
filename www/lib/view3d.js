@@ -453,7 +453,12 @@ function init(B) {
     const c = meterPos();
     return st.face ? new THREE.Vector3(c.x + z, y, c.z - x) : new THREE.Vector3(c.x + x, y, c.z + z);
   }
-  function meterPos() { return new THREE.Vector3(Math.min(B.BW() - 80, Math.max(80, center().x - 160)), MY, 348 + 150); }
+  // multimetre devrenin önünde durur: parçaların ortalama sütununa göre yerleşir
+  function meterPos() {
+    const xs = B.S.parts.flatMap((p) => [p.a, p.b]).map((q) => B.hx(q.c));
+    const cx = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : center().x;
+    return new THREE.Vector3(Math.min(B.BW() - 70, Math.max(70, cx)), MY, 348 + 130);
+  }
   function meterModel() {
     const c = meterPos(), m = B.S.meter, rd = B.dmmRead();
     const mi = Math.max(0, MODES.findIndex((x) => x[0] === m.mode));
@@ -503,6 +508,8 @@ function init(B) {
 
   // prob: q bir delikse ucu oraya takılı; null ise multimetrenin yanında masada yatar
   const probeG = {};
+  // parmakla kolay tutulsun diye probun etrafında görünmeyen kalın bir tutma alanı
+  const HITMAT = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
   function probe(k, q = B.getProbe(k), jacks = st.jacks) {
     if (probeG[k]) { probeG[k].traverse((o) => o.geometry && o.geometry.dispose()); partsG.remove(probeG[k]); probeG[k] = null; }
     const isDmm = k === 'red' || k === 'black';
@@ -520,6 +527,7 @@ function init(B) {
       const lb = label(lab, col, '#fff', 11); lb.position.set(x - 8, 66, z + 8);
       G.add(tip, rod, guard, lb);
       top = new THREE.Vector3(x - 10, 52, z + 10);
+      const hit = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 60, 8), HITMAT); hit.position.copy(rod.position); hit.rotation.copy(rod.rotation); G.add(hit);
     } else {
       // masada yatan prob
       const dx = k === 'red' ? MW / 2 + 22 : -MW / 2 - 22;
@@ -530,6 +538,7 @@ function init(B) {
       tip.position.copy(base).addScaledVector(fwd, 28);
       G.add(rod, tip);
       top = base.clone().addScaledVector(fwd, -22);
+      const hit = alongDir(new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 70, 8), HITMAT), fwd); hit.position.copy(base).addScaledVector(fwd, 6); G.add(hit);
     }
     let end;
     if (isDmm && jacks) end = jacks[k];
@@ -598,11 +607,11 @@ function init(B) {
     const pts = [];
     for (const p of B.S.parts) for (const q of B.pinsOf(p)) pts.push(q);
     Object.keys(B.PROBES).forEach((k) => { const q = B.getProbe(k); if (q) pts.push(q); });
-    if (!pts.length) return { T: center(), hw: B.BW() / 2, hd: 174 };
+    if (!pts.length) { const z1 = meterPos().z + ML / 2; return { T: new THREE.Vector3(B.BW() / 2, 0, z1 / 2), hw: B.BW() / 2, hd: z1 / 2 }; }
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const q of pts) { const x = B.hx(q.c), z = B.hy(q.r); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-    // multimetre kullanılıyorsa o da görünsün
-    if (B.S.meter.mode !== 'off' || B.S.meter.red || B.S.meter.black) { const m = meterPos(); x0 = Math.min(x0, m.x - MW / 2); x1 = Math.max(x1, m.x + MW / 2); z1 = Math.max(z1, m.z + ML / 2); }
+    // multimetre ve yanında bekleyen problar her zaman görünsün (3D'de doğrudan alınabilsinler)
+    { const m = meterPos(); x0 = Math.min(x0, m.x - MW / 2 - 40); x1 = Math.max(x1, m.x + MW / 2 + 40); z1 = Math.max(z1, m.z + ML / 2); }
     const pad = 45;
     const hw = Math.max(130, (x1 - x0) / 2 + pad), hd = Math.max(90, (z1 - z0) / 2 + pad);
     return { T: new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2), hw, hd };
@@ -726,6 +735,10 @@ function init(B) {
     if (D.probe) {
       const q = B.getProbe(D.probe), same = (q && D.to && q.r === D.to.r && q.c === D.to.c) || (!q && !D.to);
       if (!drop || same || !B.setProbeAt(D.probe, D.to)) probe(D.probe);
+      else if (D.to && (D.probe === 'red' || D.probe === 'black') && B.S.meter.mode === 'off') {
+        // multimetre kapalıyken prob takılırsa volt kademesine geç ki ekranda hemen bir şey görünsün
+        B.meterMode('V'); B.toast('Multimetre V⎓ kademesine alındı. Değiştirmek için multimetreye dokun.');
+      }
       st.dirty = true;
       return;
     }
