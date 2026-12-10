@@ -216,7 +216,8 @@ h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 .v3d-top>*,.v3d-bar>*{pointer-events:auto}
 .v3d .btn{background:rgba(13,36,54,.75);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .v3d .btn[aria-pressed=true]{background:#fff;color:#123047}
-.v3d #v3dPower[aria-pressed=true]{background:#53e08a;color:#0b2a17;border-color:#53e08a}
+.v3d #v3dFlow[aria-pressed=true]{background:#ffd34d;border-color:#ffd34d;color:#3a2c00}
+#v3dPower[aria-pressed=true]{background:#53e08a;color:#0b2a17;border-color:#53e08a}
 .v3d-hint{flex-basis:100%;margin:0;color:var(--mute);font-size:14px}
 .v3d-lt{display:flex;align-items:center;gap:12px}
 .v3d-mode{display:flex;gap:6px}
@@ -512,7 +513,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <button class="v3d-ic" data-mode="move" aria-pressed="false" aria-label="Taşıma modu: parçaları taşı" title="Taşı"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
   </div></div><button class="btn" id="v3dClose">Kapat</button></div>
   <div class="v3d-bar">
-    <button class="btn" data-v3d="front">Önden</button><button class="btn" data-v3d="top">Üstten</button><button class="btn" data-v3d="side">Yandan</button><button class="btn" data-v3d="all">Tüm masa</button><button class="btn" data-v3d="spin" aria-pressed="false">Kendi dönsün</button><button class="btn" id="v3dPower" aria-pressed="false">Gücü aç</button>
+    <button class="btn" data-v3d="front">Önden</button><button class="btn" data-v3d="top">Üstten</button><button class="btn" data-v3d="side">Yandan</button><button class="btn" data-v3d="all">Tüm masa</button><button class="btn" data-v3d="spin" aria-pressed="false">Kendi dönsün</button><button class="btn" id="v3dFlow" aria-pressed="false">Akışı göster</button><button class="btn" id="v3dPower" aria-pressed="false">Gücü aç</button>
     <p class="v3d-hint">Döndürmek için tek parmakla sürükle, yakınlaştırmak için iki parmakla sıkıştır, kaydırmak için iki parmakla sürükle. Giriş anahtarlarına dokununca 0/1 değişir. Parça taşımak için sol üstteki ok simgesine bas, sonra parçayı sürükle. Kablonun ucunu sürüklersen sadece o uç taşınır. Multimetrenin problarını da taşıma modunda istediğin bacağa götürebilirsin, masaya bırakırsan çıkar. Kademeyi değiştirmek için multimetreye dokun.</p>
   </div>
 </div>
@@ -1314,10 +1315,10 @@ function icProblems(p,d,P,yan){
 }
 function evaluate(opt){
   ui.danger=[];let msgs=[],r;
-  let short=null;
+  let short=null,shortR=null;
   for(let pass=0;pass<10;pass++){
     r=simulate(S,opt);const pb=problems(r),fatal=pb.filter(p=>p.fatal);
-    if(!short){const s=shortPath(r,fatal);if(s){short=s;const f=fatal.find(p=>p.short);if(f)f.body+=' Kısa devrenin geçtiği yol breadboard’da kırmızı yanıp sönüyor.'}}
+    if(!short){const s=shortPath(r,fatal);if(s){short=s;shortR=r;const f=fatal.find(p=>p.short);if(f)f.body+=' Kısa devrenin geçtiği yol breadboard’da kırmızı yanıp sönüyor.'}}
     if(!fatal.length){msgs.push(...pb);break}
     if(S.protect){
       ui.danger=fatal.map(p=>p.id).filter(Boolean);
@@ -1330,6 +1331,7 @@ function evaluate(opt){
   setMsgs(msgs);
   ui.res=r;
   ui.short=short?{...short,key:snap()}:null;
+  ui.shortRes=short?shortR:null; // kısa devre anındaki akımlar: güç kesilse de 3D akışta gösterilir
   if(short)ui.danger=[...new Set([...(ui.danger||[]),...short.ids])];
 }
 // Kısa devre olunca, kaynağın akımının büyük kısmını taşıyan parçaları (kısa devre yolunu) bulur.
@@ -3017,7 +3019,7 @@ document.addEventListener('click',e=>{
 $('homeSaved').addEventListener('click',()=>{navFromMenu=true;location.hash='masa';setTimeout(()=>{renderSaved();openDlg('listDlg')},60)});
 
 // 3D görünümün devreyi okuyabilmesi için köprü
-window.SDM={get S(){return S},get ui(){return ui},cols:()=>COLS,hx,hy,BW,ICS,LEDS,PMAX,PROBES,icPin,pinsOf,bands,outLevels,getProbe,t2,fmtC,fmtL,fmtF,
+window.SDM={get S(){return S},get ui(){return ui},get flow(){return !!SET.flow},setFlow(v){SET.flow=!!v;saveSet();$('flowBtn').setAttribute('aria-pressed',SET.flow);$('flowBtn').textContent=SET.flow?'Akışı gizle':'Akışı göster';render()},cols:()=>COLS,hx,hy,BW,ICS,LEDS,PMAX,PROBES,icPin,pinsOf,bands,outLevels,getProbe,t2,fmtC,fmtL,fmtF,
   toggle(id){const p=S.parts.find(q=>q.id===id);if(p&&p.type==='sw'){p.on=!p.on;commit()}},
   power(){S.supply.on=!S.supply.on;commit()},
   toast,

@@ -549,6 +549,82 @@ function init(B) {
     partsG.add(G); probeG[k] = G;
   }
 
+  // ---------- akış: akım yönünde kayan küçük toplar ----------
+  // Hız akımla artar. Kısa devre yolunda toplar kırmızı, sık ve çok hızlıdır; yol kırmızı yanıp söner.
+  const FLOW_MAX = 900;
+  const flowOk = new THREE.InstancedMesh(new THREE.SphereGeometry(2, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd60a' }), FLOW_MAX);
+  const flowBad = new THREE.InstancedMesh(new THREE.SphereGeometry(2.3, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff2a1a' }), FLOW_MAX);
+  [flowOk, flowBad].forEach((m) => { m.count = 0; m.frustumCulled = false; m.renderOrder = 5; scene.add(m); });
+  st.flow = []; st.flowGlow = [];
+  const LEADH = { res: 8, led: 14, cap: 12, ind: 8, vdc: 10 };
+  function buildFlow() {
+    st.flow = []; st.flowGlow = [];
+    const S = B.S;
+    if (!B.flow) return;
+    // koruma kısa devrede gücü keser; o zaman kısa devre anındaki akımlarla sadece kısa devre yolunu göster
+    const onlyShort = !S.supply.on && B.ui.short && B.ui.shortRes;
+    const res = onlyShort ? B.ui.shortRes : B.ui.res;
+    if ((!S.supply.on && !onlyShort) || !res || !res.parts) return;
+    const bad = new Set([...(B.ui.danger || []), ...((B.ui.short && B.ui.short.ids) || [])]);
+    const keep = (id) => !onlyShort || bad.has(id);
+    const add = (pts, i, hz) => {
+      if (pts.length < 2) return;
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      const len = curve.getLength();
+      if (len < 1) return;
+      const spd = (18 + 32 * Math.log10(1 + Math.abs(i) / 1e-4)) * 1.3 * (hz ? 3 : 1);
+      const n = Math.max(2, Math.min(70, Math.floor(len / (hz ? 6 : 14))));
+      st.flow.push({ samp: curve.getSpacedPoints(Math.max(8, Math.ceil(len / 2))), spd, len, n, hz });
+      if (hz) { // kısa devre yolunun etrafında yanıp sönen kırmızı parıltı
+        const g = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, Math.ceil(len / 4)), 4.2, 8, false),
+          new THREE.MeshBasicMaterial({ color: '#ff2a1a', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+        partsG.add(g); st.flowGlow.push(g);
+      }
+    };
+    // kablolar: fizikle çözülmüş eğrinin üstünden
+    st.wires.forEach((w, k) => {
+      const d = res.parts[w.id]; if (!keep(w.id) || !d || Math.abs(d.i) < 1e-5) return;
+      let pts = [...st.wirePts[k], w.b.clone().setY(1.2)];
+      if (d.i < 0) pts = pts.reverse();
+      add(pts, d.i, bad.has(w.id));
+    });
+    // iki bacaklı parçalar: bacaktan yukarı, gövdenin içinden, öbür bacaktan aşağı
+    for (const p of S.parts) {
+      if (!LEADH[p.type] || p.burnt) continue;
+      const d = res.parts[p.id]; if (!keep(p.id) || !d || Math.abs(d.i) < 1e-5) continue;
+      const fwd = p.type === 'vdc' ? d.i < 0 : d.i > 0;
+      const A = fwd ? p.a : p.b, Bq = fwd ? p.b : p.a, h = LEADH[p.type];
+      const a = new THREE.Vector3(B.hx(A.c), 1.5, B.hy(A.r)), b = new THREE.Vector3(B.hx(Bq.c), 1.5, B.hy(Bq.r));
+      add([a, a.clone().setY(h * 0.7), a.clone().lerp(b, 0.5).setY(h), b.clone().setY(h * 0.7), b], d.i, bad.has(p.id));
+    }
+    // ampermetre: akım kırmızı probdan multimetrenin içinden siyah proba geçer
+    const m = S.meter, mi = res.meter && res.meter.i;
+    // ampermetre kısa devresinde (probların kaynağa doğrudan değmesi) yol multimetrenin içinden geçer
+    if ((!onlyShort || Math.abs(mi || 0) > 0.2) && m.mode === 'A' && m.red && m.black && st.jacks && Math.abs(mi || 0) > 1e-5) {
+      const tip = (q) => new THREE.Vector3(B.hx(q.c), 3, B.hy(q.r)), top = (q) => tip(q).add(new THREE.Vector3(-10, 49, 10));
+      let pts = [tip(m.red), top(m.red), st.jacks.red.clone().setY(st.jacks.red.y + 18), st.jacks.red, st.jacks.black, st.jacks.black.clone().setY(st.jacks.black.y + 18), top(m.black), tip(m.black)];
+      if (mi < 0) pts = pts.reverse();
+      add(pts, mi, Math.abs(mi) > 0.2 || bad.has('meter'));
+    }
+  }
+  function animateFlow(t) {
+    let a = 0, b = 0;
+    const M = new THREE.Matrix4(), P = new THREE.Vector3();
+    for (const f of st.flow) {
+      const ph = ((t * f.spd) / f.len) % 1, N = f.samp.length - 1;
+      for (let k = 0; k < f.n; k++) {
+        const u = ((k / f.n + ph) % 1) * N, i0 = Math.floor(u), fr = u - i0;
+        P.copy(f.samp[i0]).lerp(f.samp[Math.min(N, i0 + 1)], fr);
+        M.makeTranslation(P.x, P.y, P.z);
+        if (f.hz) { if (b < FLOW_MAX) flowBad.setMatrixAt(b++, M); } else if (a < FLOW_MAX) flowOk.setMatrixAt(a++, M);
+      }
+    }
+    flowOk.count = a; flowBad.count = b;
+    flowOk.instanceMatrix.needsUpdate = true; flowBad.instanceMatrix.needsUpdate = true;
+    if (b) { const k = 0.5 + 0.5 * Math.sin(t * 12); flowBad.material.color.setRGB(1, 0.16 + 0.6 * k, 0.1 + 0.5 * k); }
+    for (const g of st.flowGlow) g.material.opacity = 0.15 + 0.45 * (0.5 + 0.5 * Math.sin(t * 12));
+  }
+
   // bütün kabloları birlikte çöz, sonra çiz. Kablolar ve parçalar değişmediyse eski çözümü kullan.
   function drawWires() {
     const k = JSON.stringify([st.wires.map((w) => [w.a.x, w.a.z, w.b.x, w.b.z]), st.obs]);
@@ -588,6 +664,9 @@ function init(B) {
     for (const k in probeG) probeG[k] = null;
     st.jacks = meterModel();
     Object.keys(B.PROBES).forEach((k) => probe(k));
+    buildFlow();
+    const fb = host.querySelector('#v3dFlow');
+    if (fb) { fb.setAttribute('aria-pressed', B.flow); fb.textContent = B.flow ? 'Akışı gizle' : 'Akışı göster'; }
     updatePowerBtn();
   }
 
@@ -598,7 +677,7 @@ function init(B) {
       if (!d) return 0;
       return [Math.round((d.i || 0) * 2e4), d.p > B.PMAX ? 1 : 0, d.powered ? 1 : 0, d.seg ? Object.values(d.seg).map((x) => Math.round(x * 2e4)).join() : ''];
     });
-    return JSON.stringify([B.cols(), S.parts, live, S.meter.red, S.meter.black, S.meter.mode, B.dmmRead(), S.scope.ch1, S.scope.ch2, B.ui.danger, S.supply.on]);
+    return JSON.stringify([B.cols(), S.parts, live, S.meter.red, S.meter.black, S.meter.mode, B.dmmRead(), S.scope.ch1, S.scope.ch2, B.ui.danger, S.supply.on, B.flow, !!B.ui.short]);
   }
 
   // ---------- kamera ----------
@@ -648,6 +727,7 @@ function init(B) {
     if (!t) return;
     if (t.id === 'v3dClose') { if (history.state && history.state.v3d) history.back(); else hide(); return; }
     if (t.id === 'v3dPower') { B.power(); return; }
+    if (t.id === 'v3dFlow') { B.setFlow(!B.flow); return; }
     if (t.dataset.mode) { setMode(t.dataset.mode); return; }
     const v = t.dataset.v3d;
     if (v === 'spin') { ctl.autoRotate = !ctl.autoRotate; t.setAttribute('aria-pressed', ctl.autoRotate); return; }
@@ -850,6 +930,7 @@ function init(B) {
       sp.material.opacity = 0.7 * (1 - ph);
     }
     for (const r of st.danger) r.material.opacity = 0.3 + 0.6 * (0.5 + 0.5 * Math.sin(t * 7.8));
+    animateFlow(t);
     ctl.update();
     renderer.render(scene, cam);
   }
