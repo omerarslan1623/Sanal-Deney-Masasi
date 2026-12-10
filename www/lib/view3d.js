@@ -553,11 +553,13 @@ function init(B) {
   // ---------- akış: akım yönünde kayan küçük toplar ----------
   // Hız akımla artar. Kısa devre yolunda toplar kırmızı, sık ve çok hızlıdır; yol kırmızı yanıp söner.
   const FLOW_MAX = 900;
-  const flowOk = new THREE.InstancedMesh(new THREE.SphereGeometry(2, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd60a' }), FLOW_MAX);
-  const flowBad = new THREE.InstancedMesh(new THREE.SphereGeometry(2.3, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff2a1a' }), FLOW_MAX);
+  const flowOk = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.2, 6, 18), new THREE.MeshBasicMaterial({ color: '#ffe14d' }), FLOW_MAX);
+  const flowBad = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.26, 6, 18), new THREE.MeshBasicMaterial({ color: '#ff2a1a' }), FLOW_MAX);
   [flowOk, flowBad].forEach((m) => { m.count = 0; m.frustumCulled = false; m.renderOrder = 5; scene.add(m); });
   st.flow = []; st.flowGlow = [];
-  const LEADH = { res: 8, led: 14, cap: 12, ind: 8, vdc: 10 };
+  // akış halkaları kabloyu ve parçayı dışarıdan sarar: h gövde ekseninin yüksekliği, R gövdeyi saran halkanın yarıçapı
+  const LEADH = { res: 8, led: 16, cap: 14, ind: 8, vdc: 10 };
+  const BODYR = { res: 6.6, led: 9.5, cap: 10, ind: 8.6, vdc: 13 };
   function buildFlow() {
     st.flow = []; st.flowGlow = [];
     const S = B.S;
@@ -568,14 +570,16 @@ function init(B) {
     if ((!S.supply.on && !onlyShort) || !res || !res.parts) return;
     const bad = new Set([...(B.ui.danger || []), ...((B.ui.short && B.ui.short.ids) || [])]);
     const keep = (id) => !onlyShort || bad.has(id);
-    const add = (pts, i, hz) => {
+    // rad(nokta): o noktada halkanın yarıçapı (kabloyu ya da gövdeyi dışarıdan saracak kadar)
+    const add = (pts, i, hz, rad = () => WIRE_R + 1) => {
       if (pts.length < 2) return;
       const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
       const len = curve.getLength();
       if (len < 1) return;
       const spd = (18 + 32 * Math.log10(1 + Math.abs(i) / 1e-4)) * 1.3 * (hz ? 3 : 1);
       const n = Math.max(2, Math.min(70, Math.floor(len / (hz ? 6 : 14))));
-      st.flow.push({ samp: curve.getSpacedPoints(Math.max(8, Math.ceil(len / 2))), spd, len, n, hz });
+      const samp = curve.getSpacedPoints(Math.max(8, Math.ceil(len / 2)));
+      st.flow.push({ samp, rad: samp.map(rad), spd, len, n, hz });
       if (hz) { // kısa devre yolunun etrafında yanıp sönen kırmızı parıltı
         const g = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, Math.ceil(len / 4)), 4.2, 8, false),
           new THREE.MeshBasicMaterial({ color: '#ff2a1a', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -596,7 +600,9 @@ function init(B) {
       const fwd = p.type === 'vdc' ? d.i < 0 : d.i > 0;
       const A = fwd ? p.a : p.b, Bq = fwd ? p.b : p.a, h = LEADH[p.type];
       const a = new THREE.Vector3(B.hx(A.c), 1.5, B.hy(A.r)), b = new THREE.Vector3(B.hx(Bq.c), 1.5, B.hy(Bq.r));
-      add([a, a.clone().setY(h * 0.7), a.clone().lerp(b, 0.5).setY(h), b.clone().setY(h * 0.7), b], d.i, bad.has(p.id));
+      const mid = a.clone().lerp(b, 0.5).setY(h), half = Math.min(14, a.distanceTo(b) * 0.3), R = BODYR[p.type];
+      add([a, a.clone().setY(h), mid, b.clone().setY(h), b], d.i, bad.has(p.id),
+        (q) => (Math.hypot(q.x - mid.x, q.z - mid.z) < half && q.y > h * 0.6 ? R : 1.8));
     }
     // ampermetre: akım kırmızı probdan multimetrenin içinden siyah proba geçer
     const m = S.meter, mi = res.meter && res.meter.i;
@@ -605,9 +611,10 @@ function init(B) {
       const tip = (q) => new THREE.Vector3(B.hx(q.c), 3, B.hy(q.r)), top = (q) => tip(q).add(new THREE.Vector3(-10, 49, 10));
       let pts = [tip(m.red), top(m.red), st.jacks.red.clone().setY(st.jacks.red.y + 18), st.jacks.red, st.jacks.black, st.jacks.black.clone().setY(st.jacks.black.y + 18), top(m.black), tip(m.black)];
       if (mi < 0) pts = pts.reverse();
-      add(pts, mi, Math.abs(mi) > 0.2 || bad.has('meter'));
+      add(pts, mi, Math.abs(mi) > 0.2 || bad.has('meter'), () => 3);
     }
   }
+  const Z = new THREE.Vector3(0, 0, 1), TQ = new THREE.Quaternion(), TS = new THREE.Vector3(), TD = new THREE.Vector3();
   function animateFlow(t) {
     let a = 0, b = 0;
     const M = new THREE.Matrix4(), P = new THREE.Vector3();
@@ -615,8 +622,14 @@ function init(B) {
       const ph = ((t * f.spd) / f.len) % 1, N = f.samp.length - 1;
       for (let k = 0; k < f.n; k++) {
         const u = ((k / f.n + ph) % 1) * N, i0 = Math.floor(u), fr = u - i0;
-        P.copy(f.samp[i0]).lerp(f.samp[Math.min(N, i0 + 1)], fr);
-        M.makeTranslation(P.x, P.y, P.z);
+        const i1 = Math.min(N, i0 + 1);
+        P.copy(f.samp[i0]).lerp(f.samp[i1], fr);
+        // halka akış yönüne dik durur (yolu sarar)
+        TD.subVectors(f.samp[Math.min(N, i0 + 2)], f.samp[Math.max(0, i0 - 1)]);
+        if (TD.lengthSq() < 1e-6) TD.set(0, 1, 0);
+        TQ.setFromUnitVectors(Z, TD.normalize());
+        const r = f.rad[i0] + (f.rad[i1] - f.rad[i0]) * fr;
+        M.compose(P, TQ, TS.set(r, r, r));
         if (f.hz) { if (b < FLOW_MAX) flowBad.setMatrixAt(b++, M); } else if (a < FLOW_MAX) flowOk.setMatrixAt(a++, M);
       }
     }
