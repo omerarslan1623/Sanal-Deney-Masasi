@@ -118,9 +118,11 @@ export function solveWires(wires, obstacles, iters = 40) {
 // cables: [{ pts: Vector3[] (dinlenme şekli), r: yarıçap }]  ilk iki ve son iki nokta sabit
 // fixed: devre kablolarının çözülmüş noktaları (prob kabloları bunları itmez, sadece onlardan kaçar)
 // Sonraki kablo öncekinin üstünden geçer.
+// Hız için: devre kablosu noktaları bir ızgaraya konur (her nokta sadece yanındaki hücrelere bakar),
+// prob kabloları 8 noktalık parçalara bölünür, sadece kutuları değen parçalar karşılaştırılır.
 export function solveCables(cables, fixed, obstacles, iters = 40) {
   const P = [], REST = [], FREE = [], RAD = [], ranges = [];
-  cables.forEach((c) => {
+  cables.forEach((c, ci) => {
     const s = P.length, n = c.pts.length;
     c.pts.forEach((q, i) => { P.push(q.clone()); REST.push(q); RAD.push(c.r); FREE.push(i > 1 && i < n - 2 ? 1 : 0); });
     ranges.push([s, P.length]);
@@ -128,7 +130,16 @@ export function solveCables(cables, fixed, obstacles, iters = 40) {
   const N = P.length;
   if (!N) return [];
   const FR = WIRE_R, off = new THREE.Vector3(), avg = new THREE.Vector3(), d = new THREE.Vector3();
-  const fx = fixed || [];
+  const maxR = Math.max(...RAD), DF = maxR + FR + 0.4, CS = DF;
+  // devre kablosu noktaları için ızgara
+  const grid = new Map(), key = (x, y, z) => x * 73856093 ^ y * 19349663 ^ z * 83492791;
+  for (const w of fixed || []) {
+    const k = key(Math.floor(w.x / CS), Math.floor(w.y / CS), Math.floor(w.z / CS));
+    let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(w);
+  }
+  const CH = [];
+  ranges.forEach(([s, e], ci) => { for (let i = s; i < e; i += 8) CH.push({ c: ci, s: i, e: Math.min(e, i + 8) }); });
+  const DM = 2 * maxR + 0.4;
   for (let it = 0; it < iters; it++) {
     let moved = 0;
     // 1) şekil hafızası + yumuşatma
@@ -141,40 +152,55 @@ export function solveCables(cables, fixed, obstacles, iters = 40) {
         P[i].copy(REST[i]).add(off);
       }
     }
-    // 2) prob kablosu - prob kablosu
-    for (let a = 0; a < ranges.length; a++) for (let b = a + 1; b < ranges.length; b++) {
-      const [s1, e1] = ranges[a], [s2, e2] = ranges[b];
-      for (let i = s1; i < e1; i++) for (let j = s2; j < e2; j++) {
-        const mi = FREE[i], mj = FREE[j];
-        if (!mi && !mj) continue;
-        const D = RAD[i] + RAD[j] + 0.4;
-        d.subVectors(P[j], P[i]);
-        if (Math.abs(d.x) >= D || Math.abs(d.y) >= D || Math.abs(d.z) >= D) continue;
-        const L2 = d.lengthSq();
-        if (L2 >= D * D) continue;
-        const L = Math.sqrt(L2);
-        if (L < 1e-4) d.set(0, 1, 0); else d.divideScalar(L);
-        d.y += 0.35; d.normalize(); // sonraki kablo üste çıkmaya meyilli
-        const c = (D - L) / (mi + mj);
-        if (c > moved) moved = c;
-        P[i].addScaledVector(d, -c * mi);
-        P[j].addScaledVector(d, c * mj);
+    // 2) prob kablosu - prob kablosu (parça kutuları değenler)
+    if (ranges.length > 1) {
+      for (const ch of CH) {
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+        for (let i = ch.s; i < ch.e; i++) { const q = P[i]; if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; if (q.z < z0) z0 = q.z; if (q.z > z1) z1 = q.z; }
+        ch.x0 = x0 - DM; ch.x1 = x1; ch.y0 = y0 - DM; ch.y1 = y1; ch.z0 = z0 - DM; ch.z1 = z1;
+      }
+      for (let c1 = 0; c1 < CH.length; c1++) {
+        const A = CH[c1];
+        for (let c2 = c1 + 1; c2 < CH.length; c2++) {
+          const Bc = CH[c2];
+          if (Bc.c === A.c || A.x0 > Bc.x1 || Bc.x0 > A.x1 || A.y0 > Bc.y1 || Bc.y0 > A.y1 || A.z0 > Bc.z1 || Bc.z0 > A.z1) continue;
+          for (let i = A.s; i < A.e; i++) for (let j = Bc.s; j < Bc.e; j++) {
+            const mi = FREE[i], mj = FREE[j];
+            if (!mi && !mj) continue;
+            const D = RAD[i] + RAD[j] + 0.4;
+            d.subVectors(P[j], P[i]);
+            const L2 = d.lengthSq();
+            if (L2 >= D * D) continue;
+            const L = Math.sqrt(L2);
+            if (L < 1e-4) d.set(0, 1, 0); else d.divideScalar(L);
+            d.y += 0.35; d.normalize(); // sonraki kablo üste çıkmaya meyilli
+            const c = (D - L) / (mi + mj);
+            if (c > moved) moved = c;
+            P[i].addScaledVector(d, -c * mi);
+            P[j].addScaledVector(d, c * mj);
+          }
+        }
       }
     }
     // 3) devre kabloları, parçalar ve breadboard: prob kablosu kenara ya da üste kaçar
     for (let i = 0; i < N; i++) {
       if (!FREE[i]) continue;
       const q = P[i], D = RAD[i] + FR + 0.4;
-      for (const w of fx) {
-        d.subVectors(q, w);
-        if (Math.abs(d.x) >= D || Math.abs(d.y) >= D || Math.abs(d.z) >= D) continue;
-        const L2 = d.lengthSq();
-        if (L2 >= D * D) continue;
-        const L = Math.sqrt(L2);
-        if (L < 1e-4) d.set(0, 1, 0); else d.divideScalar(L);
-        d.y += 0.35; d.normalize();
-        q.addScaledVector(d, D - L);
-        if (D - L > moved) moved = D - L;
+      if (grid.size) {
+        const gx = Math.floor(q.x / CS), gy = Math.floor(q.y / CS), gz = Math.floor(q.z / CS);
+        for (let ax = -1; ax <= 1; ax++) for (let ay = -1; ay <= 1; ay++) for (let az = -1; az <= 1; az++) {
+          const cell = grid.get(key(gx + ax, gy + ay, gz + az)); if (!cell) continue;
+          for (const w of cell) {
+            d.subVectors(q, w);
+            const L2 = d.lengthSq();
+            if (L2 >= D * D) continue;
+            const L = Math.sqrt(L2);
+            if (L < 1e-4) d.set(0, 1, 0); else d.divideScalar(L);
+            d.y += 0.35; d.normalize();
+            q.addScaledVector(d, D - L);
+            if (D - L > moved) moved = D - L;
+          }
+        }
       }
       const E = RAD[i] + 0.3;
       for (const o of obstacles) {
