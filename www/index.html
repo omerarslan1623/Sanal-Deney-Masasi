@@ -76,6 +76,7 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .slist li{display:flex;align-items:stretch;gap:6px}
 .sopen{flex:1;text-align:left;min-height:56px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);cursor:pointer;display:grid}
 .sopen b{font-size:16px;overflow-wrap:anywhere}.sopen small{color:var(--mute);font-size:13px}
+.sbar{display:flex;flex-wrap:wrap;gap:8px}.sbar .btn{display:inline-flex;align-items:center;gap:7px}.sbar svg{width:18px;height:18px;flex:none}
 .sdel{flex:none;width:48px;border-radius:12px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-size:22px;line-height:1;color:#ffb4a6}
 .sempty{color:var(--mute)}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
@@ -157,7 +158,13 @@ svg.selecting .parts .hit{pointer-events:stroke;cursor:grab}svg.selecting .parts
 .smoke circle:nth-child(2){animation-delay:.8s}.smoke circle:nth-child(3){animation-delay:1.6s}
 @keyframes rise{0%{opacity:.7;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(4px,-22px) scale(1.6)}}
 @media(prefers-reduced-motion:reduce){.smoke circle,.danger .glowring{animation:none}}
-.tools{display:flex;flex-wrap:wrap;gap:6px}
+.tools{display:grid;gap:10px}
+.tgrp{display:grid;gap:6px;padding:8px 10px 10px;border-radius:14px;background:rgba(0,0,0,.16);border:1px solid var(--line)}
+.tglab{font-size:13px;font-weight:600;color:var(--mute)}
+.tgb{display:flex;flex-wrap:wrap;gap:6px}
+.d3sel{display:inline-flex;gap:8px;align-items:center}
+.selgrp{display:inline-flex;gap:5px;visibility:hidden}.selgrp.on{visibility:visible}
+.selgrp .btn{display:inline-flex;align-items:center;gap:5px;padding:0 9px;font-size:14px}.selgrp svg{width:16px;height:16px;flex:none}
 button,select{font:inherit;color:inherit}
 .tool,.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-weight:600;font-size:15px}
 .tool[aria-pressed=true]{background:#fff;color:#123047;border-color:#fff}
@@ -258,6 +265,48 @@ h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 .fold[open] .fsum{display:none}
 .shelf{border-radius:14px;padding:4px 14px;background:rgba(0,0,0,.18);border:1px solid var(--line);margin-top:8px}
 .shelf[open]{padding-bottom:14px}
+.shelves{display:grid;gap:8px;margin-top:8px}
+.lrow{display:flex;gap:8px;align-items:flex-start}
+.lrow>.lshelf{flex:1;min-width:0;margin-top:0}
+.lshare{flex:none;display:grid;place-items:center;width:40px;height:40px;margin-top:9px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:transparent;color:var(--mute);cursor:pointer;padding:0}
+.lshare:hover{color:var(--ink);border-color:rgba(255,255,255,.4)}
+.lshare svg{width:20px;height:20px}
+.lshopts{display:grid;gap:8px}
+.lshopts .btn{display:flex;align-items:center;justify-content:flex-start;gap:10px}
+.lshopts .btn svg{width:20px;height:20px;flex:none}
+#lshDlg .mbox{overflow:auto}
+#lshBox{width:min(100%,260px);flex:none}
+.lshopts .btn[aria-pressed=true]{border-color:var(--acc,#7cc4ff)}
+.lshelf.editing{border-color:#7cc4ff;background:rgba(124,196,255,.08)}
+.ledit{min-height:36px;padding:0 12px;font-size:14px;flex:none}
+.ledit[aria-pressed=true]{background:#7cc4ff;color:#123047;border-color:#7cc4ff}
+.ledbody{display:grid;gap:10px}
+.lrename{display:inline-flex;align-items:center;gap:7px;justify-self:start}.lrename svg{width:17px;height:17px}
+.litems{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.litems li{display:flex;align-items:center;gap:4px;padding:2px 4px 2px 6px;border-radius:10px;background:var(--chip);border:1px solid var(--line);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.lgrip{width:20px;height:20px;flex:none;color:var(--mute)}
+.liname{flex:1;min-width:0;text-align:left;min-height:44px;background:none;border:0;color:inherit;font:inherit;font-size:15px;font-weight:600;cursor:pointer;padding:0 6px;overflow-wrap:anywhere}
+.lix{flex:none;width:44px;height:40px;border-radius:8px;border:0;background:rgba(229,72,77,.2);color:#ffc9ca;font-size:24px;line-height:1;cursor:pointer}
+.ldelb{background:rgba(229,72,77,.22);border-color:rgba(255,120,124,.6);color:#ffc9ca}
+.lhint{font-size:13.5px;margin:0}
+.ldrag{position:relative;z-index:5;box-shadow:0 12px 26px rgba(0,0,0,.5);cursor:grabbing}
+.lshift{transition:transform .15s ease}
+body.lsorting{user-select:none;-webkit-user-select:none}
+.lnew{display:grid;place-items:center;min-height:54px;border:2px dashed rgba(255,255,255,.32);border-radius:14px;background:transparent;color:var(--mute);font-size:30px;font-weight:400;line-height:1;cursor:pointer}
+.lpick{display:inline-grid;place-items:center;width:44px;height:44px;border:2px dashed rgba(255,255,255,.32);border-radius:10px;background:transparent;color:var(--mute);font-size:24px;line-height:1;cursor:pointer;padding:0;flex:none}
+.lpick:hover{border-color:rgba(255,255,255,.6);color:var(--ink)}
+.ledbody>.lpick{justify-self:start}
+.chkbox{display:grid;gap:6px;max-height:min(40vh,300px);overflow-y:auto;overscroll-behavior:contain}
+.chkbox[hidden]{display:none}
+.chk{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);cursor:pointer}
+.chk input{width:22px;height:22px;flex:none;accent-color:#7cc4ff;margin:0}
+.chk span{display:grid;min-width:0}.chk b{font-size:15px;overflow-wrap:anywhere}.chk small{color:var(--mute);font-size:13px}
+.chk:has(input:checked){border-color:#7cc4ff;background:rgba(124,196,255,.14)}
+.mact .ladd{margin-right:auto;background:rgba(124,196,255,.12);border-color:rgba(124,196,255,.5);color:#cfe8ff}
+.lnew:hover{border-color:rgba(255,255,255,.6);color:var(--ink)}
+.lrestore{justify-self:start;background:rgba(255,255,255,.05);border-style:dashed;font-size:14px}
+@media(prefers-reduced-motion:reduce){.lshift{transition:none}}
+
 .shelf>summary h3{color:var(--ink);font-size:16px}
 .edcard{background:#fff;border-radius:14px;padding:6px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
 #edSvg{display:block;width:100%;height:auto;max-height:78vh;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -474,12 +523,13 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
 <main>
   <div class="boardwrap">
     <div class="board" id="boardBox"><svg id="bb" viewBox="0 0 826 348" role="img" aria-label="Breadboard"></svg></div>
-    <div class="opts"><span class="hint" style="margin:0">Breadboard:</span><span class="seg" id="colsSeg"></span><span class="swipe" id="swipe">Tamamını görmek için yana kaydır.</span><button class="btn" id="flowBtn" aria-pressed="false">Akışı göster</button><button class="btn open3d" id="open3d">3D görünüm</button></div>
+    <div class="opts"><span class="hint" style="margin:0">Breadboard:</span><span class="seg" id="colsSeg"></span><span class="swipe" id="swipe">Tamamını görmek için yana kaydır.</span><button class="btn" id="flowBtn" aria-pressed="false">Akışı göster</button><span class="d3sel"><button class="btn open3d" id="open3d">3D görünüm</button><span class="selgrp" id="selBar" aria-hidden="true"><button class="btn" id="delSel" tabindex="-1" aria-label="Seçileni sil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M10 6V4h4v2M7 6l1 14h8l1-14"/></svg>Sil</button><button class="btn" id="clrSel" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Seçimi temizle</button></span></span></div>
   </div>
   <section class="left">
     <div class="acts">
       <button class="btn" id="undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Geri al</button>
       <button class="btn" id="redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Yinele</button>
+      <button class="btn" id="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M10 6V4h4v2M7 6l1 14h8l1-14M10.5 10v6M13.5 10v6"/></svg>Tümünü temizle</button>
     </div>
     <details class="fold anl" id="foldAnl"><summary><h3>Analiz araçları</h3><small class="anlsub">Doğruluk tablosu, ölçüm, zamanlama, Kirchhoff, şema, rapor</small><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div class="acts">
@@ -523,9 +573,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
       </details>
     </div>
     <div>
-      <details class="fold shelf" id="foldP1"><summary><h3>Hazır örnekler: elektrik devreleri</h3><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="presets" id="presets"></div></details>
-      <details class="fold shelf" id="foldP2"><summary><h3>Hazır örnekler: sayısal mantık</h3><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="presets" id="presets2"></div></details>
-      <details class="fold shelf" id="foldP3"><summary><h3>Hazır örnekler: Sena Hoca Lab</h3><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="presets" id="presets3"></div></details>
+      <div class="shelves" id="shelves"></div>
     </div>
   </section>
 </main>
@@ -546,28 +594,54 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <h2 id="saveT">Devreyi kaydet</h2>
   <label for="saveName">Devrenin adı</label>
   <input type="text" id="saveName" maxlength="60" autocomplete="off" placeholder="Örneğin: 3 Aralık VE kapısı devresi">
-  <div class="mact"><button type="button" class="btn" data-close>Vazgeç</button><button type="submit" class="btn pri">Kaydet</button></div>
+  <div class="chkbox" id="saveLists" hidden></div>
+  <div class="mact"><button type="button" class="btn ladd" id="saveToList" aria-expanded="false" aria-controls="saveLists">+ Listeye ekle</button><button type="button" class="btn" data-close>Vazgeç</button><button type="submit" class="btn pri">Kaydet</button></div>
 </form></div>
 <div class="modal" id="listDlg" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="listT">
   <h2 id="listT">Kayıtlı devreler</h2>
-  <button type="button" class="btn" id="scanOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 12h10"/></svg>Kare kodla devre aç</button>
+  <div class="sbar"><button type="button" class="btn" id="scanOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 12h10"/></svg>Kare kodla aç</button><button type="button" class="btn" id="sShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Devre paylaş</button></div>
   <ul class="slist" id="slist"></ul>
   <div class="mact"><button type="button" class="btn" data-close>Kapat</button></div>
 </div></div>
 <div class="modal" id="shareDlg" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="shareT">
   <h2 id="shareT">Devreyi paylaş</h2>
   <div class="qrbox" id="qrBox"></div>
-  <p id="shareInfo">Arkadaşın Sanal Deney Masası'nda “Kayıtlı devreler”, sonra “Kare kodla devre aç”a dokunup bu kodu okutsun. Devre onun masasına aynen gelir.</p>
+  <p id="shareInfo">Arkadaşın Sanal Deney Masası'nda “Kayıtlı devreler”, sonra “Kare kodla aç”a dokunup bu kodu okutsun. Devre onun masasına aynen gelir.</p>
   <div class="mact"><button type="button" class="btn" id="shareSend">Bağlantıyı gönder</button><button type="button" class="btn" data-close>Kapat</button></div>
 </div></div>
 <div class="modal" id="scanDlg" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="scanT">
-  <h2 id="scanT">Kare kodla devre aç</h2>
+  <h2 id="scanT">Kare kodla aç</h2>
   <div class="scanbox" id="scanBox"><video id="scanVid" playsinline muted></video><i aria-hidden="true"></i></div>
   <p id="scanMsg">Kamera açılıyor…</p>
   <label for="scanTxt">Ya da sana gönderilen bağlantıyı buraya yapıştır</label>
   <textarea id="scanTxt" rows="2" autocomplete="off" spellcheck="false" placeholder="https://…?d=…"></textarea>
   <div class="mact"><button type="button" class="btn" id="scanGo">Aç</button><button type="button" class="btn" data-close>Kapat</button></div>
 </div></div>
+<div class="modal" id="spickDlg" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="spickT">
+  <h2 id="spickT">Paylaşılacak devreyi seç</h2>
+  <ul class="slist" id="spickList"></ul>
+  <div class="mact"><button type="button" class="btn" data-close>Vazgeç</button></div>
+</div></div>
+<div class="modal" id="lshDlg" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="lshT">
+  <h2 id="lshT">Listeyi paylaş</h2>
+  <p id="lshP"></p>
+  <div class="lshopts" id="lshOpts"><button type="button" class="btn" id="lshLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Bağlantı olarak gönder</button><button type="button" class="btn" id="lshQr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg>Kare kod göster</button></div>
+  <div class="qrbox" id="lshBox" hidden></div>
+  <p class="hint" id="lshInfo" hidden></p>
+  <div class="mact"><button type="button" class="btn" data-close>Kapat</button></div>
+</div></div>
+<div class="modal" id="pickDlg" hidden><form class="mbox" id="pickForm" role="dialog" aria-modal="true" aria-labelledby="pickT">
+  <h2 id="pickT">Kayıtlı devrelerden ekle</h2>
+  <p id="pickP"></p>
+  <div class="chkbox" id="pickList"></div>
+  <div class="mact"><button type="button" class="btn" data-close>Vazgeç</button><button type="submit" class="btn pri" id="pickOk">Ekle</button></div>
+</form></div>
+<div class="modal" id="askDlg" hidden><form class="mbox" id="askForm" role="dialog" aria-modal="true" aria-labelledby="askT">
+  <h2 id="askT"></h2>
+  <p id="askP"></p>
+  <input type="text" id="askIn" maxlength="60" autocomplete="off" aria-labelledby="askT">
+  <div class="mact"><button type="button" class="btn" id="askNo">Vazgeç</button><button type="submit" class="btn pri" id="askOk"></button></div>
+</form></div>
 <div class="modal" id="delDlg" hidden><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="delT" aria-describedby="delP">
   <h2 id="delT">Devreyi sil</h2>
   <p id="delP"></p>
@@ -1305,6 +1379,7 @@ const TICON={
 };
 const tIcon=k=>`<svg class="ticon" viewBox="0 0 24 18" aria-hidden="true">${TICON[k]||''}</svg>`;
 const TOOLS=[['select','Seç'],['wire','Kablo'],['res','Direnç'],['led','LED'],['cap','Kondansatör'],['ind','Bobin'],['vdc','DC kaynak'],['sig','Sinyal jeneratörü'],['ic','Entegre'],['seg','Display'],['sw','Giriş anahtarı'],['red','Kırmızı uç','#e0452b'],['black','Siyah uç','#222'],['ch1','CH1','#f2c230'],['ch2','CH2','#22c3e6']];
+const TGROUPS=[['Seçim',['select']],['Parçalar',['wire','res','led','cap','ind']],['Kaynaklar ve girişler',['vdc','sig','sw']],['Entegre ve display',['ic','seg']],['Ölçü uçları',['red','black','ch1','ch2']]];
 const PROBES={red:['#d8321f','+'],black:['#1c1c1c','COM'],ch1:['#d9a400','CH1'],ch2:['#139fc0','CH2']};
 const probeObj=k=>k==='ch1'||k==='ch2'?S.scope:S.meter;
 const getProbe=k=>probeObj(k)[k];
@@ -2030,7 +2105,11 @@ function render(){
   $('undo').disabled=!H.past.length;$('redo').disabled=!H.future.length;
   $('colsSeg').innerHTML=`<button data-cols="30" aria-pressed="${COLS===30}">Yarım boy, 30 sütun</button><button data-cols="60" aria-pressed="${COLS===60}">Tam boy, 60 sütun</button>`;
   $('swipe').classList.toggle('always',COLS===60);
-  $('tools').innerHTML=TOOLS.map(([k,l,c])=>`<button class="tool" data-tool="${k}" aria-pressed="${ui.tool===k}">${tIcon(k)}${l}</button>`).join('')+`<button class="tool" id="clear">${tIcon('clear')}Tümünü temizle</button>`;
+  const tb=k=>{const l=TOOLS.find(x=>x[0]===k)[1];return `<button class="tool" data-tool="${k}" aria-pressed="${ui.tool===k}">${tIcon(k)}${l}</button>`};
+  const mb=`<button class="tool" id="multi" aria-pressed="${ui.tool==='select'&&ui.multi}"><svg class="ticon" viewBox="0 0 24 18" aria-hidden="true"><rect x="3" y="2" width="12" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2"/><rect x="9" y="7" width="12" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Çoklu seçim</button>`;
+  $('tools').innerHTML=TGROUPS.map(([lab,keys])=>`<div class="tgrp"><span class="tglab">${lab}</span><div class="tgb">${keys.map(tb).join('')}${keys[0]==='select'?mb:''}</div></div>`).join('');
+  // seçim düğmelerinin yeri hep ayrılı: seçim yokken görünmez, böylece hiçbir şey kaymaz
+  {const sn=ui.ss.size,sb=$('selBar');sb.classList.toggle('on',!!sn);sb.setAttribute('aria-hidden',!sn);sb.querySelectorAll('button').forEach(b=>b.tabIndex=sn?0:-1)}
   let o='';
   if(ui.tool==='wire')o=`<span class="hint" style="margin:0">Kablo rengi:</span>`+['auto',...WNAMES.map(w=>w[0])].map(c=>wswatch(c,ui.wireCol===c,'data-wcol')).join('');
   if(ui.tool==='res')o=`<label for="resv">Değer</label><select id="resv">${RESV.map(v=>`<option value="${v}" ${v===ui.resVal?'selected':''}>${fmtR(v)}</option>`).join('')}</select>`;
@@ -2041,7 +2120,6 @@ function render(){
   if(ui.tool==='ind')o=`<label for="indv">Değer</label><select id="indv">${LV.map(v=>`<option value="${v}" ${v===ui.indVal?'selected':''}>${fmtL(v)}</option>`).join('')}</select>`;
   if(ui.tool==='vdc')o=`<label for="vdcv">Gerilim</label><select id="vdcv">${VDCV.map(v=>`<option value="${v}" ${v===ui.vdcVal?'selected':''}>${t2(v)} V</option>`).join('')}</select>`;
   if(ui.tool==='cap')o=`<label for="capv">Değer</label><select id="capv">${CAPV.map(v=>`<option value="${v}" ${v===ui.capVal?'selected':''}>${fmtC(v)}</option>`).join('')}</select>`;
-  if(ui.tool==='select')o=`<button class="btn" id="multi" aria-pressed="${ui.multi}">Çoklu seçim: ${ui.multi?'açık':'kapalı'}</button>`+(ui.ss.size?`<button class="btn" id="delSel">${ui.ss.size>1?ui.ss.size+' parçayı sil':'Seçileni sil'}</button><button class="btn" id="clrSel">Seçimi temizle</button>`:'');
   $('opts').innerHTML=o;$('opts').style.display=o?'flex':'none';
   $('hint').textContent=ui.multi&&ui.tool==='select'&&!D?'Çoklu seçim açık: dokunduğun parça seçime eklenir, tekrar dokunursan çıkar. Boş yerden sürükleyerek çerçeve çizip içindekileri de seçebilirsin.':D?(D.valid?'Bırakmak istediğin yere sürükle, sonra parmağını kaldır.':'Buraya bırakılamaz: delikler dolu ya da breadboard’ın dışı.'):ui.pending?'Şimdi ikinci deliğe dokun. Vazgeçmek için aynı deliğe tekrar dokun.':HINTS[ui.tool];
   renderMsgs();renderPsu();renderDmm();renderInfo();drawScope();
@@ -2079,7 +2157,7 @@ function renderInfo(){
   const el=$('info');
   if(ui.ss.size>1){
     const cnt={};S.parts.filter(q=>ui.ss.has(q.id)).forEach(q=>{const k={wire:'kablo',res:'direnç',led:'LED',ic:'entegre',sw:'anahtar',cap:'kondansatör',seg:'display',ind:'bobin',vdc:'DC kaynak',sig:'sinyal jeneratörü'}[q.type];cnt[k]=(cnt[k]||0)+1});
-    el.innerHTML=`<h3>${ui.ss.size} parça seçili</h3><p class="hint">${Object.entries(cnt).map(([k,n])=>n+' '+k).join(', ')}</p><div class="opts" style="margin-top:10px"><button class="btn" id="delSel">Seçilenleri sil</button><button class="btn" id="clrSel">Seçimi temizle</button></div><p class="hint" style="font-size:14px;margin-top:8px">Seçili parçalardan birini sürüklersen hepsi birlikte taşınır.</p>`;return;
+    el.innerHTML=`<h3>${ui.ss.size} parça seçili</h3><p class="hint">${Object.entries(cnt).map(([k,n])=>n+' '+k).join(', ')}</p><p class="hint" style="font-size:14px;margin-top:8px">Seçili parçalardan birini sürüklersen hepsi birlikte taşınır.</p>`;return;
   }
   const p=S.parts.find(q=>q.id===ui.sel);
   if(!p){el.innerHTML='<h3>Parça bilgisi</h3><p class="hint">Seç aracıyla breadboard’daki bir parçaya dokun. Gerilim, akım ve güç burada görünür.</p>';return}
@@ -2261,10 +2339,200 @@ const PRESETS2=[
     P('res',[10,8],[10,10],{value:1000}),P('led',[8,10],[8,11],{color:'red',label:'TOPLAM'}),P('wire',[11,11],[13,11],{col:'#2b2b2b'}),
     P('res',[8,23],[8,28],{value:1000}),P('led',[9,28],[9,29],{color:'yellow',label:'ELDE'}),P('wire',[11,29],[13,29],{col:'#2b2b2b'})]})]
 ];
-const pbtn=(arr,key)=>arr.map(([l],i)=>`<button class="btn" data-${key}="${i}">${l}</button>`).join('');
 PRESETS2.push(...DENEYLER);
 {const d4=PRESETS2.splice(4,1)[0];d4[0]='Deney 4: Tam toplayıcı';PRESETS2.splice(4+DENEY3.length,0,d4)}
-$('presets').innerHTML=pbtn(PRESETS,'pre');$('presets2').innerHTML=pbtn(PRESETS2,'pre2');$('presets3').innerHTML=pbtn(SENA,'pre3');
+function loadPreset(pr){const prot=S.protect;S=DEF();S.protect=prot;S.cols=pr.cols||30;setCols(S.cols);
+  pr.parts.forEach(p=>{p.id=S.nid++;S.parts.push(p)});if(pr.meter)S.meter=pr.meter;S.supply.on=true;if(pr.supply)Object.assign(S.supply,pr.supply);if(pr.scope)Object.assign(S.scope,pr.scope);scBuf.length=0;setSel([]);ui.tool='select';ui.strip=null;commit();$('boardBox').scrollLeft=0;
+  $('bb').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});}
+// ---- devre listeleri: hazır örnekler ve kullanıcının listeleri ----
+// Uygulamayla gelen listeler (BUILTIN) koddan okunur. Kullanıcı birini düzenleyene kadar güncellemeleri olduğu gibi alır.
+// Düzenlenen hazır liste kendi kopyasına döner; sonradan koda eklenen örnekler bu kopyanın sonuna kendiliğinden eklenir.
+// Hazır devreler adla (ref: "liste|ad") tutulur, kullanıcının eklediği devreler verisiyle (d) tutulur.
+const LKEY='sanal-deney-listeler',LOPENKEY='sanal-deney-liste-acik';
+const BUILTIN=[{key:'p1',title:'Hazır örnekler: elektrik devreleri',items:PRESETS},{key:'p2',title:'Hazır örnekler: sayısal mantık',items:PRESETS2},{key:'p3',title:'Hazır örnekler: Sena Hoca Lab',items:SENA}];
+const escH=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const luid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const bOf=k=>BUILTIN.find(b=>b.key===k);
+const bItems=b=>b.items.map(([n])=>({id:b.key+'|'+n,n,r:b.key+'|'+n}));
+function loadLM(){
+  let m=null;try{m=JSON.parse(localStorage.getItem(LKEY))}catch(e){}
+  if(!m||!Array.isArray(m.lists))m={lists:BUILTIN.map(b=>({id:b.key,b:b.key,ed:false})),gone:[]};
+  if(!Array.isArray(m.gone))m.gone=[];
+  m.lists=m.lists.filter(l=>l&&l.id&&(!l.b||bOf(l.b)));
+  for(const b of BUILTIN)if(!m.lists.some(l=>l.b===b.key)&&!m.gone.includes(b.key))m.lists.push({id:b.key,b:b.key,ed:false});
+  for(const l of m.lists){
+    if(!Array.isArray(l.items))l.items=[];
+    if(!l.b||!l.ed)continue;
+    if(!Array.isArray(l.known))l.known=l.items.map(i=>i.r).filter(Boolean);
+    for(const it of bItems(bOf(l.b)))if(!l.known.includes(it.r)){l.items.push(it);l.known.push(it.r)}
+  }
+  return m;
+}
+let LM=loadLM();
+const saveLM=()=>{try{localStorage.setItem(LKEY,JSON.stringify(LM));return true}catch(e){toast('Kaydedilemedi, telefonda yer kalmamış olabilir');return false}};
+const lTitle=l=>l.t||(l.b?bOf(l.b).title:'Liste');
+const lItems=l=>(l.b&&!l.ed?bItems(bOf(l.b)):l.items).filter(i=>resolveItem(i));
+const lById=id=>LM.lists.find(l=>l.id===id);
+// hazır listeyi düzenlemeden önce kendi kopyasına çevirir
+function materialize(l){if(l.b&&!l.ed){l.items=bItems(bOf(l.b));l.known=l.items.map(i=>i.r);l.ed=true}}
+function resolveItem(it){
+  if(!it)return null;
+  if(it.r){const k=it.r.slice(0,it.r.indexOf('|')),n=it.r.slice(it.r.indexOf('|')+1),b=bOf(k),e=b&&b.items.find(x=>x[0]===n);return e?{fn:e[1]}:null}
+  return it.d&&Array.isArray(it.d.parts)?{d:it.d}:null;
+}
+function openItem(it){
+  const x=resolveItem(it);if(!x){toast('Bu devre artık bulunamıyor');return}
+  if(x.fn){loadPreset(x.fn());return}
+  const prot=S.protect;S=Object.assign(DEF(),JSON.parse(JSON.stringify(x.d)));S.protect=prot;setCols(S.cols);scBuf.length=0;setSel([]);ui.tool='select';ui.pending=null;ui.strip=null;commit();$('boardBox').scrollLeft=0;
+  $('bb').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+  toast('“'+it.n+'” açıldı');
+}
+const LS={edit:null,open:new Set()};
+{let o=null;try{o=JSON.parse(localStorage.getItem(LOPENKEY))}catch(e){}
+  if(Array.isArray(o))o.forEach(x=>LS.open.add(x));
+  else{let st={};try{st=JSON.parse(localStorage.getItem('sanal-deney-bolumler'))||{}}catch(e){}[['foldP1','p1'],['foldP2','p2'],['foldP3','p3']].forEach(([f,k])=>{if(st[f])LS.open.add(k)})}}
+const saveOpen=()=>{try{localStorage.setItem(LOPENKEY,JSON.stringify([...LS.open]))}catch(e){}};
+const LCHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const SHAREI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+const GRIP='<svg class="lgrip" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+const PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
+function editBody(l,items){
+  return `<div class="ledbody">
+    <button type="button" class="btn lrename" data-lren="${escH(l.id)}">${PEN}Listenin adını değiştir</button>
+    ${items.length?`<ul class="litems" data-lul="${escH(l.id)}">${items.map(i=>`<li data-iid="${escH(i.id)}">${GRIP}<button type="button" class="liname" data-iren="${escH(i.id)}">${escH(i.n)}</button><button type="button" class="lix" data-idel="${escH(i.id)}" aria-label="${escH(i.n)} devresini listeden sil">×</button></li>`).join('')}</ul>
+    <p class="hint lhint">Devrenin adını değiştirmek için adına dokun. Sırasını değiştirmek için basılı tut ve sürükle.</p>`:'<p class="hint">Bu liste boş.</p>'}
+    <button type="button" class="lpick" data-lpick="${escH(l.id)}" aria-label="Kayıtlı devrelerden bu listeye ekle" title="Kayıtlı devrelerden ekle"><span aria-hidden="true">+</span></button>
+    <div class="opts">${l.b&&(l.ed||l.t)?`<button type="button" class="btn" data-lreset="${escH(l.id)}">Varsayılana dön</button>`:''}<button type="button" class="btn ldelb" data-ldel="${escH(l.id)}">Listeyi sil</button></div>
+  </div>`;
+}
+function renderShelves(){
+  if(LS.edit&&!lById(LS.edit))LS.edit=null;
+  const h=LM.lists.map(l=>{
+    const op=LS.open.has(l.id),ed=LS.edit===l.id,items=lItems(l);
+    const plus=`<button type="button" class="lpick" data-lpick="${escH(l.id)}" aria-label="Kayıtlı devrelerden bu listeye ekle" title="Kayıtlı devrelerden ekle"><span aria-hidden="true">+</span></button>`;
+    const body=ed?editBody(l,items):`${items.length?'':'<p class="hint">Bu liste boş. + kutusuyla kayıtlı devrelerinden ekleyebilir ya da devreyi kaydederken “Listeye ekle”yi seçebilirsin.</p>'}<div class="presets">${items.map(i=>`<button class="btn" data-lopen="${escH(l.id)}" data-iid="${escH(i.id)}">${escH(i.n)}</button>`).join('')}${plus}</div>`;
+    return `<div class="lrow" data-lrow="${escH(l.id)}"><details class="fold shelf lshelf${ed?' editing':''}" data-lid="${escH(l.id)}"${op?' open':''}><summary><h3>${escH(lTitle(l))}</h3>${op?`<button type="button" class="btn ledit" data-ledit="${escH(l.id)}" aria-pressed="${ed}">${ed?'Bitti':'Düzenle'}</button>`:''}${LCHEV}</summary>${body}</details><button type="button" class="lshare" data-lshare="${escH(l.id)}" aria-label="“${escH(lTitle(l))}” listesini paylaş" title="Paylaş">${SHAREI}</button></div>`;
+  }).join('');
+  $('shelves').innerHTML=h+`<button type="button" class="lnew" id="lNew" aria-label="Yeni liste oluştur"><span aria-hidden="true">+</span></button>`+(LM.gone.length?`<button type="button" class="btn lrestore" id="lRestore">Silinen hazır listeleri geri getir</button>`:'')+(LM.lists.length>1?'<p class="hint lhint">Listelerin sırasını değiştirmek için başlığını basılı tut ve sürükle.</p>':'');
+}
+// ad sorma ve silme onayı için tek pencere
+let askCb=null;
+function ask(o,cb){
+  $('askT').textContent=o.title;$('askP').textContent=o.text||'';$('askP').hidden=!o.text;
+  const inp=$('askIn');inp.hidden=!o.input;inp.value=o.value||'';inp.placeholder=o.placeholder||'';
+  const ok=$('askOk');ok.textContent=o.ok;ok.className='btn '+(o.danger?'dng':'pri');
+  askCb=cb;openDlg('askDlg');
+  setTimeout(()=>{if(o.input){inp.focus();inp.select()}else $('askNo').focus()},30);
+}
+$('askForm').addEventListener('submit',e=>{
+  e.preventDefault();const inp=$('askIn'),v=inp.value.trim();
+  if(!inp.hidden&&!v){toast('Bir ad yaz');inp.focus();return}
+  const cb=askCb;askCb=null;closeDlg('askDlg');if(cb)cb(v);
+});
+$('askNo').addEventListener('click',()=>{askCb=null;closeDlg('askDlg')});
+const lchange=()=>{saveLM();renderShelves()};
+$('shelves').addEventListener('click',e=>{
+  if(sortJustEnded()){e.preventDefault();e.stopPropagation();return}
+  const t=e.target.closest('button');if(!t)return;
+  const d=t.dataset;
+  if(d.ledit){e.preventDefault();LS.edit=LS.edit===d.ledit?null:d.ledit;renderShelves();return}
+  if(d.lopen){const l=lById(d.lopen),it=l&&lItems(l).find(i=>i.id===d.iid);if(it)openItem(it);return}
+  if(d.lren){const l=lById(d.lren);if(!l)return;ask({title:'Listenin adı',input:true,value:lTitle(l),ok:'Kaydet'},v=>{l.t=v;lchange()});return}
+  if(d.iren){const l=lById(t.closest('[data-lul]').dataset.lul),it=l&&lItems(l).find(i=>i.id===d.iren);if(!it)return;
+    ask({title:'Devrenin adı',input:true,value:it.n,ok:'Kaydet'},v=>{materialize(l);const x=l.items.find(i=>i.id===it.id);if(x)x.n=v;lchange()});return}
+  if(d.idel){const l=lById(t.closest('[data-lul]').dataset.lul),it=l&&lItems(l).find(i=>i.id===d.idel);if(!it)return;
+    ask({title:'Devreyi listeden sil',text:'“'+it.n+'” bu listeden silinsin mi?',ok:'Evet, sil',danger:true},()=>{materialize(l);l.items=l.items.filter(i=>i.id!==it.id);lchange();toast('“'+it.n+'” listeden silindi')});return}
+  if(d.ldel){const l=lById(d.ldel);if(!l)return;
+    ask({title:'Listeyi sil',text:'“'+lTitle(l)+'” listesi ve içindeki devreler silinsin mi?'+(l.b?' Bu bir hazır liste; istersen sonra “Silinen hazır listeleri geri getir” ile geri getirebilirsin.':' Bu işlem geri alınamaz.'),ok:'Evet, sil',danger:true},()=>{
+      if(l.b&&!LM.gone.includes(l.b))LM.gone.push(l.b);LM.lists=LM.lists.filter(x=>x!==l);LS.open.delete(l.id);saveOpen();LS.edit=null;lchange();toast('Liste silindi')});return}
+  if(d.lreset){const l=lById(d.lreset);if(!l)return;
+    ask({title:'Varsayılana dön',text:'“'+lTitle(l)+'” uygulamayla geldiği haline dönsün mü? Bu listede yaptığın bütün değişiklikler kaybolur: eklediğin devreler, değiştirdiğin adlar, sıra ve sildiğin devreler.',ok:'Evet, geri dön',danger:true},()=>{
+      l.ed=false;l.items=[];delete l.known;delete l.t;lchange();toast('Liste varsayılan haline döndü')});return}
+  if(d.lpick){openPick(d.lpick);return}
+  if(d.lshare){openListShare(d.lshare);return}
+  if(t.id==='lNew'){ask({title:'Yeni liste',text:'Listeye bir ad ver.',input:true,placeholder:'Örneğin: Lab 4 ön hazırlık',ok:'Oluştur'},v=>{
+    const l={id:luid(),t:v,items:[]};LM.lists.push(l);LS.open.add(l.id);saveOpen();lchange();toast('“'+v+'” listesi oluşturuldu')});return}
+  if(t.id==='lRestore'){LM.gone.forEach(k=>{if(!LM.lists.some(l=>l.b===k))LM.lists.push({id:k,b:k,ed:false,items:[]})});LM.gone=[];lchange();toast('Hazır listeler geri geldi');return}
+});
+$('shelves').addEventListener('toggle',e=>{
+  const d=e.target;if(!d.matches||!d.matches('details.lshelf'))return;
+  const id=d.dataset.lid;if(d.open===LS.open.has(id))return; // yeniden çizimde açık gelen liste de toggle tetikler
+  if(d.open)LS.open.add(id);else{LS.open.delete(id);if(LS.edit===id)LS.edit=null}
+  saveOpen();renderShelves();
+},true);
+// basılı tutup sürükleyerek sıralama: devreler (düzenle modunda) ve listeler (başlıktan)
+let sortEndT=0;const sortJustEnded=()=>performance.now()-sortEndT<350;
+function sortable(root,itemSel,handleSel,onMove){
+  let st=null;
+  const cancel=()=>{if(st){clearTimeout(st.t);if(st.on)finish(false);st=null}};
+  root.addEventListener('pointerdown',e=>{
+    if(e.button>0||st)return;const h=e.target.closest(handleSel),it=h&&h.closest(itemSel);if(!it||!root.contains(it))return;
+    if(it.closest('.ledbody')&&itemSel!=='li[data-iid]')return;
+    const s={it,pid:e.pointerId,x:e.clientX,y:e.clientY,on:false};s.t=setTimeout(()=>start(s),420);st=s;
+  });
+  function start(s){
+    if(st!==s)return;s.on=true;const it=s.it;
+    s.list=[...it.parentElement.children].filter(c=>c.matches(itemSel));s.from=s.list.indexOf(it);s.to=s.from;
+    s.rects=s.list.map(c=>c.getBoundingClientRect());
+    const r=s.rects[s.from],nx=s.rects[s.from+1]||s.rects[s.from-1];s.step=r.height+(nx?Math.max(0,s.from+1<s.list.length?nx.top-r.bottom:r.top-nx.bottom):6);
+    it.classList.add('ldrag');s.list.forEach(c=>{if(c!==it)c.classList.add('lshift')});document.body.classList.add('lsorting');
+    try{it.setPointerCapture(s.pid)}catch(e){}
+    try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}
+  }
+  root.addEventListener('pointermove',e=>{
+    const s=st;if(!s||e.pointerId!==s.pid)return;
+    if(!s.on){if(Math.hypot(e.clientX-s.x,e.clientY-s.y)>8){clearTimeout(s.t);st=null}return}
+    e.preventDefault();const dy=e.clientY-s.y;s.it.style.transform=`translateY(${dy}px)`;
+    const r0=s.rects[s.from],c=(r0.top+r0.bottom)/2+dy;let to=0;
+    s.rects.forEach((r,i)=>{if(i!==s.from&&(r.top+r.bottom)/2<c)to++});s.to=to;
+    s.list.forEach((el,i)=>{if(i===s.from)return;let sh=0;if(s.from<to&&i>s.from&&i<=to)sh=-s.step;else if(to<s.from&&i>=to&&i<s.from)sh=s.step;el.style.transform=sh?`translateY(${sh}px)`:''});
+  });
+  function finish(ok){
+    const s=st;s.list.forEach(el=>{el.style.transform='';el.classList.remove('lshift','ldrag')});document.body.classList.remove('lsorting');
+    sortEndT=performance.now();if(ok&&s.to!==s.from)onMove(s.it,s.from,s.to);
+  }
+  root.addEventListener('pointerup',e=>{const s=st;if(!s||e.pointerId!==s.pid)return;clearTimeout(s.t);if(s.on)finish(true);st=null});
+  root.addEventListener('pointercancel',cancel);
+  root.addEventListener('touchmove',e=>{if(st&&st.on&&e.cancelable)e.preventDefault()},{passive:false});
+  root.addEventListener('contextmenu',e=>{if(e.target.closest(itemSel)&&e.target.closest(handleSel))e.preventDefault()});
+}
+const moveArr=(a,f,t)=>{const x=a.splice(f,1)[0];a.splice(t,0,x);return a};
+sortable($('shelves'),'li[data-iid]','li[data-iid]',(el,f,t)=>{
+  const l=lById(el.closest('[data-lul]').dataset.lul);if(!l)return;materialize(l);
+  const ids=moveArr(lItems(l).map(i=>i.id),f,t),by=Object.fromEntries(l.items.map(i=>[i.id,i]));
+  l.items=ids.map(id=>by[id]).concat(l.items.filter(i=>!ids.includes(i.id)));lchange();
+});
+sortable($('shelves'),'.lrow','.lshelf>summary',(el,f,t)=>{moveArr(LM.lists,f,t);lchange()});
+
+// listeye devre ekleme: kaydederken ve kayıtlı devrelerden. Listeye devrenin ayrı bir kopyası girer.
+function addToList(l,name,data){materialize(l);l.items.push({id:luid(),n:name,d:JSON.parse(JSON.stringify(data))})}
+const chkRow=(name,val,label,sub)=>`<label class="chk"><input type="checkbox" name="${name}" value="${escH(val)}"><span><b>${escH(label)}</b>${sub?`<small>${escH(sub)}</small>`:''}</span></label>`;
+function saveListsReset(){const b=$('saveLists');b.hidden=true;b.innerHTML='';$('saveToList').setAttribute('aria-expanded','false');$('saveToList').textContent='+ Listeye ekle'}
+function saveListsChosen(){return [...$('saveLists').querySelectorAll('input:checked')].map(i=>lById(i.value)).filter(Boolean)}
+function saveListsLabel(){const n=saveListsChosen().length;$('saveToList').textContent=n?`Listeye ekle (${n})`:'+ Listeye ekle'}
+$('saveToList').addEventListener('click',()=>{
+  const b=$('saveLists');
+  if(!LM.lists.length){toast('Henüz liste yok. Hazır örneklerin altındaki + kutusuyla liste oluşturabilirsin.');return}
+  if(b.hidden){if(!b.innerHTML)b.innerHTML=`<p class="hint">Hangi listelere eklensin? Devre kayıtlı devrelere de kaydedilir.</p>`+LM.lists.map(l=>chkRow('sl',l.id,lTitle(l),lItems(l).length+' devre')).join('');b.hidden=false;$('saveToList').setAttribute('aria-expanded','true')}
+  else{b.hidden=true;$('saveToList').setAttribute('aria-expanded','false')}
+});
+$('saveLists').addEventListener('change',saveListsLabel);
+let pickFor=null;
+function openPick(id){
+  const l=lById(id);if(!l)return;const a=loadSaved();pickFor=id;
+  $('pickP').textContent=a.length?'“'+lTitle(l)+'” listesine eklemek istediğin devreleri seç.':'Henüz kayıtlı devren yok. Masada bir devre kurup “Kaydet”e dokunarak kaydedebilirsin.';
+  $('pickList').innerHTML=a.map(x=>chkRow('pk',x.id,x.name,x.data.parts.length+' parça')).join('');
+  $('pickList').hidden=!a.length;$('pickOk').hidden=!a.length;$('pickOk').textContent='Ekle';
+  openDlg('pickDlg');
+}
+$('pickList').addEventListener('change',()=>{const n=$('pickList').querySelectorAll('input:checked').length;$('pickOk').textContent=n?`${n} devreyi ekle`:'Ekle'});
+$('pickForm').addEventListener('submit',e=>{
+  e.preventDefault();const l=lById(pickFor);if(!l)return;
+  const ids=[...$('pickList').querySelectorAll('input:checked')].map(i=>i.value);if(!ids.length){toast('Önce en az bir devre seç');return}
+  const a=loadSaved();ids.forEach(id=>{const x=a.find(q=>q.id===id);if(x)addToList(l,x.name,x.data)});
+  LS.open.add(l.id);saveOpen();lchange();closeDlg('pickDlg');toast(ids.length+' devre “'+lTitle(l)+'” listesine eklendi');
+});
+renderShelves();
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
@@ -2293,13 +2561,10 @@ document.addEventListener('click',e=>{
   if(t.id==='fuse'){S.meter.fuse=true;commit();toast('Sigorta değiştirildi');return}
   if(t.id==='del'||t.id==='delSel'){deleteSel();return}
   if(t.id==='clrSel'){setSel([]);render();return}
-  if(t.id==='multi'){ui.multi=!ui.multi;render();return}
+  if(t.id==='multi'){if(ui.tool!=='select'){ui.tool='select';ui.multi=true;ui.pending=null;ui.strip=null}else ui.multi=!ui.multi;render();return}
   if(t.id==='renew'){const p=S.parts.find(q=>q.id===ui.sel);if(p)p.burnt=false;commit();return}
   if(t.dataset.sigf){const p=S.parts.find(q=>q.id===ui.sel);if(p&&p.type==='sig'){p.freq=+t.dataset.sigf;ui.sigF=p.freq;commit()}return}
   if(t.id==='toggle'){const p=S.parts.find(q=>q.id===ui.sel);if(p){p.on=!p.on;commit()}return}
-  if(t.dataset.pre||t.dataset.pre2||t.dataset.pre3){const pr=(t.dataset.pre?PRESETS[+t.dataset.pre]:t.dataset.pre2?PRESETS2[+t.dataset.pre2]:SENA[+t.dataset.pre3])[1]();const prot=S.protect;S=DEF();S.protect=prot;S.cols=pr.cols||30;setCols(S.cols);
-    pr.parts.forEach(p=>{p.id=S.nid++;S.parts.push(p)});if(pr.meter)S.meter=pr.meter;S.supply.on=true;if(pr.supply)Object.assign(S.supply,pr.supply);if(pr.scope)Object.assign(S.scope,pr.scope);scBuf.length=0;setSel([]);ui.tool='select';ui.strip=null;commit();$('boardBox').scrollLeft=0;
-    $('bb').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});}
 });
 function tap(d,e){
   if(d.id&&ui.tool==='select'){
@@ -2390,14 +2655,24 @@ function renderSaved(){
   const a=loadSaved();
   $('slist').innerHTML=a.length?a.map(x=>`<li><button class="sopen" data-sload="${x.id}"><b>${esc(x.name)}</b><small>${x.data.parts.length} parça</small></button><button class="sdel" data-sdel="${x.id}" aria-label="${esc(x.name)} devresini sil">×</button></li>`).join(''):'<li class="sempty">Henüz kayıtlı devre yok. Bir devre kurup “Devreyi kaydet”e dokun.</li>';
 }
-$('saveOpen').addEventListener('click',()=>{if(!S.parts.length){toast('Masada kaydedilecek devre yok');return}$('saveName').value='';openDlg('saveDlg')});
+$('saveOpen').addEventListener('click',()=>{if(!S.parts.length){toast('Masada kaydedilecek devre yok');return}$('saveName').value='';saveListsReset();openDlg('saveDlg')});
 $('listOpen').addEventListener('click',()=>{renderSaved();openDlg('listDlg')});
+$('sShare').addEventListener('click',()=>{
+  const a=loadSaved();if(!a.length){toast('Henüz kayıtlı devre yok');return}
+  $('spickList').innerHTML=a.map(x=>`<li><button class="sopen" data-sshare="${x.id}"><b>${esc(x.name)}</b><small>${x.data.parts.length} parça</small></button></li>`).join('');
+  openDlg('spickDlg');
+});
+$('spickList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-sshare]');if(!b)return;const x=loadSaved().find(q=>q.id===b.dataset.sshare);if(!x)return;
+  closeDlg('spickDlg');setTimeout(()=>shareCircuit(x.data,x.name),60);
+});
 $('saveForm').addEventListener('submit',e=>{
   e.preventDefault();const name=$('saveName').value.trim();
   if(!name){toast('Devreye bir ad ver');$('saveName').focus();return}
   const a=loadSaved();a.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,data:JSON.parse(JSON.stringify(S))});
   if(!storeSaved(a)){toast('Kaydedilemedi, telefonda yer kalmamış olabilir');return}
-  closeDlg('saveDlg');toast('“'+name+'” kaydedildi');
+  const ls=saveListsChosen();ls.forEach(l=>addToList(l,name,a[0].data));if(ls.length)lchange();
+  closeDlg('saveDlg');toast('“'+name+'” kaydedildi'+(ls.length?', '+(ls.length===1?'“'+lTitle(ls[0])+'” listesine':ls.length+' listeye')+' de eklendi':''));
 });
 document.querySelectorAll('.modal').forEach(m=>{
   m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))closeDlg(m.id)});
@@ -2419,18 +2694,21 @@ const SHARE_BASE='https://omerarslan1623.github.io/Sanal-Deney-Masasi/';
 const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode(...u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const ub64u=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))};
 async function zip(u8,mode){const st=new Blob([u8]).stream().pipeThrough(mode==='c'?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(st).arrayBuffer())}
-async function encodeCircuit(){
-  const o={v:1,parts:S.parts.map(({st,...p})=>p),supply:{v:S.supply.v,ilim:S.supply.ilim},meter:{mode:S.meter.mode,red:S.meter.red,black:S.meter.black,fuse:S.meter.fuse},scope:S.scope,cols:S.cols};
+const circObj=X=>({v:1,parts:X.parts.map(({st,...p})=>p),supply:{v:X.supply.v,ilim:X.supply.ilim},meter:{mode:X.meter.mode,red:X.meter.red,black:X.meter.black,fuse:X.meter.fuse},scope:X.scope,cols:X.cols});
+async function packJSON(o){
   const raw=new TextEncoder().encode(JSON.stringify(o));
   if(typeof CompressionStream==='function')try{return '1'+b64u(await zip(raw,'c'))}catch(e){}
   return '0'+b64u(raw);
 }
+async function unpackJSON(t){
+  if(!/^[01][A-Za-z0-9_-]+$/.test(t))throw new Error('kod değil');
+  let u=ub64u(t.slice(1));if(t[0]==='1')u=await zip(u,'d');
+  return JSON.parse(new TextDecoder().decode(u));
+}
 async function decodeCircuit(text){
   let t=String(text||'').trim();
   const m=t.match(/[?&#]d=([A-Za-z0-9_-]+)/);if(m)t=m[1];
-  if(!/^[01][A-Za-z0-9_-]+$/.test(t))throw new Error('kod değil');
-  let u=ub64u(t.slice(1));if(t[0]==='1')u=await zip(u,'d');
-  const o=JSON.parse(new TextDecoder().decode(u));
+  const o=await unpackJSON(t);
   if(!o||!Array.isArray(o.parts))throw new Error('devre yok');
   return o;
 }
@@ -2472,14 +2750,18 @@ function loadShared(o){
   toast('Paylaşılan devre açıldı. Eski devrene “Geri al” ile dönebilirsin.');
 }
 let shareLink='';
-$('shareOpen').addEventListener('click',async()=>{
+$('shareOpen').addEventListener('click',()=>{
   if(!S.parts.length){toast('Masada paylaşılacak devre yok');return}
-  const code=await encodeCircuit();shareLink=SHARE_BASE+'?d='+code;
+  shareCircuit(S,'');
+});
+async function shareCircuit(X,name){
+  $('shareT').textContent=name?'“'+name+'” devresini paylaş':'Devreyi paylaş';
+  const code=await packJSON(circObj(X));shareLink=SHARE_BASE+'?d='+code;
   try{const {qrSVG}=await import('./lib/qrcode.js');$('qrBox').innerHTML=qrSVG(shareLink,shareLink.length>1200?'L':'M');$('qrBox').hidden=false;
-    $('shareInfo').textContent='Arkadaşın Sanal Deney Masası’nda “Kayıtlı devreler”, sonra “Kare kodla devre aç”a dokunup bu kodu okutsun. Devre onun masasına aynen gelir.'}
+    $('shareInfo').textContent='Arkadaşın Sanal Deney Masası’nda “Kayıtlı devreler”, sonra “Kare kodla aç”a dokunup bu kodu okutsun. Devre onun masasına aynen gelir.'}
   catch(e){$('qrBox').hidden=true;$('shareInfo').textContent='Devre kare koda sığmayacak kadar büyük. “Bağlantıyı gönder” ile mesajla gönderebilirsin.'}
   openDlg('shareDlg');
-});
+}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(err){}ta.remove();return ok}}
 $('shareSend').addEventListener('click',async()=>{
   if(navigator.share)try{await navigator.share({title:'Sanal Deney Masası devresi',text:'Bu devreyi Sanal Deney Masası’nda aç:',url:shareLink});return}catch(e){if(e&&e.name==='AbortError')return}
@@ -2489,6 +2771,8 @@ $('shareSend').addEventListener('click',async()=>{
 let scanStream=null,scanTimer=0;
 function stopScan(){clearTimeout(scanTimer);if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}$('scanVid').srcObject=null}
 async function openCode(text){
+  if(/[?&#]l=|^\s*L[01]/.test(String(text||'')))try{const o=await decodeList(text);stopScan();if(!$('scanDlg').hidden)closeDlg('scanDlg');if(!$('listDlg').hidden)setTimeout(()=>closeDlg('listDlg'),60);setTimeout(()=>offerList(o),120);return true}
+    catch(e){toast('Bu bir Sanal Deney Masası kodu değil ya da eksik kopyalanmış');return false}
   try{const o=await decodeCircuit(text);stopScan();if(!$('scanDlg').hidden)closeDlg('scanDlg');if(!$('listDlg').hidden)setTimeout(()=>closeDlg('listDlg'),60);loadShared(o);return true}
   catch(e){toast('Bu bir Sanal Deney Masası kodu değil ya da eksik kopyalanmış');return false}
 }
@@ -2514,6 +2798,63 @@ window.addEventListener('popstate',()=>{if($('scanDlg').hidden)stopScan()});
 // bağlantıyla açıldıysa (…?d=KOD) devreyi masaya kur
 {const d=new URLSearchParams(location.search).get('d');if(d){window.SDM_SHARED=true;history.replaceState(history.state,'',location.pathname+'#masa');
   decodeCircuit(d).then(o=>{location.hash='masa';setTimeout(()=>loadShared(o),120)}).catch(()=>setTimeout(()=>toast('Bağlantıdaki devre açılamadı, eksik kopyalanmış olabilir'),400))}}
+// ---- liste paylaşma: listenin adı ve devreleri tek koda girer (…?l=KOD) ----
+// Hazır örnekler adıyla (r), kullanıcının devreleri verisiyle (d) gider. Gelen liste her zaman kullanıcının kendi listesi olur.
+async function encodeList(l){
+  return packJSON({v:1,t:lTitle(l),items:lItems(l).map(i=>i.r?{n:i.n,r:i.r}:{n:i.n,d:circObj(i.d)})});
+}
+async function decodeList(text){
+  let t=String(text||'').trim();
+  const m=t.match(/[?&#]l=([A-Za-z0-9_-]+)/);if(m)t=m[1];else if(t[0]==='L')t=t.slice(1);
+  const o=await unpackJSON(t);
+  if(!o||typeof o.t!=='string'||!Array.isArray(o.items))throw new Error('liste yok');
+  return o;
+}
+// başkasından geldiği için temizlenir: hazır örnek adları kontrol edilir, devreler cleanShared'dan geçer
+function cleanList(o){
+  const str=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f]/g,'').trim().slice(0,n):'';
+  const items=[];
+  for(const it of o.items.slice(0,200)){
+    if(!it)continue;const n=str(it.n,80)||'Devre';
+    if(typeof it.r==='string'){if(resolveItem({r:it.r}))items.push({id:luid()+items.length,n,r:it.r});continue}
+    if(it.d&&typeof it.d==='object'&&Array.isArray(it.d.parts)){const c=cleanShared(it.d),d=DEF();
+      items.push({id:luid()+items.length,n,d:Object.assign(d,{parts:c.parts,cols:c.cols,supply:Object.assign(d.supply,c.supply),meter:Object.assign(d.meter,c.meter),scope:Object.assign(d.scope,c.scope),nid:Math.max(1,...c.parts.map(p=>p.id+1))})})}
+  }
+  return {t:str(o.t,80)||'Paylaşılan liste',items,lost:o.items.length-items.length};
+}
+function uniqTitle(t){const has=x=>LM.lists.some(l=>lTitle(l)===x);if(!has(t))return t;let k=2;while(has(t+' ('+k+')'))k++;return t+' ('+k+')'}
+function offerList(raw){
+  const o=cleanList(raw);
+  if(!o.items.length){toast('Paylaşılan listede açılabilecek devre yok');return}
+  ask({title:'Paylaşılan liste',text:'“'+o.t+'” listesi ('+o.items.length+' devre) listelerine eklensin mi?'+(o.lost?' '+o.lost+' devre bu sürümde bulunmadığı için eklenemeyecek.':''),ok:'Evet, ekle'},()=>{
+    const t=uniqTitle(o.t),l={id:luid(),t,items:o.items};LM.lists.push(l);LS.open.add(l.id);saveOpen();lchange();
+    const el=document.querySelector(`[data-lrow="${CSS.escape(l.id)}"]`);if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'});
+    toast('“'+t+'” listesi eklendi');
+  });
+}
+let lshLink='';
+async function openListShare(id){
+  const l=lById(id);if(!l)return;
+  if(!lItems(l).length){toast('Liste boş, paylaşılacak devre yok');return}
+  lshLink=SHARE_BASE+'?l='+await encodeList(l);
+  $('lshT').textContent='“'+lTitle(l)+'” listesini paylaş';
+  $('lshP').textContent='Liste '+lItems(l).length+' devreyle birlikte gönderilir. Nasıl paylaşmak istersin?';
+  $('lshBox').hidden=true;$('lshBox').innerHTML='';$('lshInfo').hidden=true;$('lshQr').setAttribute('aria-pressed','false');
+  openDlg('lshDlg');
+}
+$('lshLink').addEventListener('click',async()=>{
+  if(navigator.share)try{await navigator.share({title:'Sanal Deney Masası listesi',text:'Bu devre listesini Sanal Deney Masası’nda aç:',url:lshLink});return}catch(e){if(e&&e.name==='AbortError')return}
+  toast(await copyText(lshLink)?'Bağlantı kopyalandı, mesaja yapıştırıp gönderebilirsin':'Kopyalanamadı');
+});
+$('lshQr').addEventListener('click',async()=>{
+  const box=$('lshBox'),info=$('lshInfo');
+  try{const {qrSVG}=await import('./lib/qrcode.js');box.innerHTML=qrSVG(lshLink,lshLink.length>1200?'L':'M');box.hidden=false;
+    info.textContent='Arkadaşın Sanal Deney Masası’nda “Kayıtlı devreler”, sonra “Kare kodla aç”a dokunup bu kodu okutsun. Liste onun listelerinin en altına eklenir.'}
+  catch(e){box.hidden=true;info.textContent='Bu liste kare koda sığmayacak kadar büyük. “Bağlantı olarak gönder” ile mesajla gönderebilirsin.'}
+  info.hidden=false;$('lshQr').setAttribute('aria-pressed','true');
+});
+{const q=new URLSearchParams(location.search).get('l');if(q){window.SDM_SHARED=true;history.replaceState(history.state,'',location.pathname+'#masa');
+  decodeList(q).then(o=>{location.hash='masa';setTimeout(()=>offerList(o),300)}).catch(()=>setTimeout(()=>toast('Bağlantıdaki liste açılamadı, eksik kopyalanmış olabilir'),400))}}
 $('delYes').addEventListener('click',()=>{const a=loadSaved().filter(q=>q.id!==delId);storeSaved(a);delId=null;closeDlg('delDlg');renderSaved();toast('Devre silindi')});
 
 // ---- datasheet özeti: bacak diyagramı, doğruluk tablosu, besleme ve sınır değerler ----
@@ -3096,7 +3437,7 @@ function edBuild(){
 // ---- açılır bölümler: açık/kapalı durumu hatırlanır ----
 const FOLDKEY='sanal-deney-bolumler';
 (()=>{let st={};try{st=JSON.parse(localStorage.getItem(FOLDKEY))||{}}catch(e){}
-  document.querySelectorAll('details.fold').forEach(d=>{if(st[d.id])d.open=true;
+  document.querySelectorAll('details.fold:not(.lshelf)').forEach(d=>{if(st[d.id])d.open=true;
     d.addEventListener('toggle',()=>{st[d.id]=d.open;try{localStorage.setItem(FOLDKEY,JSON.stringify(st))}catch(e){}if(d.id==='foldScope'&&d.open)drawScope()})})})();
 function openFold(id){const d=$(id);if(d&&!d.open)d.open=true}
 
@@ -3167,7 +3508,7 @@ function soundDiff(){
   if(now.sw!==pv.sw){sfx('sw');return}
 }
 const NOUI=new Set(['gAkimDemo','edUndo','power','toggle','undo','redo','del','delSel','renew','clear','setTest','setSound']);
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||NOUI.has(b.id)||b.dataset.pre||b.dataset.pre2||b.dataset.pre3)return;sfx('ui')},true);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||NOUI.has(b.id)||b.dataset.lopen)return;sfx('ui')},true);
 
 // ---- yardım rehberi ----
 function guideFigs(){
