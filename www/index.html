@@ -63,6 +63,15 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .rksw button i{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.35);flex:none}
 .rksw button[aria-pressed=true]{background:#fff;color:#123047;border-color:#fff}
 .rkband.act h3{color:#ffd34d}
+.hsseg{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:520px}.hsseg button{padding:4px 6px;line-height:1.2}.hspane{margin-top:12px}.hspane .hint{margin:0 0 4px}
+.hsgrid{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}.hsgrid .sdlab{margin:0}
+.hsbtns{margin-top:12px}.hsout{margin-top:14px}
+.hsout .hsres{background:#0f2a3d;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.hsout .hsres h3{margin:0 0 6px;font-size:16px}.hsout .hsres b.big{display:block;font-size:26px;margin:2px 0 4px;color:#7dffa0}
+.hsout .hsstep{font:15px/1.6 "Share Tech Mono",ui-monospace,monospace;color:#cfe0ee;overflow-wrap:anywhere}
+.hsout .hsnote{color:var(--mute);font-size:14px;margin:6px 0 0}.hsout .hswarn{color:#ffcf6e;font-size:14px;margin:6px 0 0}
+.hsbol{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.hsbol .hsgrid{flex:1;min-width:240px}.hssch{width:180px;flex:none;margin:0 auto}
+@media(max-width:400px){.hsseg button{font-size:14px}}
 .rkrev{margin-bottom:8px}.rkrow{display:flex;gap:8px;flex-wrap:wrap}.rkrow .sdin{flex:1;min-width:160px}
 .sdex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0;color:var(--mute);font-size:14px}
 .sdex button{border:1px dashed var(--line);background:none;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
@@ -360,7 +369,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <p>Devreni önce burada kur, sonra gerçek masada dene.</p>
     <nav class="homenav">
       <button class="hbtn pri" data-go="masa"><b>Deney masası</b><span>Breadboard, güç kaynağı, multimetre, osiloskop</span></button>
-      <button class="hbtn" data-go="araclar"><b>Araçlar</b><span>Sadeleştirme makinesi, entegre kataloğu, şema çiz, renk kodu</span></button>
+      <button class="hbtn" data-go="araclar"><b>Araçlar</b><span>Sadeleştirme makinesi, entegre kataloğu, şema çiz, renk kodu, direnç hesapları</span></button>
       <button class="hbtn" data-go="yardim"><b>Yardım rehberi</b><span>Ölçümler nasıl yapılır, adım adım</span></button>
       <button class="hbtn" data-go="ayarlar"><b>Ayarlar</b><span>Ses ve kablo rengi</span></button>
     </nav>
@@ -373,7 +382,45 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <button class="hbtn" data-go="katalog"><b>Entegre kataloğu</b><span>Bütün entegreler: bacak bağlantısı, doğruluk tablosu, sınır değerler</span></button>
     <button class="hbtn" data-go="sema"><b>Şema çiz</b><span>Sembollerle çiz, breadboard’a kendisi kursun</span></button>
     <button class="hbtn" data-go="renk"><b>Direnç renk kodu</b><span>Renklerden değeri bul ya da değerden renkleri</span></button>
+    <button class="hbtn" data-go="hesap"><b>Direnç hesapları</b><span>Ohm yasası, seri ve paralel bağlama, gerilim bölücü: adım adım</span></button>
   </nav>
+</section>
+<section class="view page" id="v-hesap" hidden>
+  <div class="pagehd"><button class="btn back" data-back>‹ Araçlar</button><h1>Direnç hesapları</h1></div>
+  <div class="opts"><span class="seg hsseg" id="hsTab"><button data-hst="ohm" aria-pressed="true">Ohm yasası</button><button data-hst="sp" aria-pressed="false">Seri / paralel</button><button data-hst="bol" aria-pressed="false">Gerilim bölücü</button></span></div>
+  <form class="hspane" id="hsOhm" data-hsp="ohm">
+    <p class="hint">Üç değerden ikisini yaz, üçüncüsünü bulayım. Birimleri yazmak zorunda değilsin: 20m = 20 mA, 4.7k = 4,7 kΩ.</p>
+    <div class="hsgrid">
+      <label class="sdlab" for="hsV">Gerilim (V)</label><input type="text" id="hsV" class="sdin" autocomplete="off" spellcheck="false" placeholder="Örnek: 5">
+      <label class="sdlab" for="hsI">Akım (A)</label><input type="text" id="hsI" class="sdin" autocomplete="off" spellcheck="false" placeholder="Örnek: 20m">
+      <label class="sdlab" for="hsR">Direnç (Ω)</label><input type="text" id="hsR" class="sdin" autocomplete="off" spellcheck="false" placeholder="Örnek: 220">
+    </div>
+    <div class="rkrow hsbtns"><button type="submit" class="btn pri">Hesapla</button><button type="button" class="btn" data-hsclr="hsOhm">Temizle</button></div>
+    <div class="hsout" aria-live="polite"></div>
+  </form>
+  <form class="hspane" id="hsSp" data-hsp="sp" hidden>
+    <p class="hint">Direnç değerlerini aralarına boşluk koyarak yaz. Hem seri hem paralel bağlanınca ne olacağını göstereyim.</p>
+    <label class="sdlab" for="hsList">Dirençler</label>
+    <div class="rkrow"><input type="text" id="hsList" class="sdin" autocomplete="off" spellcheck="false" placeholder="Örnek: 220 330 1k"><button type="submit" class="btn pri">Hesapla</button></div>
+    <div class="hsout" aria-live="polite"></div>
+  </form>
+  <form class="hspane" id="hsBol" data-hsp="bol" hidden>
+    <p class="hint">İki direnç seri bağlanınca kaynak gerilimi aralarında paylaşılır. Alttaki direncin üstündeki gerilim çıkış olur.</p>
+    <div class="hsbol"><svg viewBox="0 0 220 200" role="img" aria-label="Gerilim bölücü şeması" class="hssch">
+      <path d="M40 30H140V50M140 90V110M140 150V170H40M140 110H190" fill="none" stroke="#b8c2cc" stroke-width="3"/>
+      <rect x="128" y="50" width="24" height="40" rx="3" fill="#0f2a3d" stroke="#ffd34d" stroke-width="3"/><rect x="128" y="110" width="24" height="40" rx="3" fill="#0f2a3d" stroke="#6ec6ff" stroke-width="3"/>
+      <circle cx="190" cy="110" r="5" fill="#7dffa0"/><path d="M40 30V80M40 120V170" stroke="#b8c2cc" stroke-width="3"/><path d="M24 80H56M32 92H48" stroke="#b8c2cc" stroke-width="3"/>
+      <text x="14" y="70" fill="#ff8a8a" font-size="16">+</text><text x="160" y="76" fill="#ffd34d" font-size="16" font-weight="700">R1</text><text x="160" y="136" fill="#6ec6ff" font-size="16" font-weight="700">R2</text>
+      <text x="62" y="104" fill="#e8f1f8" font-size="15">Vgiriş</text><text x="172" y="98" fill="#7dffa0" font-size="15">Vçıkış</text>
+    </svg>
+    <div class="hsgrid">
+      <label class="sdlab" for="hsVin">Vgiriş (V)</label><input type="text" id="hsVin" class="sdin" autocomplete="off" spellcheck="false" placeholder="Örnek: 9">
+      <label class="sdlab" for="hsR1">R1, üstteki (Ω)</label><input type="text" id="hsR1" class="sdin" autocomplete="off" spellcheck="false" placeholder="Örnek: 1k">
+      <label class="sdlab" for="hsR2">R2, alttaki (Ω)</label><input type="text" id="hsR2" class="sdin" autocomplete="off" spellcheck="false" placeholder="Örnek: 2.2k">
+    </div></div>
+    <div class="rkrow hsbtns"><button type="submit" class="btn pri">Hesapla</button></div>
+    <div class="hsout" aria-live="polite"></div>
+  </form>
 </section>
 <section class="view page" id="v-ayarlar" hidden>
   <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Ayarlar</h1></div>
@@ -3391,6 +3438,78 @@ function applyBuilt(B){
   });
 }
 
+// ---- direnç hesapları: Ohm yasası, seri/paralel, gerilim bölücü ----
+{
+  const PRE=[[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n']];
+  // 4 anlamlı basamak, Türkçe ondalık virgül: 0.0227 A -> "22,73 mA"
+  const eng=(v,u)=>{if(!isFinite(v))return '∞\u00a0'+u;if(v===0)return '0\u00a0'+u;const a=Math.abs(v),p=PRE.find(x=>a>=x[0]*0.99995)||PRE[PRE.length-1];return String(+(v/p[0]).toPrecision(4)).replace('.',',')+'\u00a0'+p[1]+u};
+  // "4.7k", "4,7 kΩ", "2k2", "20mA", "20 m", "0,5": Ω alanında m de mega sayılır (miliohm direnç olmaz)
+  function num(t,isR){
+    t=String(t).trim().replace(/\s+/g,'').replace(',','.').replace(/(Ω|ohm|V|A)$/i,'');
+    if(!t)return undefined;
+    let m=t.match(/^(\d+)([rkKmM])(\d+)$/);if(m)t=m[1]+'.'+m[3]+(/r/i.test(m[2])?'':m[2]);
+    m=t.match(/^(\d*\.?\d+(?:e-?\d+)?)([GMkKmuµn]?)$/);if(!m)return null;
+    let k=m[2];if(isR&&k==='m')k='M';if(k==='K')k='k';if(k==='u')k='µ';
+    const f={'':1,G:1e9,M:1e6,k:1e3,m:1e-3,'µ':1e-6,n:1e-9}[k];
+    return +m[1]*f;
+  }
+  const out=(f,h)=>{f.querySelector('.hsout').innerHTML=h};
+  const card=(t,big,steps,note)=>`<div class="hsres"><h3>${t}</h3>${big?`<b class="big">${big}</b>`:''}${steps.map(x=>`<div class="hsstep">${x}</div>`).join('')}${note||''}`+'</div>';
+  const bad=n=>`Değeri anlayamadım: “${n}”. Örnek: 220, 4.7k, 20m`;
+  // Ohm yasası
+  $('hsOhm').addEventListener('submit',e=>{
+    e.preventDefault();const f=e.currentTarget,F={V:$('hsV'),I:$('hsI'),R:$('hsR')};
+    const v={V:num(F.V.value),I:num(F.I.value),R:num(F.R.value,true)};
+    for(const k in v)if(v[k]===null){toast(bad(F[k].value));return}
+    const have=Object.keys(v).filter(k=>v[k]!==undefined);
+    if(have.length<2){toast('İki değer yaz, üçüncüsünü bulayım');return}
+    if(have.length===3){toast('Bulunacak değerin kutusunu boş bırak');return}
+    let {V,I,R}=v,miss,st;
+    if(V===undefined){V=I*R;miss=['Gerilim',eng(V,'V')];st=`V = I × R = ${eng(I,'A')} × ${eng(R,'Ω')} = <b>${eng(V,'V')}</b>`}
+    else if(I===undefined){if(R===0){toast('Direnç 0 olunca akım sonsuz olur: bu kısa devredir');return}I=V/R;miss=['Akım',eng(I,'A')];st=`I = V ÷ R = ${eng(V,'V')} ÷ ${eng(R,'Ω')} = <b>${eng(I,'A')}</b>`}
+    else{if(I===0){toast('Akım 0 iken direnç bulunamaz');return}R=V/I;miss=['Direnç',eng(R,'Ω')];st=`R = V ÷ I = ${eng(V,'V')} ÷ ${eng(I,'A')} = <b>${eng(R,'Ω')}</b>`}
+    const P=V*I,ps=`P = V × I = ${eng(V,'V')} × ${eng(I,'A')} = <b>${eng(P,'W')}</b>`;
+    let note='';
+    if(Math.abs(P)>0.25)note=`<p class="hswarn">Laboratuvardaki küçük dirençler en fazla 0,25 W’a dayanır. Bu direnç ısınır, uzun süre kalırsa yanar.</p>`;
+    else if(have.includes('R')===false&&R>0){const s=nextStd(R);if(Math.abs(s-R)/R>0.005)note=`<p class="hsnote">Bu değerde direnç satılmaz. En yakın büyük standart direnç: ${fmtR(s)}.</p>`}
+    out(f,card(miss[0],miss[1],[st])+card('Harcanan güç',eng(P,'W'),[ps],note));
+  });
+  // seri / paralel
+  $('hsSp').addEventListener('submit',e=>{
+    e.preventDefault();const f=e.currentTarget,parts=$('hsList').value.trim().split(/[\s;]+/).filter(Boolean);
+    if(!parts.length){toast('En az iki direnç değeri yaz');return}
+    const R=[];for(const x of parts){const r=num(x,true);if(r==null||!(r>0)){toast(bad(x));return}R.push(r)}
+    if(R.length<2){toast('En az iki direnç yaz, aralarına boşluk koy');return}
+    if(R.length>12){toast('En fazla 12 direnç yazabilirsin');return}
+    const L=R.map((r,i)=>`R${i+1}`),rs=R.map(r=>eng(r,'Ω'));
+    const ser=R.reduce((a,b)=>a+b,0),par=1/R.reduce((a,b)=>a+1/b,0);
+    const sst=[`R = ${L.join(' + ')}`,`R = ${rs.join(' + ')} = <b>${eng(ser,'Ω')}</b>`];
+    const pst=R.length===2?[`R = (R1 × R2) ÷ (R1 + R2)`,`R = (${rs[0]} × ${rs[1]}) ÷ (${rs[0]} + ${rs[1]}) = <b>${eng(par,'Ω')}</b>`]
+      :[`1/R = ${L.map(l=>'1/'+l).join(' + ')}`,`R = <b>${eng(par,'Ω')}</b>`];
+    const same=R.every(r=>Math.abs(r-R[0])<1e-9*R[0]);
+    out(f,card('Seri bağlanınca',eng(ser,'Ω'),sst,'<p class="hsnote">Seri bağlamada aynı akım hepsinden geçer, dirençler toplanır. Sonuç en büyük dirençten de büyük olur.</p>')
+      +card('Paralel bağlanınca',eng(par,'Ω'),pst,`<p class="hsnote">${same?`${R.length} eşit direnç paralel bağlanınca sonuç, tek direncin değeri ÷ ${R.length} olur.`:'Paralel bağlamada akım kollara ayrılır. Sonuç en küçük dirençten de küçük olur.'}</p>`));
+  });
+  // gerilim bölücü
+  $('hsBol').addEventListener('submit',e=>{
+    e.preventDefault();const f=e.currentTarget,F={V:$('hsVin'),R1:$('hsR1'),R2:$('hsR2')};
+    const V=num(F.V.value),R1=num(F.R1.value,true),R2=num(F.R2.value,true);
+    const v={V,R1,R2};for(const k in v){if(v[k]===undefined){toast('Üç değeri de yaz');return}if(v[k]===null){toast(bad(F[k].value));return}}
+    if(R1+R2<=0){toast('İki direnç birden 0 olamaz');return}
+    const I=V/(R1+R2),Vo=V*R2/(R1+R2),V1=V-Vo;
+    out(f,card('Çıkış gerilimi',eng(Vo,'V'),[`Vçıkış = Vgiriş × R2 ÷ (R1 + R2)`,`Vçıkış = ${eng(V,'V')} × ${eng(R2,'Ω')} ÷ (${eng(R1,'Ω')} + ${eng(R2,'Ω')}) = <b>${eng(Vo,'V')}</b>`],
+      `<p class="hsnote">R1’in üstüne ${eng(V1,'V')} düşer. İkisinin toplamı her zaman Vgiriş eder: ${eng(V1,'V')} + ${eng(Vo,'V')} = ${eng(V,'V')}.</p>`)
+      +card('Dirençlerden geçen akım',eng(I,'A'),[`I = Vgiriş ÷ (R1 + R2) = ${eng(V,'V')} ÷ ${eng(R1+R2,'Ω')} = <b>${eng(I,'A')}</b>`],
+      '<p class="hsnote">Çıkışa bir yük (LED, başka bir direnç) bağlarsan o yük R2’ye paralel olur ve çıkış gerilimi düşer.</p>'));
+  });
+  // sekmeler
+  $('hsTab').addEventListener('click',e=>{const x=e.target.closest('[data-hst]');if(!x)return;
+    document.querySelectorAll('[data-hst]').forEach(b=>b.setAttribute('aria-pressed',b===x));
+    document.querySelectorAll('[data-hsp]').forEach(p=>p.hidden=p.dataset.hsp!==x.dataset.hst)});
+  document.querySelector('[data-hsclr]').addEventListener('click',e=>{const f=$(e.currentTarget.dataset.hsclr);f.querySelectorAll('input').forEach(i=>i.value='');out(f,'');$('hsV').focus()});
+  window.hsNum=num;window.hsEng=eng;
+}
+
 // ---- sadeleştirme makinesi ----
 {
   const KV=['A','B','C','D'],KO=[['′','Değil'],['·','Ve (çarpı)'],['+','Veya (artı)'],['⊕','Özel veya'],['(','Parantez aç'],[')','Parantez kapat'],['⌫','Sil']];
@@ -3679,7 +3798,7 @@ $('gAkimDemo').addEventListener('click',()=>{
 // ---- sayfalar: ana menü, deney masası, araçlar (şema çiz, sadeleştirme, katalog), ayarlar ----
 let navFromMenu=false;
 function route(){
-  let h=location.hash.slice(1);if(!['masa','araclar','sema','sade','katalog','renk','ayarlar','yardim','yardim-breadboard','yardim-akim','yardim-gerilim','yardim-direnc'].includes(h))h='menu';
+  let h=location.hash.slice(1);if(!['masa','araclar','sema','sade','katalog','renk','hesap','ayarlar','yardim','yardim-breadboard','yardim-akim','yardim-gerilim','yardim-direnc'].includes(h))h='menu';
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+h);
   if(h==='masa'){render();drawScope()}
   if(h==='ayarlar')renderSettings();
@@ -3692,7 +3811,7 @@ function route(){
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){navFromMenu=true;location.hash=g.dataset.go;return}
-  if(e.target.closest('[data-back]')){if(navFromMenu)history.back();else location.replace(location.hash.startsWith('#yardim-')?'#yardim':['#sade','#katalog','#sema','#renk'].includes(location.hash)?'#araclar':'#menu')}
+  if(e.target.closest('[data-back]')){if(navFromMenu)history.back();else location.replace(location.hash.startsWith('#yardim-')?'#yardim':['#sade','#katalog','#sema','#renk','#hesap'].includes(location.hash)?'#araclar':'#menu')}
 });
 
 // 3D görünümün devreyi okuyabilmesi için köprü
