@@ -49,6 +49,7 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .sdko [data-sdk="⌫"]{color:#ffb4a8}
 /* dar telefonlarda (360 px) tuşlar ekrandan taşmasın: işlem tuşları kalan genişliği paylaşır */
 @media(max-width:400px){.sdkeys{gap:8px}.sdkv,.sdko{gap:6px;padding:6px}.sdkv{grid-template-columns:repeat(2,44px)}.sdko{flex:1;min-width:0;grid-template-columns:repeat(4,minmax(0,1fr))}}
+.rcalc{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.rcalc summary{cursor:pointer;font-weight:700}.rcalc p{margin:6px 0 0}
 .rkres{margin:14px 0 6px;background:#0f2a3d;border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;place-items:center}
 .rkres svg{width:min(100%,460px);height:auto;display:block}
 .rkres [data-rkb]{cursor:pointer}
@@ -2138,6 +2139,7 @@ function renderBoard(){
   flowStart();
 }
 const selBusy=()=>{const a=document.activeElement;return !!a&&(a.tagName==='SELECT'||a.tagName==='INPUT')&&!!a.closest('#opts,#info')};
+let rcOpen=false;document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.rcalc'))rcOpen=e.target.open},true);
 function renderMsgs(){const h=ui.msgs.map(m=>`<div class="msg ${m.sev}"><b>${m.title}</b><p>${m.body}</p></div>`).join('');if($('msgs').innerHTML!==h)$('msgs').innerHTML=h}
 function renderLive(){renderBoard();renderMsgs();renderPsu();renderDmm();drawScope();if(!selBusy()&&!ui.pdown)renderInfo()}
 document.addEventListener('pointerdown',()=>{ui.pdown=true},true);
@@ -2208,7 +2210,11 @@ function renderInfo(){
     const pc=Math.min(100,d.p/PMAX*100);extra=`<div class="bar"><i style="width:${pc}%;background:${pc>=100?'var(--burn)':pc>70?'var(--warn)':'var(--ok)'}"></i></div><div class="opts"><label for="selv">Değer</label><select id="selv">${RESV.map(v=>`<option value="${v}" ${v===p.value?'selected':''}>${fmtR(v)}</option>`).join('')}</select></div>`}
   else if(p.type==='led'){const st=p.burnt?'Yanmış':ledLit(d)?'Işık veriyor':d.on?'Sönük: akım ışık için çok az':d.v<-0.5?'Ters takılı':'Sönük';
     dl=`<dt>Gerilim</dt><dd>${fmtV(d.v)}</dd><dt>Akım</dt><dd>${fmtI(Math.max(d.i,0))}</dd><dt>Durum</dt><dd>${st}</dd>`;
-    const pc=Math.min(100,Math.max(d.i,0)/LEDMAX*100);extra=`<div class="bar"><i style="width:${pc}%;background:${pc>=100?'var(--burn)':'var(--ok)'}"></i></div><div class="opts"><label for="selc">Renk</label><select id="selc">${Object.entries(LEDS).map(([k,L])=>`<option value="${k}" ${k===p.color?'selected':''}>${L.name}</option>`).join('')}</select></div>`}
+    const pc=Math.min(100,Math.max(d.i,0)/LEDMAX*100);
+    // seri direnç hesabı (kart yeniden çizilince açık kalsın diye durumu rcOpen'da tutulur): uyarılardaki önerilen değerle aynı (15 mA hedef, bir üst standart değer)
+    const Lc=LEDS[p.color],vk=S.supply.v,need=Math.max(vk-Lc.vf,0)/0.015,sug=nextStd(Math.max(vk-Lc.vf,0.1)/0.015);
+    const rc=vk<=Lc.vf?`<p>${Lc.name} LED en az ${t2(Lc.vf)} V ister, kaynak ${t2(vk)} V. Bu gerilimle LED yanmaz; kaynağı yükselt.</p>`:`<p>R = (V<sub>kaynak</sub> − V<sub>LED</sub>) ÷ I</p><p>R = (${t2(vk)} V − ${t2(Lc.vf)} V) ÷ 15 mA = <b>${fmtR(need)}</b></p><p>En yakın büyük standart direnç: <b>${fmtR(sug)}</b>. Büyük olanı seçmek LED’i korur; 10–20 mA arası LED için uygundur.</p>`;
+    extra=`<div class="bar"><i style="width:${pc}%;background:${pc>=100?'var(--burn)':'var(--ok)'}"></i></div><details class="rcalc"${rcOpen?' open':''}><summary>Bu LED’e kaç ohm seri direnç gerekir?</summary>${rc}</details><div class="opts"><label for="selc">Renk</label><select id="selc">${Object.entries(LEDS).map(([k,L])=>`<option value="${k}" ${k===p.color?'selected':''}>${L.name}</option>`).join('')}</select></div>`}
   else if(p.type==='ic'){
     const C=ICS[p.chip],lv=v=>v>=2?'<span class="lv lv1">1</span>':v<=0.8?'<span class="lv lv0">0</span>':'<span class="lv lvx">?</span>',L1=b=>b?'<span class="lv lv1">1</span>':'<span class="lv lv0">0</span>';
     initSt(p);const pw=d.powered,pv=k=>d.pins?lv(d.pins[k]):'–';
