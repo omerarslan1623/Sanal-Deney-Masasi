@@ -96,6 +96,13 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 #tdOpen{background:rgba(236,72,153,.14);border-color:rgba(236,72,153,.5);color:#ffd0e6}
 .tdwrap{overflow-x:auto;background:#0f2a3d;border:1px solid var(--line);border-radius:12px;padding:8px}
 #kcOpen{background:rgba(96,165,250,.16);border-color:rgba(96,165,250,.55);color:#cfe3ff}
+.kchd{display:flex;align-items:center;gap:10px}
+.kcib{flex:none;width:32px;height:32px;border-radius:50%;border:2px solid #7cc4ff;background:rgba(124,196,255,.14);color:#cfe8ff;font:800 italic 17px Georgia,serif;cursor:pointer;padding:0;position:relative}
+.kcib::after{content:"";position:absolute;inset:-6px}
+.kcib[aria-expanded=true]{background:#7cc4ff;color:#123047}
+.kcinfo{display:grid;gap:8px;padding:12px 14px;border-radius:12px;background:rgba(124,196,255,.1);border:1px solid rgba(124,196,255,.4);overflow:auto;max-height:45vh;flex:none}
+.kcinfo p{font-size:14.5px;line-height:1.45}
+.kcinfo[hidden]{display:none}
 .kc h3{margin:14px 0 6px;font-size:16px}.kc .eq{font:500 15px "Share Tech Mono",ui-monospace,monospace;overflow-wrap:anywhere;margin:4px 0}.kc .ok{color:#7ee2a0}.kc .bad{color:#ffb4a8}.kc .nt{color:var(--mute);font-size:13.5px;margin:2px 0 8px}
 #scOpen{background:rgba(45,212,191,.16);border-color:rgba(45,212,191,.5);color:#bff3ea}
 #rpOpen{background:rgba(255,176,32,.16);border-color:rgba(255,176,32,.5);color:#ffe2a8}
@@ -584,7 +591,15 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <div class="mact"><button type="button" class="btn" id="tdReset">Sıfırla</button><button type="button" class="btn" data-close>Kapat</button></div>
 </div></div>
 <div class="modal" id="kcDlg" hidden><div class="mbox wide" role="dialog" aria-modal="true" aria-labelledby="kcT">
-  <h2 id="kcT">Kirchhoff analizi</h2>
+  <div class="kchd"><h2 id="kcT">Kirchhoff analizi</h2><button type="button" class="kcib" id="kcInfoBtn" aria-expanded="false" aria-controls="kcInfo" aria-label="Kirchhoff yasaları hakkında bilgi">i</button></div>
+  <div class="kcinfo" id="kcInfo" hidden>
+    <p><b>Düğüm:</b> Kabloyla ya da breadboard’daki aynı sırayla birbirine bağlı noktaların hepsi tek bir düğümdür.</p>
+    <p><b>Toprak (0):</b> Gerilimler toprağa göre verilir, toprak referans alınır ve gerilimi 0 V kabul edilir.</p>
+    <p><b>Döngü:</b> Bir düğümden başlayıp elemanların üstünden geçerek aynı düğüme dönen kapalı yoldur.</p>
+    <p><b>Kirchhoff akım yasası (KAY):</b> Bir düğüme giren akımların toplamı, çıkan akımların toplamına eşittir. Yani düğümden çıkan akımların toplamı sıfırdır. Bir direncin akımı (kendi düğümünün gerilimi − komşu düğümün gerilimi) / R ile bulunur.</p>
+    <p><b>Kirchhoff gerilim yasası (KGY):</b> Kapalı bir döngüde gerilim düşümlerinin toplamı sıfırdır. Kaynağın üstünden geçerken gerilim yükselir, bu yüzden kaynağın düşümü eksi yazılır.</p>
+    <p><b>✓ ve ✗ işaretleri:</b> ✓ denklemin sağlandığını, ✗ sağlanmadığını gösterir.</p>
+  </div>
   <div id="kcBody" class="kc" style="overflow:auto"></div>
   <div class="mact"><button type="button" class="btn" id="kcCopy">Metni kopyala</button><button type="button" class="btn" data-close>Kapat</button></div>
 </div></div>
@@ -2727,18 +2742,20 @@ function kirchhoff(){
   });
   return {warn,nodeRows,kcl,kvl,els,name:nn};
 }
+function kcInfo(open){$('kcInfo').hidden=!open;$('kcInfoBtn').setAttribute('aria-expanded',open)}
+$('kcInfoBtn').addEventListener('click',()=>kcInfo($('kcInfo').hidden));
 function showKirchhoff(){
-  const K=kirchhoff(),b=$('kcBody');
+  const K=kirchhoff(),b=$('kcBody');kcInfo(false);
   if(K.err){b.innerHTML=`<p>${K.err}</p>`;openDlg('kcDlg');return}
   const ok=x=>x?'<span class="ok">✓</span>':'<span class="bad">✗</span>';
   let h='';
   if(K.warn.length)h+=K.warn.map(w=>`<p class="nt">${w}</p>`).join('');
-  h+=`<h3>Düğüm gerilimleri</h3><div class="scroll"><table class="gt"><thead><tr><th>Düğüm</th><th>Gerilim</th><th>Breadboard’da</th></tr></thead><tbody>${K.nodeRows.map(x=>`<tr><td>${x.n}${/^N\d/.test(x.n)?' (V'+x.n.slice(1)+')':''}</td><td>${fmtV(x.v)}</td><td>${x.where}</td></tr>`).join('')}</tbody></table></div><p class="nt">Toprak (0) referans alındı. Kabloyla birbirine bağlı delikler aynı düğümdür.</p>`;
-  h+=`<h3>Kirchhoff akım yasası (KAY)</h3><p class="nt">Her düğümden çıkan akımların toplamı sıfırdır. Direnç akımı (düğüm gerilimi − komşu düğüm gerilimi) / R.</p>`;
+  h+=`<h3>Düğüm gerilimleri</h3><div class="scroll"><table class="gt"><thead><tr><th>Düğüm</th><th>Gerilim</th><th>Breadboard’da</th></tr></thead><tbody>${K.nodeRows.map(x=>`<tr><td>${x.n}${/^N\d/.test(x.n)?' (V'+x.n.slice(1)+')':''}</td><td>${fmtV(x.v)}</td><td>${x.where}</td></tr>`).join('')}</tbody></table></div>`;
+  h+=`<h3>Kirchhoff akım yasası (KAY)</h3>`;
   h+=K.kcl.length?K.kcl.map(x=>`<p class="eq"><b>${x.n}:</b> ${esc(x.sym)}<br>&nbsp;&nbsp;${esc(x.num)} ${ok(x.ok)}</p>`).join(''):'<p class="nt">Kaynak dışında bilinmeyen düğüm yok.</p>';
-  h+=`<h3>Kirchhoff gerilim yasası (KGY)</h3><p class="nt">Kapalı bir döngüde gerilim düşümlerinin toplamı sıfırdır. Kaynak üzerindeki “düşüm” eksi çıkar, çünkü orada gerilim yükselir.</p>`;
+  h+=`<h3>Kirchhoff gerilim yasası (KGY)</h3>`;
   h+=K.kvl.length?K.kvl.map((x,i)=>`<p class="eq"><b>Döngü ${i+1}:</b> ${esc(x.path)}<br>&nbsp;&nbsp;${esc(x.eq)} ${ok(x.ok)}</p>`).join(''):'<p class="nt">Devrede kapalı döngü yok.</p>';
-  h+=`<h3>Elemanlar</h3><div class="scroll"><table class="gt"><thead><tr><th>Eleman</th><th>Değer</th><th>Uçları</th><th>Gerilim</th><th>Akım</th><th>Güç</th></tr></thead><tbody>${K.els.map(e=>`<tr><td>${esc(e.nm)}</td><td>${e.val}</td><td>${K.name(e.a)} – ${K.name(e.b)}</td><td>${fmtV(Math.abs(e.v))}</td><td>${fmtI(e.i)}</td><td>${t2(Math.abs(e.v*e.i)*1e3)} mW</td></tr>`).join('')}</tbody></table></div>`;
+  h+=`<h3>Elemanlar</h3><div class="scroll"><table class="gt"><thead><tr><th>Eleman</th><th>Değer</th><th>Gerilim</th><th>Akım</th></tr></thead><tbody>${K.els.map(e=>`<tr><td>${esc(e.nm)}</td><td>${e.val}</td><td>${fmtV(Math.abs(e.v))}</td><td>${fmtI(e.i)}</td></tr>`).join('')}</tbody></table></div>`;
   b.innerHTML=h;openDlg('kcDlg');
 }
 $('kcCopy').addEventListener('click',async()=>{const t=$('kcBody').innerText.replace(/[✓]/g,'(sağlandı)').replace(/[✗]/g,'(sağlanmadı)');toast(await copyText(t)?'Kopyalandı, rapora yapıştırabilirsin':'Kopyalanamadı')});
