@@ -2840,6 +2840,8 @@ async function decodeCircuit(text){
 }
 // Kare koddan gelen devre başkasından geldiği için güvenilmez: sadece bilinen parça türleri ve alanlar,
 // geçerli sayılar, delik numaraları ve renkler alınır. Gerisi atılır.
+// akım sınırı kaydırıcısı sadece ILIM'deki değerleri gösterebilir: elle yazılmış bir bağlantıdaki 0,3 A gibi bir değer en yakınına (logaritmik) yuvarlanır
+const ilimSnap=x=>ILIM.reduce((a,b)=>Math.abs(Math.log(b/x))<Math.abs(Math.log(a/x))?b:a);
 function cleanShared(o){
   const COLS2=o.cols===60?60:30,int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
   const hole=q=>q&&typeof q==='object'&&int(q.r,0,13)&&int(q.c,0,COLS2-1)?{r:q.r,c:q.c}:null;
@@ -2863,7 +2865,7 @@ function cleanShared(o){
   }
   const m=o.meter||{},sc=o.scope||{},su=o.supply||{};
   return {parts,cols:COLS2,
-    supply:{v:num(su.v,0,30)??5,ilim:num(su.ilim,0.001,5)??0.5},
+    supply:{v:num(su.v,0,30)??5,ilim:ilimSnap(num(su.ilim,0.001,5)??0.5)},
     meter:{mode:['off','V','A','O','Vac','Aac'].includes(m.mode)?m.mode:'off',red:hole(m.red),black:hole(m.black),fuse:m.fuse!==false},
     scope:{ch1:hole(sc.ch1),ch2:hole(sc.ch2),td:int(sc.td,0,40)?sc.td:13,vd:int(sc.vd,0,20)?sc.vd:4}};
 }
