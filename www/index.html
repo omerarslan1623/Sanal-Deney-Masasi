@@ -1341,6 +1341,9 @@ const BAND=['#111','#7a4a21','#d22','#f07a10','#f2d200','#1c9c3c','#1f5fd6','#7a
 const t2=x=>String(+x.toFixed(2)).replace('.',',');
 const fmtR=v=>v>=1e6?t2(v/1e6)+' MΩ':v>=1e3?t2(v/1e3)+' kΩ':t2(v)+' Ω';
 const fmtV=v=>t2(v)+' V';
+// LED'in gözle görülür ışık verdiği en küçük akım. Masada ve 3D'de LED bu akımın altında sönük çizilir (parlaklık √(i/4 mA) > 0,02),
+// yazılar da aynı sınırı kullanır: voltmetre seri bağlıyken LED iletimde ama 0,3 µA ile ışık görünmez.
+const LEDLIT=1.6e-6,ledLit=d=>!!d&&d.on&&d.i>=LEDLIT;
 const fmtI=i=>{const a=Math.abs(i);return a>=1?t2(a)+' A':a>=1e-3?t2(a*1e3)+' mA':t2(a*1e6)+' µA'};
 const fmtP=p=>Math.abs(p).toFixed(2).replace('.',',')+' W';
 const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
@@ -1423,6 +1426,12 @@ function problems(r){
     if(S.supply.on&&m.mode==='V'){
       if(same)mw('Multimetrenin iki ucu aynı sırada','Kırmızı ve siyah uç breadboard’da aynı 5’li sıraya takılı, aralarında gerilim olmaz. Uçları ölçmek istediğin parçanın iki bacağının sırasına tak.');
       else if(r.meter.v<-0.01)mw('Multimetre uçları ters','Değer eksi çıkıyor. Kırmızı ucu + tarafa (kaynağa yakın uca), siyah ucu − tarafa tak.');
+      // voltmetre ~10 MΩ: bir parçadan voltmetrenin akımı kadar (µA düzeyinde) akım geçiyorsa o parça voltmetreyle seri bağlıdır
+      const im=Math.abs(r.meter.v)*1e-7;
+      // ama uçlar bir parçanın iki bacağındaysa bu paralel ölçümdür (ör. sönük LED'in üstündeki gerilim): uyarı yok
+      const across=S.parts.some(p=>p.type!=='ic'&&p.type!=='seg'&&p.type!=='sw'&&((nodeA(p)===nR&&nodeB(p)===nB)||(nodeA(p)===nB&&nodeB(p)===nR)));
+      if(!same&&!across&&im>=1e-8&&S.parts.some(p=>(p.type==='res'||p.type==='led')&&r.parts[p.id]&&Math.abs(r.parts[p.id].i)>=im*0.5&&Math.abs(r.parts[p.id].i)<=im*2))
+        mw('Voltmetre devreye seri bağlı','Multimetre gerilim kademesinde çok büyük bir direnç gibidir (yaklaşık 10 MΩ). Seri bağlanınca devreden sadece '+fmtI(im)+' geçer, bu yüzden devre neredeyse hiç çalışmaz'+(S.parts.some(p=>p.type==='led')?', LED yanmaz':'')+'. Gerilim ölçerken multimetreyi ölçtüğün parçanın iki bacağına paralel bağla, devreyi açma.');
     }
     if(S.supply.on&&m.mode==='A'&&m.fuse&&Math.abs(r.meter.i||0)<=FUSE){
       if(same)mw('Ampermetre devreye seri bağlı değil','İki uç aynı 5’li sıraya takılı, akım multimetreden değil breadboard’dan geçiyor. Devreyi bir yerden aç, iki ucu açtığın yerin iki tarafına tak.');
@@ -1835,8 +1844,8 @@ function reportHtml(){
     const d=r&&r.parts[p.id];if(!d||!nm[p.id])continue;
     if(p.type==='res'){rows.push([nm[p.id],fmtR(p.value),fmtV(V(d)),fmtI(I(d)),ac?'–':fmtP(d.p)]);
       if(!ac&&I(d)>1e-6&&notes.length<4){const Rm=V(d)/I(d);notes.push(`${nm[p.id]} direnci üzerinde ${fmtV(V(d))} gerilim ve ${fmtI(I(d))} akım ölçüldü. Gerilimi akıma bölünce yaklaşık ${fmtR(Math.round(Rm))} çıkıyor. Bu, direncin değeriyle ${Math.abs(Rm-p.value)/p.value<0.02?'aynı, yani Ohm kanunu sağlanıyor':'tam tutmuyor'}.`)}}
-    else if(p.type==='led'){rows.push([nm[p.id],LEDS[p.color].name,fmtV(d.v||0),fmtI(Math.max(d.i||0,0)),p.burnt?'Yanmış':d.on?'Işık veriyor':'Sönük']);
-      if(!S.parts.some(q=>q.type==='sw'))notes.push(p.burnt?`${nm[p.id]} yandı.`:d.on?`${nm[p.id]} ışık veriyor, üzerinden ${fmtI(Math.max(d.i,0))} akım geçiyor.`:`${nm[p.id]} ışık vermiyor.`)}
+    else if(p.type==='led'){rows.push([nm[p.id],LEDS[p.color].name,fmtV(d.v||0),fmtI(Math.max(d.i||0,0)),p.burnt?'Yanmış':ledLit(d)?'Işık veriyor':d.on?'Sönük (akım çok az)':'Sönük']);
+      if(!S.parts.some(q=>q.type==='sw'))notes.push(p.burnt?`${nm[p.id]} yandı.`:ledLit(d)?`${nm[p.id]} ışık veriyor, üzerinden ${fmtI(Math.max(d.i,0))} akım geçiyor.`:d.on?`${nm[p.id]} iletimde ama üzerinden sadece ${fmtI(Math.max(d.i,0))} geçiyor, bu kadar az akımla ışık görünmez.`:`${nm[p.id]} ışık vermiyor.`)}
     else if(p.type==='cap')rows.push([nm[p.id],fmtC(p.value),fmtV(V(d)),ac?fmtI(I(d)):'–','–']);
     else if(p.type==='ind')rows.push([nm[p.id],fmtL(p.value),ac?fmtV(V(d)):'–',fmtI(I(d)),'–']);
     else if(p.type==='vdc')rows.push([nm[p.id],t2(p.value)+' V',on?t2(p.value)+' V':'kapalı',fmtI(d.i||0),'–']);
@@ -2172,7 +2181,7 @@ function renderInfo(){
   const d=ui.res.parts[p.id]||{v:0,i:0,p:0};let dl='',extra='';
   if(p.type==='res'){dl=`<dt>Gerilim</dt><dd>${fmtV(Math.abs(d.v))}</dd><dt>Akım</dt><dd>${fmtI(d.i)}</dd>`+(d.ac?`<dt>AC gerilim (etkin)</dt><dd>${fmtV(mag(d.ac.v)/Math.SQRT2)}</dd><dt>AC akım (etkin)</dt><dd>${fmtI(mag(d.ac.i)/Math.SQRT2)}</dd>`:'')+`<dt>Güç</dt><dd>${fmtP(d.p)} / 0,25 W</dd>`;
     const pc=Math.min(100,d.p/PMAX*100);extra=`<div class="bar"><i style="width:${pc}%;background:${pc>=100?'var(--burn)':pc>70?'var(--warn)':'var(--ok)'}"></i></div><div class="opts"><label for="selv">Değer</label><select id="selv">${RESV.map(v=>`<option value="${v}" ${v===p.value?'selected':''}>${fmtR(v)}</option>`).join('')}</select></div>`}
-  else if(p.type==='led'){const st=p.burnt?'Yanmış':d.on?'Işık veriyor':d.v<-0.5?'Ters takılı':'Sönük';
+  else if(p.type==='led'){const st=p.burnt?'Yanmış':ledLit(d)?'Işık veriyor':d.on?'Sönük: akım ışık için çok az':d.v<-0.5?'Ters takılı':'Sönük';
     dl=`<dt>Gerilim</dt><dd>${fmtV(d.v)}</dd><dt>Akım</dt><dd>${fmtI(Math.max(d.i,0))}</dd><dt>Durum</dt><dd>${st}</dd>`;
     const pc=Math.min(100,Math.max(d.i,0)/LEDMAX*100);extra=`<div class="bar"><i style="width:${pc}%;background:${pc>=100?'var(--burn)':'var(--ok)'}"></i></div><div class="opts"><label for="selc">Renk</label><select id="selc">${Object.entries(LEDS).map(([k,L])=>`<option value="${k}" ${k===p.color?'selected':''}>${L.name}</option>`).join('')}</select></div>`}
   else if(p.type==='ic'){
@@ -3036,7 +3045,7 @@ function kirchhoff(){
     const d=r.parts[p.id];if(!d)continue;
     const a=G(nodeA(p)),b=G(nodeB(p));
     const nm=p.type==='res'?'R'+(++nr):p.type==='led'?(p.label?'LED '+p.label:'LED'+(++nl)):'E'+(++ne);
-    els.push({p,a,b,nm,v:d.v,i:p.type==='vdc'?-d.i:d.i,val:p.type==='res'?fmtR(p.value):p.type==='led'?LEDS[p.color].name+(d.on?', yanıyor':', sönük'):t2(p.value)+' V'});
+    els.push({p,a,b,nm,v:d.v,i:p.type==='vdc'?-d.i:d.i,val:p.type==='res'?fmtR(p.value):p.type==='led'?LEDS[p.color].name+(ledLit(d)?', yanıyor':', sönük'):t2(p.value)+' V'});
   }
   if(!els.length)return {err:'Hesap için devrede en az bir direnç, LED ya da DC kaynak olmalı.'};
   els.push({src:true,a:G(1),b:G(0),nm:'Kaynak',v:r.vP,i:-r.isup,val:t2(r.vP)+' V'}); // akım a’dan b’ye: kaynağın içinden − uçtan + uca aktığı için eksi
