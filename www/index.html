@@ -1478,12 +1478,13 @@ function problems(r){
     if(S.supply.on&&m.mode==='V'){
       if(same)mw('Multimetrenin iki ucu aynı sırada','Kırmızı ve siyah uç breadboard’da aynı 5’li sıraya takılı, aralarında gerilim olmaz. Uçları ölçmek istediğin parçanın iki bacağının sırasına tak.');
       else if(r.meter.v<-0.01)mw('Multimetre uçları ters','Değer eksi çıkıyor. Kırmızı ucu + tarafa (kaynağa yakın uca), siyah ucu − tarafa tak.');
-      // voltmetre ~10 MΩ: bir parçadan voltmetrenin akımı kadar (µA düzeyinde) akım geçiyorsa o parça voltmetreyle seri bağlıdır
+      // voltmetre ~10 MΩ: bir LED'den voltmetrenin akımı kadar (µA düzeyinde) akım geçiyorsa LED voltmetreyle seri bağlıdır ve bu yüzden yanmıyordur.
+      // Sadece dirençli devrelerde açık uçların gerilimini ölçmek (Thevenin gerilimi gibi) doğru bir ölçümdür, orada uyarı yok.
       const im=Math.abs(r.meter.v)*1e-7;
       // ama uçlar bir parçanın iki bacağındaysa bu paralel ölçümdür (ör. sönük LED'in üstündeki gerilim): uyarı yok
       const across=S.parts.some(p=>p.type!=='ic'&&p.type!=='seg'&&p.type!=='sw'&&((nodeA(p)===nR&&nodeB(p)===nB)||(nodeA(p)===nB&&nodeB(p)===nR)));
-      if(!same&&!across&&im>=1e-8&&S.parts.some(p=>(p.type==='res'||p.type==='led')&&r.parts[p.id]&&Math.abs(r.parts[p.id].i)>=im*0.5&&Math.abs(r.parts[p.id].i)<=im*2))
-        mw('Voltmetre devreye seri bağlı','Multimetre gerilim kademesinde çok büyük bir direnç gibidir (yaklaşık 10 MΩ). Seri bağlanınca devreden sadece '+fmtI(im)+' geçer, bu yüzden devre neredeyse hiç çalışmaz'+(S.parts.some(p=>p.type==='led')?', LED yanmaz':'')+'. Gerilim ölçerken multimetreyi ölçtüğün parçanın iki bacağına paralel bağla, devreyi açma.');
+      if(!same&&!across&&im>=1e-8&&S.parts.some(p=>p.type==='led'&&!p.burnt&&r.parts[p.id]&&Math.abs(r.parts[p.id].i)>=im*0.5&&Math.abs(r.parts[p.id].i)<=im*2))
+        mw('Voltmetre devreye seri bağlı','Multimetre gerilim kademesinde çok büyük bir direnç gibidir (yaklaşık 10 MΩ). Seri bağlanınca devreden sadece '+fmtI(im)+' geçer, bu yüzden LED yanmaz. Gerilim ölçerken multimetreyi ölçtüğün parçanın iki bacağına paralel bağla, devreyi açma.');
     }
     if(S.supply.on&&m.mode==='A'&&m.fuse&&Math.abs(r.meter.i||0)<=FUSE){
       if(same)mw('Ampermetre devreye seri bağlı değil','İki uç aynı 5’li sıraya takılı, akım multimetreden değil breadboard’dan geçiyor. Devreyi bir yerden aç, iki ucu açtığın yerin iki tarafına tak.');
