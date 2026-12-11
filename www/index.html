@@ -103,7 +103,8 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .kcinfo{display:grid;gap:8px;padding:12px 14px;border-radius:12px;background:rgba(124,196,255,.1);border:1px solid rgba(124,196,255,.4);overflow:auto;max-height:45vh;flex:none}
 .kcinfo p{font-size:14.5px;line-height:1.45}
 .kcinfo[hidden]{display:none}
-.kc h3{margin:14px 0 6px;font-size:16px}.kc .eq{font:500 15px "Share Tech Mono",ui-monospace,monospace;overflow-wrap:anywhere;margin:4px 0}.kc .ok{color:#7ee2a0}.kc .bad{color:#ffb4a8}.kc .nt{color:var(--mute);font-size:13.5px;margin:2px 0 8px}
+.kc h3{margin:14px 0 6px;font-size:16px}
+.kc .gt td.wr{white-space:normal}.kc .eq{font:500 15px "Share Tech Mono",ui-monospace,monospace;overflow-wrap:anywhere;margin:4px 0}.kc .ok{color:#7ee2a0}.kc .bad{color:#ffb4a8}.kc .nt{color:var(--mute);font-size:13.5px;margin:2px 0 8px}
 #scOpen{background:rgba(45,212,191,.16);border-color:rgba(45,212,191,.5);color:#bff3ea}
 #rpOpen{background:rgba(255,176,32,.16);border-color:rgba(255,176,32,.5);color:#ffe2a8}
 #open3d{background:rgba(96,165,250,.2);border-color:rgba(96,165,250,.6);color:#d6e6ff}
@@ -2678,6 +2679,9 @@ function kirchhoff(){
   const G=n=>{if(par[n]===undefined)par[n]=n;return find(n)};
   const cnt={},name={},els=[];let nr=0,nl=0,ne=0;
   const loc=n=>n===0?'− ray':n===1?'+ ray':n<2+COLS?`üst yarı ${n-1}. sütun`:`alt yarı ${n-1-COLS}. sütun`;
+  // aynı yarıdaki sütunları tek yerde toplar: "üst yarı: 19. ve 23. sütun"
+  const locs=ns=>{const g={},o=[];ns.forEach(n=>{if(n<2){o.push(loc(n));return}const h=n<2+COLS?'üst yarı':'alt yarı';(g[h]=g[h]||[]).push(n<2+COLS?n-1:n-1-COLS)});
+    for(const [h,c] of Object.entries(g))o.push(c.length===1?`${h} ${c[0]}. sütun`:`${h}: ${c.slice(0,-1).map(x=>x+'.').join(', ')} ve ${c[c.length-1]}. sütun`);return o.join(', ')};
   for(const p of used){
     if(!['res','led','vdc'].includes(p.type))continue;
     const d=r.parts[p.id];if(!d)continue;
@@ -2700,7 +2704,7 @@ function kirchhoff(){
   if(used.some(p=>p.type==='ind'))warn.push('Bobinler DC’de kısa devre (kablo gibi) sayıldı.');
   if(used.some(p=>p.type==='led'))warn.push('LED’in akımı doğrusal olmadığı için simülasyondan alındı.');
   // düğüm gerilimleri
-  const nodeRows=nodes.sort((x,y)=>(name[x]==='0'?-2:name[x]==='V+'?-1:+name[x].slice(1))-(name[y]==='0'?-2:name[y]==='V+'?-1:+name[y].slice(1))).map(n=>({n:nn(n),v:V(n),where:Object.keys(par).map(Number).filter(m=>find(m)===n).slice(0,3).map(loc).join(', ')||loc(n)}));
+  const nodeRows=nodes.sort((x,y)=>(name[x]==='0'?-2:name[x]==='V+'?-1:+name[x].slice(1))-(name[y]==='0'?-2:name[y]==='V+'?-1:+name[y].slice(1))).map(n=>({n:nn(n),v:V(n),where:locs(Object.keys(par).map(Number).filter(m=>find(m)===n).slice(0,3))||loc(n)}));
   // KAY: bilinmeyen her düğüm için çıkan akımların toplamı 0
   const kcl=[];
   for(const n of nodes){
@@ -2750,7 +2754,7 @@ function showKirchhoff(){
   const ok=x=>x?'<span class="ok">✓</span>':'<span class="bad">✗</span>';
   let h='';
   if(K.warn.length)h+=K.warn.map(w=>`<p class="nt">${w}</p>`).join('');
-  h+=`<h3>Düğüm gerilimleri</h3><div class="scroll"><table class="gt"><thead><tr><th>Düğüm</th><th>Gerilim</th><th>Breadboard’da</th></tr></thead><tbody>${K.nodeRows.map(x=>`<tr><td>${x.n}${/^N\d/.test(x.n)?' (V'+x.n.slice(1)+')':''}</td><td>${fmtV(x.v)}</td><td>${x.where}</td></tr>`).join('')}</tbody></table></div>`;
+  h+=`<h3>Düğüm gerilimleri</h3><div class="scroll"><table class="gt"><thead><tr><th>Düğüm</th><th>Gerilim</th><th>Breadboard’da</th></tr></thead><tbody>${K.nodeRows.map(x=>`<tr><td>${x.n}${/^N\d/.test(x.n)?' (V'+x.n.slice(1)+')':''}</td><td>${fmtV(x.v)}</td><td class="wr">${x.where}</td></tr>`).join('')}</tbody></table></div>`;
   h+=`<h3>Kirchhoff akım yasası (KAY)</h3>`;
   h+=K.kcl.length?K.kcl.map(x=>`<p class="eq"><b>${x.n}:</b> ${esc(x.sym)}<br>&nbsp;&nbsp;${esc(x.num)} ${ok(x.ok)}</p>`).join(''):'<p class="nt">Kaynak dışında bilinmeyen düğüm yok.</p>';
   h+=`<h3>Kirchhoff gerilim yasası (KGY)</h3>`;
