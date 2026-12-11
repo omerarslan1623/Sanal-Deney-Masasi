@@ -3,7 +3,7 @@
 // Dünya koordinatları breadboard SVG'siyle aynıdır: x sağa, z aşağıya (izleyiciye doğru), y yukarı.
 import * as THREE from './three.module.min.js';
 import { OrbitControls } from './OrbitControls.js';
-import { solveWires, WIRE_R, COLLAR_TOP } from './wirephys.js';
+import { solveWires, solveCables, WIRE_R, COLLAR_TOP } from './wirephys.js';
 
 let V = null;
 
@@ -514,7 +514,7 @@ function init(B) {
   function probe(k, q = B.getProbe(k), jacks = st.jacks, at = null) {
     if (probeG[k]) { probeG[k].traverse((o) => o.geometry && o.geometry.dispose()); partsG.remove(probeG[k]); probeG[k] = null; }
     const isDmm = k === 'red' || k === 'black';
-    if (!q && !at && !isDmm) return;
+    if (!q && !at && !isDmm) { drawCables(); return; }
     const [col, lab] = B.PROBES[k];
     const m = mat(col, { roughness: 0.4 });
     const G = new THREE.Group();
@@ -551,20 +551,39 @@ function init(B) {
     const plugTop = end.clone().addScaledVector(up, PLUG);
     const kb = THREE.MathUtils.clamp(top.distanceTo(plugTop) * 0.4, 18, 70);
     const bez = new THREE.CubicBezierCurve3(top, top.clone().addScaledVector(topDir, kb), plugTop.clone().addScaledVector(up, kb), plugTop);
-    const cpts = bez.getPoints(36);
-    G.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cpts, false, 'centripetal'), 72, 1.6, 8, false), m));
+    // eşit aralıklı noktalar: fizik çözümünde kabloların birbirinin içinden kaçmaması için sık olmalı
+    const cpts = bez.getSpacedPoints(THREE.MathUtils.clamp(Math.ceil(bez.getLength() / 2.5), 24, 220));
     if (isDmm && jacks) { // girişe takılı muz fiş
       const plug = mesh(new THREE.CylinderGeometry(3, 3.4, PLUG, 16), mat(col, { roughness: 0.35 }));
       plug.position.copy(end).addScaledVector(up, PLUG / 2);
       G.add(plug);
     }
-    cpts.push(end);
     // akış halkaları kablonun tam kavisini izlesin diye: uçtan kabloya, kablo boyunca girişe kadar olan noktalar
     const tipP = q || at ? new THREE.Vector3(q ? B.hx(q.c) : at.x, (q ? 3 : 19), q ? B.hy(q.r) : at.z) : null;
-    st.cable = st.cable || {};
-    st.cable[k] = tipP ? [tipP, ...cpts] : null;
+    st.cRest = st.cRest || {};
+    st.cRest[k] = { pts: cpts, m, G, tipP, end };
     G.traverse((o) => { o.userData.probe = k; });
     partsG.add(G); probeG[k] = G;
+    drawCables();
+  }
+  // bütün prob kabloları birlikte çözülür: birbirine, devre kablolarına, parçalara ve breadboard'a değer, iç içe geçmez
+  function drawCables() {
+    const ks = Object.keys(probeG).filter((k) => probeG[k] && st.cRest && st.cRest[k] && st.cRest[k].G === probeG[k]);
+    // sadece prob kablolarının yakınındaki devre kablosu noktaları (telefonda sürüklerken hızlı kalsın)
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+    ks.forEach((k) => st.cRest[k].pts.forEach((q) => { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }));
+    const fixed = [].concat(...(st.wirePts || [])).filter((q) => q.x > x0 - 30 && q.x < x1 + 30 && q.y > y0 - 30 && q.y < y1 + 30 && q.z > z0 - 30 && q.z < z1 + 30);
+    const obs = [...(st.obs || []), { x0: 0, x1: B.BW(), z0: 0, z1: 348, y0: -14, y1: 0 }];
+    const sol = solveCables(ks.map((k) => ({ pts: st.cRest[k].pts, r: 1.6 })), fixed, obs);
+    st.cable = {};
+    ks.forEach((k, i) => {
+      const c = st.cRest[k], pts = sol[i];
+      if (c.mesh) { c.mesh.geometry.dispose(); c.G.remove(c.mesh); }
+      c.mesh = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), Math.min(440, pts.length * 2), 1.6, 8, false), c.m);
+      c.mesh.userData.probe = k;
+      c.G.add(c.mesh);
+      st.cable[k] = c.tipP ? [c.tipP, ...pts, c.end] : null;
+    });
   }
 
   // ---------- akış: akım yönünde kayan küçük toplar ----------
@@ -572,7 +591,9 @@ function init(B) {
   const FLOW_MAX = 900;
   const flowOk = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.2, 6, 18), new THREE.MeshBasicMaterial({ color: '#ffe14d' }), FLOW_MAX);
   const flowBad = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.26, 6, 18), new THREE.MeshBasicMaterial({ color: '#ff2a1a' }), FLOW_MAX);
-  [flowOk, flowBad].forEach((m) => { m.count = 0; m.frustumCulled = false; m.renderOrder = 5; scene.add(m); });
+  // voltmetrenin çok küçük akımı (≈0,5 µA): daha ince, soluk, seyrek ve yavaş halkalar
+  const flowTiny = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.14, 6, 18), new THREE.MeshBasicMaterial({ color: '#ffe14d', transparent: true, opacity: 0.75 }), FLOW_MAX);
+  [flowOk, flowBad, flowTiny].forEach((m) => { m.count = 0; m.frustumCulled = false; m.renderOrder = 5; scene.add(m); });
   st.flow = []; st.flowGlow = [];
   // akış halkaları kabloyu ve parçayı dışarıdan sarar: h gövde ekseninin yüksekliği, R gövdeyi saran halkanın yarıçapı
   const LEADH = { res: 8, led: 16, cap: 14, ind: 8, vdc: 10 };
@@ -587,16 +608,20 @@ function init(B) {
     if ((!S.supply.on && !onlyShort) || !res || !res.parts) return;
     const bad = new Set([...(B.ui.danger || []), ...((B.ui.short && B.ui.short.ids) || [])]);
     const keep = (id) => !onlyShort || bad.has(id);
+    // voltmetre ~10 MΩ gibi davranır: içinden ve onunla seri parçalardan çok küçük bir akım geçer (2D'dekiyle aynı kurallar)
+    const mt = S.meter, vm = !onlyShort && mt.mode === 'V' && mt.red && mt.black && res.meter && Math.abs(res.meter.v || 0) >= 0.1 ? res.meter.v * 1e-7 : 0;
+    const flows = (i) => Math.abs(i) >= 1e-5 || (vm && Math.abs(i) >= Math.max(1e-7, Math.abs(vm) * 0.5));
     // rad(nokta): o noktada halkanın yarıçapı (kabloyu ya da gövdeyi dışarıdan saracak kadar)
-    const add = (pts, i, hz, rad = () => WIRE_R + 1) => {
+    const add = (pts, i, hz, rad = () => WIRE_R + 1, tiny = false) => {
       if (pts.length < 2) return;
       const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
       const len = curve.getLength();
       if (len < 1) return;
-      const spd = (18 + 32 * Math.log10(1 + Math.abs(i) / 1e-4)) * 1.3 * (hz ? 3 : 1);
-      const n = Math.max(2, Math.min(70, Math.floor(len / (hz ? 6 : 14))));
+      // tiny === 'meter': multimetrenin kablolarındaki halkalar, çok yavaş ve daha da seyrek
+      const spd = tiny === 'meter' ? 2 : tiny ? 7 * 1.3 : (18 + 32 * Math.log10(1 + Math.abs(i) / 1e-4)) * 1.3 * (hz ? 3 : 1);
+      const n = Math.max(tiny ? 1 : 2, Math.min(70, Math.floor(len / (tiny === 'meter' ? 84 : tiny ? 42 : hz ? 6 : 14))));
       const samp = curve.getSpacedPoints(Math.max(8, Math.ceil(len / 2)));
-      st.flow.push({ samp, rad: samp.map(rad), spd, len, n, hz });
+      st.flow.push({ samp, rad: samp.map(rad), spd, len, n, hz, tiny });
       if (hz) { // kısa devre yolunun etrafında yanıp sönen kırmızı parıltı
         const g = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, Math.ceil(len / 4)), 4.2, 8, false),
           new THREE.MeshBasicMaterial({ color: '#ff2a1a', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -605,21 +630,27 @@ function init(B) {
     };
     // kablolar: fizikle çözülmüş eğrinin üstünden
     st.wires.forEach((w, k) => {
-      const d = res.parts[w.id]; if (!keep(w.id) || !d || Math.abs(d.i) < 1e-5) return;
+      const d = res.parts[w.id]; if (!keep(w.id) || !d || !flows(d.i)) return;
       let pts = [...st.wirePts[k], w.b.clone().setY(1.2)];
       if (d.i < 0) pts = pts.reverse();
-      add(pts, d.i, bad.has(w.id));
+      add(pts, d.i, bad.has(w.id), undefined, Math.abs(d.i) < 1e-5);
     });
     // iki bacaklı parçalar: bacaktan yukarı, gövdenin içinden, öbür bacaktan aşağı
     for (const p of S.parts) {
       if (!LEADH[p.type] || p.burnt) continue;
-      const d = res.parts[p.id]; if (!keep(p.id) || !d || Math.abs(d.i) < 1e-5) continue;
+      const d = res.parts[p.id]; if (!keep(p.id) || !d || !flows(d.i)) continue;
       const fwd = p.type === 'vdc' ? d.i < 0 : d.i > 0;
       const A = fwd ? p.a : p.b, Bq = fwd ? p.b : p.a, h = LEADH[p.type];
       const a = new THREE.Vector3(B.hx(A.c), 1.5, B.hy(A.r)), b = new THREE.Vector3(B.hx(Bq.c), 1.5, B.hy(Bq.r));
       const mid = a.clone().lerp(b, 0.5).setY(h), half = Math.min(14, a.distanceTo(b) * 0.3), R = BODYR[p.type];
       add([a, a.clone().setY(h), mid, b.clone().setY(h), b], d.i, bad.has(p.id),
-        (q) => (Math.hypot(q.x - mid.x, q.z - mid.z) < half && q.y > h * 0.6 ? R : 1.8));
+        (q) => (Math.hypot(q.x - mid.x, q.z - mid.z) < half && q.y > h * 0.6 ? R : 1.8), Math.abs(d.i) < 1e-5);
+    }
+    // voltmetre: küçük akım kırmızı probdan multimetrenin içinden siyah proba geçer
+    if (vm && st.jacks && st.cable && st.cable.red && st.cable.black) {
+      let pts = [...st.cable.red, ...[...st.cable.black].reverse()];
+      if (vm < 0) pts = pts.reverse();
+      add(pts, vm, false, () => 3.4, 'meter');
     }
     // ampermetre: akım kırmızı probdan multimetrenin içinden siyah proba geçer
     const m = S.meter, mi = res.meter && res.meter.i;
@@ -635,7 +666,7 @@ function init(B) {
   }
   const Z = new THREE.Vector3(0, 0, 1), TQ = new THREE.Quaternion(), TS = new THREE.Vector3(), TD = new THREE.Vector3();
   function animateFlow(t) {
-    let a = 0, b = 0;
+    let a = 0, b = 0, c = 0;
     const M = new THREE.Matrix4(), P = new THREE.Vector3();
     for (const f of st.flow) {
       const ph = ((t * f.spd) / f.len) % 1, N = f.samp.length - 1;
@@ -649,11 +680,11 @@ function init(B) {
         TQ.setFromUnitVectors(Z, TD.normalize());
         const r = f.rad[i0] + (f.rad[i1] - f.rad[i0]) * fr;
         M.compose(P, TQ, TS.set(r, r, r));
-        if (f.hz) { if (b < FLOW_MAX) flowBad.setMatrixAt(b++, M); } else if (a < FLOW_MAX) flowOk.setMatrixAt(a++, M);
+        if (f.hz) { if (b < FLOW_MAX) flowBad.setMatrixAt(b++, M); } else if (f.tiny) { if (c < FLOW_MAX) flowTiny.setMatrixAt(c++, M); } else if (a < FLOW_MAX) flowOk.setMatrixAt(a++, M);
       }
     }
-    flowOk.count = a; flowBad.count = b;
-    flowOk.instanceMatrix.needsUpdate = true; flowBad.instanceMatrix.needsUpdate = true;
+    flowOk.count = a; flowBad.count = b; flowTiny.count = c;
+    flowOk.instanceMatrix.needsUpdate = true; flowBad.instanceMatrix.needsUpdate = true; flowTiny.instanceMatrix.needsUpdate = true;
     if (b) { const k = 0.5 + 0.5 * Math.sin(t * 12); flowBad.material.color.setRGB(1, 0.16 + 0.6 * k, 0.1 + 0.5 * k); }
     for (const g of st.flowGlow) g.material.opacity = 0.15 + 0.45 * (0.5 + 0.5 * Math.sin(t * 12));
   }

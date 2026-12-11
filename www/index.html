@@ -2054,14 +2054,22 @@ function flowHtml(){
   const el=false,col='#ffd60a';let g='';
   const spd=i=>(18+32*Math.log10(1+Math.abs(i)/1e-4)).toFixed(1);
   const add=(d,i)=>{g+=`<path class="flowp" d="${d}" data-s="${spd(i)}" stroke="${col}" stroke-width="4.6" stroke-linecap="round" stroke-dasharray="0 14" fill="none"/>`};
+  // Voltmetre ~10 MΩ gibi davranır, içinden çok küçük bir akım geçer (5 V'ta 0,5 µA).
+  // Bu küçük akım seyrek, yavaş ve soluk noktalarla gösterilir. Voltmetreyle seri bağlı parçalardan da aynı akım geçer.
+  const m=S.meter,vm=m.mode==='V'&&m.red&&m.black&&ui.res.meter&&Math.abs(ui.res.meter.v||0)>=0.1?ui.res.meter.v*1e-7:0;
+  const tiny=d=>{g+=`<path class="flowp" d="${d}" data-s="7" data-p="42" stroke="${col}" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0 42" opacity=".75" fill="none"/>`};
   for(const p of S.parts){
     if(['ic','seg','sw','sig'].includes(p.type)||p.burnt)continue;
-    const d=ui.res.parts[p.id];if(!d||Math.abs(d.i)<1e-5)continue;
+    const d=ui.res.parts[p.id];if(!d)continue;
+    const small=vm&&Math.abs(d.i)<1e-5&&Math.abs(d.i)>=Math.max(1e-7,Math.abs(vm)*0.5);
+    if(Math.abs(d.i)<1e-5&&!small)continue;
     let fwd=p.type==='vdc'?d.i<0:d.i>0;if(el)fwd=!fwd;
     const A=fwd?p.a:p.b,Bq=fwd?p.b:p.a,x1=hx(A.c),y1=hy(A.r),x2=hx(Bq.c),y2=hy(Bq.r),mx=(x1+x2)/2,my=(y1+y2)/2;
-    add(p.type==='wire'?`M${x1} ${y1}Q${mx} ${my-Math.min(22,Math.hypot(x2-x1,y2-y1)*0.25)} ${x2} ${y2}`:`M${x1} ${y1}L${x2} ${y2}`,d.i);
+    const ci=d.i;(small?tiny:q=>add(q,ci))(p.type==='wire'?`M${x1} ${y1}Q${mx} ${my-Math.min(22,Math.hypot(x2-x1,y2-y1)*0.25)} ${x2} ${y2}`:`M${x1} ${y1}L${x2} ${y2}`);
   }
-  const m=S.meter,mi=ui.res.meter&&ui.res.meter.i;
+  if(vm){const A=vm>0?m.red:m.black,Bq=vm>0?m.black:m.red,x1=hx(A.c),y1=hy(A.r),x2=hx(Bq.c),y2=hy(Bq.r),dd=`M${x1} ${y1}Q${(x1+x2)/2} ${Math.min(y1,y2)-26} ${x2} ${y2}`;
+    g=`<path d="${dd}" stroke="#1c1c1c" stroke-width="2" stroke-dasharray="3 4" fill="none" opacity=".5"/>`+g;tiny(dd)}
+  const mi=ui.res.meter&&ui.res.meter.i;
   if(m.mode==='A'&&m.red&&m.black&&Math.abs(mi||0)>1e-5){let fwd=mi>0;if(el)fwd=!fwd;const A=fwd?m.red:m.black,Bq=fwd?m.black:m.red;
     const x1=hx(A.c),y1=hy(A.r),x2=hx(Bq.c),y2=hy(Bq.r);add(`M${x1} ${y1}Q${(x1+x2)/2} ${Math.min(y1,y2)-26} ${x2} ${y2}`,mi);
     g=`<path d="M${x1} ${y1}Q${(x1+x2)/2} ${Math.min(y1,y2)-26} ${x2} ${y2}" stroke="#1c1c1c" stroke-width="2" stroke-dasharray="3 4" fill="none" opacity=".5"/>`+g}
@@ -2070,7 +2078,7 @@ function flowHtml(){
 function flowStep(t){
   const els=document.querySelectorAll('#bb .flowp');
   if(!els.length||$('v-masa').hidden){flowRaf=0;return}
-  const ph=t/1000;els.forEach(e=>{e.style.strokeDashoffset=(-(ph*e.dataset.s)%14).toFixed(2)});
+  const ph=t/1000;els.forEach(e=>{e.style.strokeDashoffset=(-(ph*e.dataset.s)%(+e.dataset.p||14)).toFixed(2)});
   flowRaf=requestAnimationFrame(flowStep);
 }
 function flowStart(){if(!flowRaf&&document.querySelector('#bb .flowp'))flowRaf=requestAnimationFrame(flowStep)}
@@ -2139,7 +2147,7 @@ function renderDmm(){
   let big='',unit='',note='';
   if(m.mode==='off'){big='';note='Kademe seç, sonra Kırmızı uç ve Siyah uç araçlarıyla uçları tak.'}
   else if(!both){big='----';note='İki ucu da breadboard’a tak.'}
-  else if(m.mode==='V'){big=r.v.toFixed(Math.abs(r.v)<10?3:2);unit='V';note='Gerilim, ölçülen parçaya paralel ölçülür.'}
+  else if(m.mode==='V'){big=r.v.toFixed(Math.abs(r.v)<10?3:2);unit='V';note='Gerilim, ölçülen parçaya paralel ölçülür.'+(S.supply.on&&Math.abs(r.v)>=0.1?' Multimetrenin içinden de çok küçük bir akım geçer: yaklaşık '+fmtI(Math.abs(r.v)*1e-7)+'.':'')}
   else if(m.mode==='A'){if(!m.fuse){big='FUSE';note='Sigorta atmış.'}else{big=(r.i*1000).toFixed(1);unit='mA';note='Akım ölçerken multimetre devreye seri bağlanır.'}}
   else if(m.mode==='Vac'||m.mode==='Aac'){const ac=ui.res.ac;
     if(!ac||!ac.ok){big='----';note=ac?'AC ölçüm sadece direnç, kondansatör ve bobinli devrelerde yapılabiliyor.':'Devrede çalışan bir sinyal jeneratörü yok.'}

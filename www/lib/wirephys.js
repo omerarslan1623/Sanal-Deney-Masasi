@@ -113,3 +113,84 @@ export function solveWires(wires, obstacles, iters = 40) {
     return [new THREE.Vector3(a.x, 1.2, a.z), ...P.slice(s, e)];
   });
 }
+
+// Prob kabloları: aynı fizik, ama iki ucu da havada ya da multimetrede sabit.
+// cables: [{ pts: Vector3[] (dinlenme şekli), r: yarıçap }]  ilk iki ve son iki nokta sabit
+// fixed: devre kablolarının çözülmüş noktaları (prob kabloları bunları itmez, sadece onlardan kaçar)
+// Sonraki kablo öncekinin üstünden geçer.
+export function solveCables(cables, fixed, obstacles, iters = 40) {
+  const P = [], REST = [], FREE = [], RAD = [], ranges = [];
+  cables.forEach((c) => {
+    const s = P.length, n = c.pts.length;
+    c.pts.forEach((q, i) => { P.push(q.clone()); REST.push(q); RAD.push(c.r); FREE.push(i > 1 && i < n - 2 ? 1 : 0); });
+    ranges.push([s, P.length]);
+  });
+  const N = P.length;
+  if (!N) return [];
+  const FR = WIRE_R, off = new THREE.Vector3(), avg = new THREE.Vector3(), d = new THREE.Vector3();
+  const fx = fixed || [];
+  for (let it = 0; it < iters; it++) {
+    let moved = 0;
+    // 1) şekil hafızası + yumuşatma
+    for (const [s, e] of ranges) {
+      for (let i = s + 1; i < e - 1; i++) {
+        if (!FREE[i]) continue;
+        off.subVectors(P[i], REST[i]);
+        avg.subVectors(P[i - 1], REST[i - 1]).add(d.subVectors(P[i + 1], REST[i + 1])).multiplyScalar(0.5);
+        off.lerp(avg, 0.5).multiplyScalar(0.985);
+        P[i].copy(REST[i]).add(off);
+      }
+    }
+    // 2) prob kablosu - prob kablosu
+    for (let a = 0; a < ranges.length; a++) for (let b = a + 1; b < ranges.length; b++) {
+      const [s1, e1] = ranges[a], [s2, e2] = ranges[b];
+      for (let i = s1; i < e1; i++) for (let j = s2; j < e2; j++) {
+        const mi = FREE[i], mj = FREE[j];
+        if (!mi && !mj) continue;
+        const D = RAD[i] + RAD[j] + 0.4;
+        d.subVectors(P[j], P[i]);
+        if (Math.abs(d.x) >= D || Math.abs(d.y) >= D || Math.abs(d.z) >= D) continue;
+        const L2 = d.lengthSq();
+        if (L2 >= D * D) continue;
+        const L = Math.sqrt(L2);
+        if (L < 1e-4) d.set(0, 1, 0); else d.divideScalar(L);
+        d.y += 0.35; d.normalize(); // sonraki kablo üste çıkmaya meyilli
+        const c = (D - L) / (mi + mj);
+        if (c > moved) moved = c;
+        P[i].addScaledVector(d, -c * mi);
+        P[j].addScaledVector(d, c * mj);
+      }
+    }
+    // 3) devre kabloları, parçalar ve breadboard: prob kablosu kenara ya da üste kaçar
+    for (let i = 0; i < N; i++) {
+      if (!FREE[i]) continue;
+      const q = P[i], D = RAD[i] + FR + 0.4;
+      for (const w of fx) {
+        d.subVectors(q, w);
+        if (Math.abs(d.x) >= D || Math.abs(d.y) >= D || Math.abs(d.z) >= D) continue;
+        const L2 = d.lengthSq();
+        if (L2 >= D * D) continue;
+        const L = Math.sqrt(L2);
+        if (L < 1e-4) d.set(0, 1, 0); else d.divideScalar(L);
+        d.y += 0.35; d.normalize();
+        q.addScaledVector(d, D - L);
+        if (D - L > moved) moved = D - L;
+      }
+      const E = RAD[i] + 0.3;
+      for (const o of obstacles) {
+        if (q.x < o.x0 - E || q.x > o.x1 + E || q.z < o.z0 - E || q.z > o.z1 + E || q.y > o.y1 + E || q.y < o.y0 - E) continue;
+        const up = (o.y1 + E - q.y) * 0.7;
+        const l = q.x - (o.x0 - E), r = o.x1 + E - q.x, f = q.z - (o.z0 - E), bk = o.z1 + E - q.z;
+        const m = Math.min(up, l, r, f, bk);
+        if (m > moved) moved = m;
+        if (m === up) q.y = o.y1 + E;
+        else if (m === l) q.x = o.x0 - E;
+        else if (m === r) q.x = o.x1 + E;
+        else if (m === f) q.z = o.z0 - E;
+        else q.z = o.z1 + E;
+      }
+    }
+    if (it > 6 && moved < 0.03) break;
+  }
+  return ranges.map(([s, e]) => P.slice(s, e));
+}
