@@ -2718,8 +2718,11 @@ document.addEventListener('change',e=>{
 });
 $('tdiv').innerHTML=TD.map((v,i)=>`<option value="${i}">${fmtT(v)}</option>`).join('');
 $('vdiv').innerHTML=VD.map((v,i)=>`<option value="${i}">${t2(v)} V</option>`).join('');
+// osiloskop boyutu ResizeObserver'dan gelir: her çizimde clientWidth okumak, tahta yeni çizildiği için
+// tarayıcıyı sayfa düzenini baştan hesaplamaya zorluyordu (render süresinin yarısı buydu)
+var scW=0,scH=0;
 function drawScope(){
-  const cv=$('scv'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  const cv=$('scv'),W=scW,H=scH;if(!W||!H)return;
   $('tdiv').value=S.scope.td;$('vdiv').value=S.scope.vd;
   const dpr=window.devicePixelRatio||1;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
@@ -2760,7 +2763,7 @@ function drawScope(){
   $('scRd').textContent=txt.length?txt.join('\n'):'Uç takılı değil.';
   $('scRd').style.whiteSpace='pre-line';
 }
-{const scro=new ResizeObserver(()=>drawScope());scro.observe($('scv').parentElement)}
+{const scro=new ResizeObserver(es=>{for(const e of es){scW=Math.round(e.contentRect.width);scH=Math.round(e.contentRect.height)}drawScope()});scro.observe($('scv'))}
 $('vset').addEventListener('input',e=>{S.supply.v=+e.target.value;commit()});
 $('iset').addEventListener('input',e=>{S.supply.ilim=ILIM[+e.target.value];commit()});
 // ---- kayıtlı devreler ----
