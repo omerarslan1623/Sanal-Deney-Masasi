@@ -47,6 +47,8 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .sdkeys button{min-height:46px;border-radius:9px;border:1px solid var(--line);background:var(--chip);color:inherit;font:700 19px "Share Tech Mono",ui-monospace,monospace;cursor:pointer}
 .sdkv button{color:#cfe3ff}.sdko button{color:#ffe2a8}
 .sdko [data-sdk="⌫"]{color:#ffb4a8}
+/* dar telefonlarda (360 px) tuşlar ekrandan taşmasın: işlem tuşları kalan genişliği paylaşır */
+@media(max-width:400px){.sdkeys{gap:8px}.sdkv,.sdko{gap:6px;padding:6px}.sdkv{grid-template-columns:repeat(2,44px)}.sdko{flex:1;min-width:0;grid-template-columns:repeat(4,minmax(0,1fr))}}
 .sdex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0;color:var(--mute);font-size:14px}
 .sdex button{border:1px dashed var(--line);background:none;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
 .sdcard{background:#163a55;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
