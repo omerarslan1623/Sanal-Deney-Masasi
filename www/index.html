@@ -49,6 +49,18 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .sdko [data-sdk="⌫"]{color:#ffb4a8}
 /* dar telefonlarda (360 px) tuşlar ekrandan taşmasın: işlem tuşları kalan genişliği paylaşır */
 @media(max-width:400px){.sdkeys{gap:8px}.sdkv,.sdko{gap:6px;padding:6px}.sdkv{grid-template-columns:repeat(2,44px)}.sdko{flex:1;min-width:0;grid-template-columns:repeat(4,minmax(0,1fr))}}
+.rkres{margin:14px 0 6px;background:#0f2a3d;border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;place-items:center}
+.rkres svg{width:min(100%,460px);height:auto;display:block}
+.rkres [data-rkb]{cursor:pointer}
+.rkout{text-align:center;margin:4px 0 14px}.rkout b{display:block;font-size:30px}.rkout span{color:var(--mute);font-size:15px}
+.rkout .rkwarn{display:block;font-style:normal;color:#ffcf6e;font-size:14px;margin-top:4px}
+.rkband{margin:10px 0 14px}.rkband h3{margin:0 0 6px;font-size:15px}.rkband h3 small{color:var(--mute);font-weight:500}
+.rksw{display:flex;flex-wrap:wrap;gap:6px}
+.rksw button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px 0 6px;border-radius:10px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-size:14px;font-weight:600}
+.rksw button i{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.35);flex:none}
+.rksw button[aria-pressed=true]{background:#fff;color:#123047;border-color:#fff}
+.rkband.act h3{color:#ffd34d}
+.rkrev{margin-bottom:8px}.rkrow{display:flex;gap:8px;flex-wrap:wrap}.rkrow .sdin{flex:1;min-width:160px}
 .sdex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0;color:var(--mute);font-size:14px}
 .sdex button{border:1px dashed var(--line);background:none;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
 .sdcard{background:#163a55;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
@@ -345,7 +357,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <p>Devreni önce burada kur, sonra gerçek masada dene.</p>
     <nav class="homenav">
       <button class="hbtn pri" data-go="masa"><b>Deney masası</b><span>Breadboard, güç kaynağı, multimetre, osiloskop</span></button>
-      <button class="hbtn" data-go="araclar"><b>Araçlar</b><span>Sadeleştirme makinesi, entegre kataloğu, şema çiz</span></button>
+      <button class="hbtn" data-go="araclar"><b>Araçlar</b><span>Sadeleştirme makinesi, entegre kataloğu, şema çiz, renk kodu</span></button>
       <button class="hbtn" data-go="yardim"><b>Yardım rehberi</b><span>Ölçümler nasıl yapılır, adım adım</span></button>
       <button class="hbtn" data-go="ayarlar"><b>Ayarlar</b><span>Ses ve kablo rengi</span></button>
     </nav>
@@ -357,6 +369,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <button class="hbtn" data-go="sade"><b>Sadeleştirme makinesi</b><span>Fonksiyonu yaz: Karnaugh, asal implikantlar, en sade hali</span></button>
     <button class="hbtn" data-go="katalog"><b>Entegre kataloğu</b><span>Bütün entegreler: bacak bağlantısı, doğruluk tablosu, sınır değerler</span></button>
     <button class="hbtn" data-go="sema"><b>Şema çiz</b><span>Sembollerle çiz, breadboard’a kendisi kursun</span></button>
+    <button class="hbtn" data-go="renk"><b>Direnç renk kodu</b><span>Renklerden değeri bul ya da değerden renkleri</span></button>
   </nav>
 </section>
 <section class="view page" id="v-ayarlar" hidden>
@@ -397,6 +410,16 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <p class="hint" id="edHint" style="margin:8px 0"></p>
   <div class="edcard"><svg id="edSvg" role="img" aria-label="Şema çizim alanı"></svg></div>
   <div class="opts" style="margin-top:12px"><button class="btn" id="edUndo">Geri al</button><button class="btn" id="edClear">Temizle</button><button class="btn pri" id="edBuild">Breadboard’a kur</button></div>
+</section>
+<section class="view page" id="v-renk" hidden>
+  <div class="pagehd"><button class="btn back" data-back>‹ Araçlar</button><h1>Direnç renk kodu</h1></div>
+  <p class="hint" style="margin-bottom:10px">Direncin üstündeki renkleri soldan sağa seç, değeri aşağıda gör. Ya da değeri yaz, hangi renklerin olması gerektiğini göster. Tolerans bandı (genelde altın) sağ uçta, öbür bantlardan biraz ayrıktır.</p>
+  <div class="opts"><span class="seg" id="rkN"><button data-rkn="4" aria-pressed="true">4 bant</button><button data-rkn="5" aria-pressed="false">5 bant</button></span></div>
+  <div class="rkres" id="rkRes"></div>
+  <div class="rkout" id="rkOut" aria-live="polite"></div>
+  <form class="rkrev" id="rkRev"><label class="sdlab" for="rkIn">Değerden renklere</label>
+    <div class="rkrow"><input type="text" id="rkIn" class="sdin" autocomplete="off" spellcheck="false" placeholder="Örnek: 330, 4.7k, 1M"><button type="submit" class="btn pri">Renkleri göster</button></div></form>
+  <div id="rkBands"></div>
 </section>
 <section class="view page" id="v-yardim" hidden>
   <div class="pagehd"><button class="btn back" data-back>‹ Geri</button><h1>Yardım rehberi</h1></div>
@@ -448,7 +471,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <div class="gkey"><b>Kısaca:</b> Gerilim ölçerken multimetre ölçtüğün parçaya <b>paralel</b> bağlanır. Devreyi açmazsın, uçları parçanın iki bacağına değdirirsin.</div>
     <div class="gfigs" id="gGerilimFig"></div>
     <h2>Neden paralel?</h2>
-    <p>Gerilim iki nokta arasındaki farktır. Voltmetrenin iç direnci çok büyüktür, bu yüzden paralel bağlayınca devreden neredeyse hiç akım çekmez ve devreyi bozmaz. Seri bağlarsan büyük direnci devreye sokmuş olursun, akım neredeyse durur ve LED gibi parçalar çalışmaz.</p>
+    <p>Gerilim iki nokta arasındaki farktır. Voltmetrenin iç direnci çok büyüktür (yaklaşık 10 MΩ; 5 V ölçerken içinden sadece 0,5 µA geçer), bu yüzden paralel bağlayınca devreden neredeyse hiç akım çekmez ve devreyi bozmaz. Deney masasında “Akışı göster” açıkken bu küçük akımı multimetrenin uçları arasında seyrek ve yavaş noktalar olarak görebilirsin. Seri bağlarsan büyük direnci devreye sokmuş olursun, akım neredeyse durur ve LED gibi parçalar çalışmaz.</p>
     <h2>Laboratuvarda adım adım</h2>
     <ol>
       <li>Multimetreyi <b>V⎓</b> (DC gerilim) kademesine al. Kademeli bir multimetreyse beklediğinden büyük bir kademeyle başla.</li>
@@ -3277,6 +3300,64 @@ function applyBuilt(B){
   setCols(S.cols);scBuf.length=0;setSel([]);ui.tool='select';ui.pending=null;ui.strip=null;commit();
 }
 
+// ---- direnç renk kodu ----
+// 4 bant: rakam, rakam, çarpan, tolerans. 5 bant: rakam, rakam, rakam, çarpan, tolerans.
+{
+  const RC=[['Siyah','#111'],['Kahverengi','#7a4a21'],['Kırmızı','#d22'],['Turuncu','#f07a10'],['Sarı','#f2d200'],['Yeşil','#1c9c3c'],['Mavi','#1f5fd6'],['Mor','#7a3cc4'],['Gri','#888'],['Beyaz','#fafafa']];
+  const GOLD=['Altın','#c9a227'],SILV=['Gümüş','#b8bec4'];
+  const DIG=RC.map((c,i)=>({n:c[0],col:c[1],v:i}));
+  const MUL=[...RC.map((c,i)=>({n:c[0],col:c[1],v:10**i})),{n:GOLD[0],col:GOLD[1],v:0.1},{n:SILV[0],col:SILV[1],v:0.01}];
+  const TOL=[[RC[1],1],[RC[2],2],[RC[5],0.5],[RC[6],0.25],[RC[7],0.1],[RC[8],0.05],[GOLD,5],[SILV,10]].map(([c,t])=>({n:c[0],col:c[1],v:t}));
+  const E24=[10,11,12,13,15,16,18,20,22,24,27,30,33,36,39,43,47,51,56,62,68,75,82,91];
+  const st={n:4,b:{4:[4,7,2,6],5:[4,7,0,1,6]},act:0}; // 4,7 kΩ ±%5 ile başlar (altın: TOL[6])
+  const kinds=n=>n===4?['d','d','m','t']:['d','d','d','m','t'];
+  const LBL={d:'rakam',m:'çarpan',t:'tolerans'};
+  const lists={d:DIG,m:MUL,t:TOL};
+  const fmt=v=>{const a=v>=1e9?[v/1e9,' GΩ']:v>=1e6?[v/1e6,' MΩ']:v>=1e3?[v/1e3,' kΩ']:[v,' Ω'];return String(+a[0].toPrecision(4)).replace('.',',')+a[1]};
+  const value=()=>{const k=kinds(st.n),b=st.b[st.n];let d=0;k.forEach((t,i)=>{if(t==='d')d=d*10+DIG[b[i]].v});return {v:d*MUL[b[k.indexOf('m')]].v,t:TOL[b[k.length-1]].v}};
+  function svg(){
+    const k=kinds(st.n),b=st.b[st.n],W=460,H=120,x0=120,x1=340;
+    const xs=st.n===4?[150,185,220,300]:[145,175,205,235,300];
+    let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Direnç">`;
+    g+=`<path d="M10 60H${x0}M${x1} 60H${W-10}" stroke="#b8c2cc" stroke-width="6" stroke-linecap="round"/>`;
+    g+=`<rect x="${x0}" y="26" width="${x1-x0}" height="68" rx="26" fill="#e4c99a" stroke="#b89a68" stroke-width="2"/>`;
+    xs.forEach((x,i)=>{const c=lists[k[i]][b[i]].col,on=i===st.act;
+      g+=`<g data-rkb="${i}"><rect x="${x-9}" y="26" width="18" height="68" fill="${c}" stroke="${c==='#fafafa'?'#bbb':'none'}"/>${on?`<path d="M${x-9} 104h18" stroke="#ffd34d" stroke-width="5" stroke-linecap="round"/>`:''}<rect x="${x-14}" y="20" width="28" height="90" fill="transparent"/></g>`});
+    return g+`</svg>`;
+  }
+  function render(){
+    const k=kinds(st.n),b=st.b[st.n];if(st.act>=k.length)st.act=0;
+    document.querySelectorAll('[data-rkn]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.rkn===st.n));
+    $('rkRes').innerHTML=svg();
+    const {v,t}=value(),lo=v*(1-t/100),hi=v*(1+t/100);
+    const m=v/10**Math.floor(Math.log10(v)),std=v>0&&E24.some(e=>Math.abs(e/10-m)<1e-6);
+    $('rkOut').innerHTML=v>0?`<b>${fmt(v)}</b><span>± %${String(t).replace('.',',')} → ${fmt(lo)} ile ${fmt(hi)} arası</span>${std||st.n===5?'':'<em class="rkwarn">Bu değer standart (E24) serisinde yok, renkleri bir daha kontrol et.</em>'}`:'<b>0 Ω</b><span>Sıfır ohm: aslında bir köprü kablosu.</span>';
+    $('rkBands').innerHTML=k.map((t,i)=>`<div class="rkband${i===st.act?' act':''}"><h3>${i+1}. bant <small>(${LBL[t]})</small></h3><div class="rksw" role="group" aria-label="${i+1}. bant">${lists[t].map((c,j)=>`<button type="button" data-rki="${i}" data-rkc="${j}" aria-pressed="${b[i]===j}"><i style="background:${c.col}"></i>${c.n}${t==='m'?' ×'+(c.v>=1e3?fmt(c.v).replace(' Ω',''):String(c.v).replace('.',',')):t==='t'?' %'+String(c.v).replace('.',','):''}</button>`).join('')}</div></div>`).join('');
+  }
+  window.rkRender=render;
+  $('rkN').addEventListener('click',e=>{const x=e.target.closest('[data-rkn]');if(!x)return;st.n=+x.dataset.rkn;render()});
+  $('rkRes').addEventListener('click',e=>{const x=e.target.closest('[data-rkb]');if(!x)return;st.act=+x.dataset.rkb;render();const el=document.querySelectorAll('.rkband')[st.act];if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})});
+  $('rkBands').addEventListener('click',e=>{const x=e.target.closest('[data-rkc]');if(!x)return;const i=+x.dataset.rki;st.b[st.n][i]=+x.dataset.rkc;st.act=Math.min(i+1,kinds(st.n).length-1);render()});
+  // değerden renklere: "4.7k", "4,7 kΩ", "1M", "330", "2k2" gibi yazımlar
+  function parse(t){
+    t=String(t).trim().replace(/Ω|ohm/gi,'').replace(/\s+/g,'').replace(',','.');
+    let m=t.match(/^(\d+)([rkm])(\d+)$/i);if(m)t=m[1]+'.'+m[3]+(m[2].toLowerCase()==='r'?'':m[2]);
+    m=t.match(/^(\d*\.?\d+)([km]?)$/i);if(!m)return null;
+    return +m[1]*({'':1,k:1e3,m:1e6}[m[2].toLowerCase()]);
+  }
+  $('rkRev').addEventListener('submit',e=>{
+    e.preventDefault();const v=parse($('rkIn').value);
+    if(!v||v<0.01||v>1e9){toast('Değeri anlayamadım. Örnek: 330, 4.7k, 1M');return}
+    const nd=st.n===4?2:3,ex=Math.floor(Math.log10(v))-(nd-1),dg=Math.round(v/10**ex);
+    let digs=String(dg).padStart(nd,'0').split('').map(Number),e2=ex;
+    if(digs.length>nd){digs=digs.slice(0,nd);e2++}
+    const mi=MUL.findIndex(x=>Math.abs(x.v-10**e2)<1e-9*10**e2);
+    if(mi<0){toast('Bu değer renk koduyla yazılamıyor');return}
+    const tol=st.b[st.n][st.n-1];st.b[st.n]=[...digs,mi,tol];st.act=0;render();
+    const got=value().v;toast(Math.abs(got-v)/v>1e-6?`Renk koduyla tam yazılamıyor, en yakını ${fmt(got)}`:`${fmt(got)} için renkler gösteriliyor`);
+  });
+}
+
 // ---- sadeleştirme makinesi ----
 {
   const KV=['A','B','C','D'],KO=[['′','Değil'],['·','Ve (çarpı)'],['+','Veya (artı)'],['⊕','Özel veya'],['(','Parantez aç'],[')','Parantez kapat'],['⌫','Sil']];
@@ -3565,11 +3646,12 @@ $('gAkimDemo').addEventListener('click',()=>{
 // ---- sayfalar: ana menü, deney masası, araçlar (şema çiz, sadeleştirme, katalog), ayarlar ----
 let navFromMenu=false;
 function route(){
-  let h=location.hash.slice(1);if(!['masa','araclar','sema','sade','katalog','ayarlar','yardim','yardim-akim','yardim-gerilim','yardim-direnc'].includes(h))h='menu';
+  let h=location.hash.slice(1);if(!['masa','araclar','sema','sade','katalog','renk','ayarlar','yardim','yardim-akim','yardim-gerilim','yardim-direnc'].includes(h))h='menu';
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+h);
   if(h==='masa'){render();drawScope()}
   if(h==='ayarlar')renderSettings();
   if(h==='katalog')ktRender();
+  if(h==='renk'&&window.rkRender)rkRender();
   if(h.startsWith('yardim-'))guideFigs();
   if(h==='sema'&&window.schEdRender)schEdRender();
   window.scrollTo(0,0);
@@ -3577,7 +3659,7 @@ function route(){
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){navFromMenu=true;location.hash=g.dataset.go;return}
-  if(e.target.closest('[data-back]')){if(navFromMenu)history.back();else location.replace(location.hash.startsWith('#yardim-')?'#yardim':['#sade','#katalog','#sema'].includes(location.hash)?'#araclar':'#menu')}
+  if(e.target.closest('[data-back]')){if(navFromMenu)history.back();else location.replace(location.hash.startsWith('#yardim-')?'#yardim':['#sade','#katalog','#sema','#renk'].includes(location.hash)?'#araclar':'#menu')}
 });
 
 // 3D görünümün devreyi okuyabilmesi için köprü
