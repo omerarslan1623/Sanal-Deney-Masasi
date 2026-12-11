@@ -653,7 +653,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
         <h2><span style="color:#e6ebef">Güç kaynağı</span><span class="seg" id="modeSeg"></span></h2>
         <div class="disp" id="psuDisp"></div>
         <div class="badges"><span class="badge" id="bCV">CV</span><span class="badge" id="bCC">CC</span></div>
-        <div class="row" style="color:#cfd6dc"><label for="vset">Gerilim</label><input type="range" id="vset" min="0" max="20" step="0.1"><output id="vsetO"></output></div>
+        <div class="row" style="color:#cfd6dc"><label for="vset">Gerilim</label><input type="range" id="vset" min="0" max="30" step="0.1"><output id="vsetO"></output></div>
         <div class="row" style="color:#cfd6dc"><label for="iset">Akım sınırı</label><input type="range" id="iset" min="0" max="7" step="1"><output id="isetO"></output></div>
         <button class="power" id="power"></button>
       </div>
@@ -3509,7 +3509,7 @@ function applyBuilt(B){
       '<p class="hsnote">Çıkışa bir yük (LED, başka bir direnç) bağlarsan o yük R2’ye paralel olur ve çıkış gerilimi düşer.</p>')
       +`<div class="hsres"><h3>Masada dene</h3><p class="hsnote" style="margin:0 0 10px">Bu devreyi deney masasına kurayım, multimetre R2’nin iki ucuna bağlı olsun. Ekranda okuduğun değeri hesapla karşılaştır.${R1+R2>2e5?' Dirençler çok büyük olduğu için multimetrenin kendi direnci (yaklaşık 10 MΩ) R2’ye paralel kalır, ekranda biraz daha küçük bir değer görürsün.':''}</p><button type="button" class="btn pri" id="hsBuild">Masada kur ve ölç</button></div>`);
     $('hsBuild').onclick=()=>{
-      if(V<=0||V>20){toast('Güç kaynağı 0 ile 20 V arasında ayarlanabiliyor');return}
+      if(V<=0||V>30){toast('Güç kaynağı 0 ile 30 V arasında ayarlanabiliyor');return}
       if(!(R1>0&&R2>0)){toast('Masada kurmak için iki direnç de 0’dan büyük olmalı');return}
       if(R1>1e8||R2>1e8){toast('Masada en fazla 100 MΩ’luk direnç kurulabilir');return}
       const W=(a,b,col)=>({type:'wire',a:{r:a[0],c:a[1]},b:{r:b[0],c:b[1]},col}),Rs=(a,b,v)=>({type:'res',a:{r:a[0],c:a[1]},b:{r:b[0],c:b[1]},value:v});
