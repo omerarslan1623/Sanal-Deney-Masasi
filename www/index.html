@@ -86,8 +86,7 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 #clear:hover,#edClear:hover{background:#f05a5f}
 #del,#delSel{background:rgba(229,72,77,.22);border-color:rgba(255,120,124,.6);color:#ffc9ca}
 #saveOpen{background:rgba(83,224,138,.18);border-color:rgba(83,224,138,.55);color:#b9f5cf}
-#listOpen,#homeSaved{background:rgba(124,196,255,.16);border-color:rgba(124,196,255,.5);color:#cfe8ff}
-#homeSaved span{color:#a9cbe8}
+#listOpen{background:rgba(124,196,255,.16);border-color:rgba(124,196,255,.5);color:#cfe8ff}
 #undo,#redo{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3)}
 #ttOpen{background:rgba(167,139,250,.18);border-color:rgba(167,139,250,.55);color:#ddd2ff}
 #msOpen{background:rgba(52,199,89,.15);border-color:rgba(52,199,89,.5);color:#c8f5d4}
@@ -271,6 +270,7 @@ h3{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 .setlist{display:grid;gap:10px}
 .setrow{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
 .setrow.col{flex-direction:column;align-items:stretch}
+#setWireMode{align-self:flex-start}
 .setrow p{margin:2px 0 0;font-size:14px}
 .sw2{flex:none;width:58px;height:34px;border-radius:17px;border:0;background:#4a5058;position:relative;cursor:pointer}
 .sw2 i{position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
@@ -286,14 +286,19 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
     <p>Devreni önce burada kur, sonra gerçek masada dene.</p>
     <nav class="homenav">
       <button class="hbtn pri" data-go="masa"><b>Deney masası</b><span>Breadboard, güç kaynağı, multimetre, osiloskop</span></button>
-      <button class="hbtn" data-go="sade"><b>Sadeleştirme makinesi</b><span>Fonksiyonu yaz: Karnaugh, asal implikantlar, en sade hali</span></button>
-      <button class="hbtn" data-go="katalog"><b>Entegre kataloğu</b><span>Bütün entegreler: bacak bağlantısı, doğruluk tablosu, sınır değerler</span></button>
-      <button class="hbtn" data-go="sema"><b>Şema çiz</b><span>Sembollerle çiz, breadboard’a kendisi kursun</span></button>
-      <button class="hbtn" id="homeSaved"><b>Kayıtlı devreler</b><span>Kaydettiğin devreleri aç</span></button>
+      <button class="hbtn" data-go="araclar"><b>Araçlar</b><span>Sadeleştirme makinesi, entegre kataloğu, şema çiz</span></button>
       <button class="hbtn" data-go="yardim"><b>Yardım rehberi</b><span>Ölçümler nasıl yapılır, adım adım</span></button>
       <button class="hbtn" data-go="ayarlar"><b>Ayarlar</b><span>Ses ve kablo rengi</span></button>
     </nav>
   </div>
+</section>
+<section class="view page" id="v-araclar" hidden>
+  <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Araçlar</h1></div>
+  <nav class="homenav">
+    <button class="hbtn" data-go="sade"><b>Sadeleştirme makinesi</b><span>Fonksiyonu yaz: Karnaugh, asal implikantlar, en sade hali</span></button>
+    <button class="hbtn" data-go="katalog"><b>Entegre kataloğu</b><span>Bütün entegreler: bacak bağlantısı, doğruluk tablosu, sınır değerler</span></button>
+    <button class="hbtn" data-go="sema"><b>Şema çiz</b><span>Sembollerle çiz, breadboard’a kendisi kursun</span></button>
+  </nav>
 </section>
 <section class="view page" id="v-ayarlar" hidden>
   <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Ayarlar</h1></div>
@@ -306,7 +311,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   </div>
 </section>
 <section class="view page" id="v-sade" hidden>
-  <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Sadeleştirme makinesi</h1></div>
+  <div class="pagehd"><button class="btn back" data-back>‹ Araçlar</button><h1>Sadeleştirme makinesi</h1></div>
   <p class="hint" style="margin-bottom:10px">Fonksiyonu yaz ya da minterm listesini gir. Karnaugh diyagramını, asal ve esas asal implikantları, en sade halini ve adım adım sadeleştirmeyi gösterir.</p>
   <label class="sdlab" for="sdFn">Fonksiyon</label>
   <input type="text" id="sdFn" class="sdin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örnek: ABC + ABC′   ya da   Σm(0,2,5,7)">
@@ -319,14 +324,14 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <details class="sdhelp"><summary>Nasıl yazılır?</summary><p class="hint">Değişkenler tek harf: A, B, C, D (en fazla 6 değişken). Değil için harften sonra ′ ya da ' koy: A′. Ve için yan yana yaz: AB. Veya için +. Özel veya için ⊕. Parantez kullanabilirsin: (A + B)C′. Minterm listesi için Σm(1,3,5) ya da m(1,3,5) yaz. Önemsiz durumları alttaki kutuya ya da fonksiyonun sonuna + d(2,6) diye yazabilirsin.</p></details>
 </section>
 <section class="view page" id="v-katalog" hidden>
-  <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Entegre kataloğu</h1></div>
+  <div class="pagehd"><button class="btn back" data-back>‹ Araçlar</button><h1>Entegre kataloğu</h1></div>
   <p class="hint" style="margin-bottom:10px">Hangi entegre ne iş yapıyor, buradan bak. Birine dokun, bağlantı şeması, doğruluk tablosu ve sınır değerleri açılır.</p>
   <input type="search" id="ktQ" class="sdin" autocomplete="off" spellcheck="false" placeholder="Ara: NOR, 7402, flip-flop…" style="font-family:inherit;font-size:17px">
   <div class="seg" id="ktF" style="margin:10px 0;flex-wrap:wrap"><button data-kf="" aria-pressed="true">Hepsi</button><button data-kf="gates">Kapılar</button><button data-kf="ff">Flip-flop</button><button data-kf="comb">Kod çözücü / seçici</button><button data-kf="555">Zamanlayıcı</button></div>
   <div id="ktList" class="ktlist"></div>
 </section>
 <section class="view page" id="v-sema" hidden>
-  <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Şema çiz</h1></div>
+  <div class="pagehd"><button class="btn back" data-back>‹ Araçlar</button><h1>Şema çiz</h1></div>
   <p class="hint" style="margin-bottom:10px">Devreyi derste çizdiğin gibi sembollerle çiz. “Breadboard’a kur”a dokununca uygulama parçaları breadboard’a kendisi yerleştirir.</p>
   <div class="tools" id="edTools"></div>
   <div class="opts" id="edOpts" style="margin-top:8px"></div>
@@ -3176,10 +3181,10 @@ $('gAkimDemo').addEventListener('click',()=>{
   setTimeout(()=>toast('Kırmızı uç + raya, siyah uç direncin sırasına takılı. Akım multimetrenin içinden geçiyor.'),150);
 });
 
-// ---- sayfalar: ana menü, deney masası, şema çiz, ayarlar ----
+// ---- sayfalar: ana menü, deney masası, araçlar (şema çiz, sadeleştirme, katalog), ayarlar ----
 let navFromMenu=false;
 function route(){
-  let h=location.hash.slice(1);if(!['masa','sema','sade','katalog','ayarlar','yardim','yardim-akim','yardim-gerilim','yardim-direnc'].includes(h))h='menu';
+  let h=location.hash.slice(1);if(!['masa','araclar','sema','sade','katalog','ayarlar','yardim','yardim-akim','yardim-gerilim','yardim-direnc'].includes(h))h='menu';
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+h);
   if(h==='masa'){render();drawScope()}
   if(h==='ayarlar')renderSettings();
@@ -3191,9 +3196,8 @@ function route(){
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){navFromMenu=true;location.hash=g.dataset.go;return}
-  if(e.target.closest('[data-back]')){if(navFromMenu)history.back();else location.replace(location.hash.startsWith('#yardim-')?'#yardim':'#menu')}
+  if(e.target.closest('[data-back]')){if(navFromMenu)history.back();else location.replace(location.hash.startsWith('#yardim-')?'#yardim':['#sade','#katalog','#sema'].includes(location.hash)?'#araclar':'#menu')}
 });
-$('homeSaved').addEventListener('click',()=>{navFromMenu=true;location.hash='masa';setTimeout(()=>{renderSaved();openDlg('listDlg')},60)});
 
 // 3D görünümün devreyi okuyabilmesi için köprü
 window.SDM={get S(){return S},get ui(){return ui},get flow(){return !!SET.flow},setFlow(v){SET.flow=!!v;saveSet();$('flowBtn').setAttribute('aria-pressed',SET.flow);$('flowBtn').textContent=SET.flow?'Akışı gizle':'Akışı göster';render()},cols:()=>COLS,hx,hy,BW,ICS,LEDS,PMAX,PROBES,icPin,pinsOf,bands,outLevels,getProbe,t2,fmtC,fmtL,fmtF,
