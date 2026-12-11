@@ -48,6 +48,7 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .sdkv button{color:#cfe3ff}.sdko button{color:#ffe2a8}
 .sdko [data-sdk="⌫"]{color:#ffb4a8}
 /* dar telefonlarda (360 px) tuşlar ekrandan taşmasın: işlem tuşları kalan genişliği paylaşır */
+@media(max-width:460px){#sdFn::placeholder{font-size:14px;letter-spacing:0}}@media(max-width:340px){#sdFn::placeholder{font-size:12px}}
 @media(max-width:400px){.sdkeys{gap:8px}.sdkv,.sdko{gap:6px;padding:6px}.sdkv{grid-template-columns:repeat(2,44px)}.sdko{flex:1;min-width:0;grid-template-columns:repeat(4,minmax(0,1fr))}}
 .bblegend{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}.bblegend li{display:flex;gap:8px;align-items:flex-start}.bblegend i{width:14px;height:14px;border-radius:4px;flex:none;margin-top:4px}
 .linkbtn{background:none;border:0;padding:0;color:#7cc4ff;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
@@ -436,7 +437,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <div class="pagehd"><button class="btn back" data-back>‹ Araçlar</button><h1>Sadeleştirme makinesi</h1></div>
   <p class="hint" style="margin-bottom:10px">Fonksiyonu yaz ya da minterm listesini gir. Karnaugh diyagramını, asal ve esas asal implikantları, en sade halini ve adım adım sadeleştirmeyi gösterir.</p>
   <label class="sdlab" for="sdFn">Fonksiyon</label>
-  <input type="text" id="sdFn" class="sdin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örnek: ABC + ABC′   ya da   Σm(0,2,5,7)">
+  <input type="text" id="sdFn" class="sdin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örnek: ABC + ABC′ ya da Σm(0,2,5,7)">
   <div class="sdkeys" id="sdKeys" aria-label="Hızlı tuşlar"></div>
   <label class="sdlab" for="sdDc">Önemsiz durumlar (X), isteğe bağlı</label>
   <input type="text" id="sdDc" class="sdin" inputmode="numeric" autocomplete="off" placeholder="Örnek: 2, 6">
