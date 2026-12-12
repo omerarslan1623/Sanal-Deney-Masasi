@@ -744,7 +744,9 @@ function init(B) {
       else if (p.type === 'sw') at = swPart(p);
       else at = twoLead(p, d);
       for (let i = n0; i < partsG.children.length; i++) partsG.children[i].userData.pid = p.id;
-      if (danger.includes(p.id) && at) addDanger(at.clone().setY(1), p.type === 'ic' || p.type === 'seg' ? 40 : 18);
+      // kablonun yolu fizikle çizildiği için ortası bir şey anlatmaz: takılı olduğu iki deliği halkaya al
+      if (danger.includes(p.id) && p.type === 'wire') [p.a, p.b].forEach((q) => addDanger(P(q.r, q.c, 1), 9));
+      else if (danger.includes(p.id) && at) addDanger(at.clone().setY(1), p.type === 'ic' || p.type === 'seg' ? 40 : 18);
     }
     drawWires();
     for (const k in probeG) probeG[k] = null;
