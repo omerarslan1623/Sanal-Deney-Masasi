@@ -85,6 +85,15 @@ header{padding:20px max(4vw,14px) 6px;max-width:1240px;margin:0 auto;display:fle
 .sdpi li{display:flex;gap:10px;align-items:center;font:600 17px "Share Tech Mono",ui-monospace,monospace}
 .sdpi i{width:14px;height:14px;border-radius:4px;flex:none}
 .sdpi small{font:500 13px Archivo,sans-serif;color:var(--mute)}
+.kmrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}.kmrow .sdlab{margin:0}
+.kmnames{display:flex;gap:6px;flex-wrap:wrap}.kmnames input{width:56px;text-align:center;font:700 18px "Share Tech Mono",ui-monospace,monospace;padding:8px 4px}
+.kmsvg{display:block;max-width:100%;margin:0 auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.kmc{cursor:pointer}.kmc:hover rect{fill:#174463}.kmc:focus{outline:none}.kmc:focus-visible rect{stroke:#ffd34d;stroke-width:2}
+.kmall{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;color:var(--mute);font-size:14px}.kmall[hidden]{display:none}
+.kmstale{color:var(--warn);font-size:14px;margin-top:10px}
+.sdpi .kmdash{border-style:dashed!important}
+#kmOut .sdpi li{flex-wrap:wrap;row-gap:2px}#kmOut .sdpi small{flex:1 1 200px}#kmOut .sdtag{flex:none}
+.sdtag.ch{background:#2f8cff;color:#fff}.sdtag.no{background:transparent;color:var(--mute);border:1px solid var(--line)}
 .sdtag{font:700 12px Archivo,sans-serif;padding:2px 8px;border-radius:999px;background:#ffd34d;color:#2a1f00}
 .sdsteps{margin:0;padding-left:20px;display:grid;gap:6px;font:500 16px "Share Tech Mono",ui-monospace,monospace;overflow-wrap:anywhere}
 .sderr{color:#ffb4a8;margin-top:12px}
@@ -381,6 +390,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <div class="pagehd"><button class="btn back" data-back>‹ Menü</button><h1>Araçlar</h1></div>
   <nav class="homenav">
     <button class="hbtn" data-go="sade"><b>Sadeleştirme makinesi</b><span>Fonksiyonu yaz: Karnaugh, asal implikantlar, en sade hali</span></button>
+    <button class="hbtn" data-go="karno"><b>Karnaugh diyagramı</b><span>Kutucukları 1, 0 ve X ile doldur, Çöz’e bas: gruplar ve denklem</span></button>
     <button class="hbtn" data-go="katalog"><b>Entegre kataloğu</b><span>Bütün entegreler: bacak bağlantısı, doğruluk tablosu, sınır değerler</span></button>
     <button class="hbtn" data-go="sema"><b>Şema çiz</b><span>Sembollerle çiz, breadboard’a kendisi kursun</span></button>
     <button class="hbtn" data-go="renk"><b>Direnç renk kodu</b><span>Renklerden değeri bul ya da değerden renkleri</span></button>
@@ -446,6 +456,18 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 30px;color:var(--m
   <div class="sdex"><span>Örnekler:</span><button data-sdex="ABC + ABC'">ABC + ABC′</button><button data-sdex="A'B'C + A'BC + AB'C + ABC">4 terimli</button><button data-sdex="Σm(1,3,7,11,15)" data-sddc="0,2,5">X’li örnek</button><button data-sdex="(A+B)(A+C)">(A+B)(A+C)</button></div>
   <div id="sdOut" aria-live="polite"></div>
   <details class="sdhelp"><summary>Nasıl yazılır?</summary><p class="hint">Değişkenler tek harf: A, B, C, D (en fazla 6 değişken). Değil için harften sonra ′ ya da ' koy: A′. Ve için yan yana yaz: AB. Veya için +. Özel veya için ⊕. Parantez kullanabilirsin: (A + B)C′. Minterm listesi için Σm(1,3,5) ya da m(1,3,5) yaz. Önemsiz durumları alttaki kutuya ya da fonksiyonun sonuna + d(2,6) diye yazabilirsin.</p></details>
+</section>
+<section class="view page" id="v-karno" hidden>
+  <div class="pagehd"><button class="btn back" data-back>‹ Araçlar</button><h1>Karnaugh diyagramı</h1></div>
+  <p class="hint" style="margin-bottom:10px">Kutucuklara dokunarak doldur: her dokunuşta 0 → 1 → X → 0 diye değişir. X önemsiz durum demek, gerekirse 1, gerekirse 0 sayılır. Sonra Çöz’e bas, gerekli grupları tabloda, denklemi altta göstereyim.</p>
+  <div class="kmrow"><span class="sdlab">Değişken sayısı</span><span class="seg" id="kmN"><button data-kn="2">2</button><button data-kn="3">3</button><button data-kn="4">4</button></span></div>
+  <div class="kmrow"><span class="sdlab">Değişken adları</span><span id="kmNames" class="kmnames"></span></div>
+  <div class="kmrow"><span class="seg" id="kmMode"><button data-km="sop">1’leri grupla</button><button data-km="pos">0’ları grupla</button></span></div>
+  <p class="hint" id="kmModeHint" style="margin:6px 0 0"></p>
+  <div class="sdcard kmcard"><svg id="kmSvg" class="kmsvg" role="group" aria-label="Karnaugh diyagramı, kutucuklara dokunarak doldur"></svg>
+    <label class="kmall"><input type="checkbox" id="kmAll"> Gerekmeyen asal implikantları da göster</label></div>
+  <div class="opts" style="margin-top:12px"><button class="btn pri" id="kmGo">Çöz</button><button class="btn" id="kmClr">Temizle</button></div>
+  <div id="kmOut" aria-live="polite"></div>
 </section>
 <section class="view page" id="v-katalog" hidden>
   <div class="pagehd"><button class="btn back" data-back>‹ Araçlar</button><h1>Entegre kataloğu</h1></div>
@@ -3753,6 +3775,100 @@ function applyBuilt(B){
   document.querySelector('.sdex').addEventListener('click',e=>{const b=e.target.closest('[data-sdex]');if(!b)return;inp.value=b.dataset.sdex.replace(/'/g,'′');$('sdDc').value=b.dataset.sddc||'';run()});
 }
 
+// ---- Karnaugh diyagramı: kullanıcı kutucukları doldurur, Çöz gruplayıp denklemi verir ----
+{
+  const KKEY='sanal-deney-karno',KPAL=['#ff6b3d','#2f8cff','#34c759','#c86bff','#ffcc00','#00c7be','#ff4f9a','#a2845e'];
+  const KS=Object.assign({n:3,names:['A','B','C','D'],cells:{},mode:'sop',all:false},(()=>{try{return JSON.parse(localStorage.getItem(KKEY))||{}}catch(e){return {}}})());
+  if(![2,3,4].includes(KS.n))KS.n=3;if(!Array.isArray(KS.names)||KS.names.length!==4)KS.names=['A','B','C','D'];if(!KS.cells||typeof KS.cells!=='object')KS.cells={};if(!['sop','pos'].includes(KS.mode))KS.mode='sop';
+  const save=()=>{try{localStorage.setItem(KKEY,JSON.stringify(KS))}catch(e){}};
+  let K=null,sol=null,stale=false;
+  const val=m=>KS.cells[m]==='1'||KS.cells[m]==='X'?KS.cells[m]:'0';
+  const names=()=>KS.names.slice(0,KS.n);
+  const join=a=>a.every(x=>x.length===1)?a.join(''):a.join(',');
+  // çözümde gösterilecek gruplar: 1'ler için çarpım, 0'lar için toplam terimleri
+  function view(){
+    if(!sol)return null;const pos=KS.mode==='pos';
+    const pis=pos?sol.posPis:sol.pis,ess=pos?sol.posEss:sol.ess,chosen=pos?sol.posTerms:sol.chosen,need=pos?sol.zeros:sol.ones;
+    const col=p=>KPAL[chosen.indexOf(p)%KPAL.length];
+    // bir kutuyu tek başına kapsayan asal implikant varsa o kutu “esas nokta”dır
+    const key={};for(const m of need){const c=pis.filter(p=>sol.covers(p,m));if(c.length===1)key[m]=c[0]}
+    return {pos,pis,ess,chosen,need,col,key,txt:p=>K.termText(p,names(),pos?'pos':'sop')};
+  }
+  function draw(){
+    const L=K.kmapLayout(KS.n),nm=names(),V=view();
+    const cs=60,ox=72,oy=62,R=L.rows.length,C=L.cols.length,W=ox+C*cs+12,H=oy+R*cs+12,svg=$('kmSvg');
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);
+    let g=`<line x1="8" y1="8" x2="${ox}" y2="${oy}" stroke="#7f9bb0"/><text x="${ox-6}" y="22" fill="#cfe0ee" font-size="15" font-weight="700" text-anchor="end">${esc(join(nm.slice(L.rb)))}</text><text x="10" y="${oy-6}" fill="#cfe0ee" font-size="15" font-weight="700">${esc(join(nm.slice(0,L.rb)))}</text>`;
+    for(let c=0;c<C;c++)g+=`<text x="${ox+c*cs+cs/2}" y="${oy-10}" fill="#a7bfcc" font-size="15" text-anchor="middle" font-family="Share Tech Mono,monospace">${L.colLabel(c)}</text>`;
+    for(let ri=0;ri<R;ri++){g+=`<text x="${ox-10}" y="${oy+ri*cs+cs/2+5}" fill="#a7bfcc" font-size="15" text-anchor="end" font-family="Share Tech Mono,monospace">${L.rowLabel(ri)}</text>`;
+      for(let c=0;c<C;c++){const m=L.cell(ri,c),v=val(m),x=ox+c*cs,y=oy+ri*cs;
+        g+=`<g class="kmc" data-m="${m}" role="button" tabindex="0" aria-label="Kutu ${m}: ${v==='X'?'önemsiz':v}"><rect x="${x}" y="${y}" width="${cs}" height="${cs}" fill="#0f2a3d" stroke="#3b5a70"/><text x="${x+cs/2}" y="${y+cs/2+8}" text-anchor="middle" font-size="23" font-weight="700" fill="${v==='1'?'#fff':v==='X'?'#ffd34d':'#56738a'}" font-family="Share Tech Mono,monospace">${v}</text><text x="${x+cs-5}" y="${y+14}" text-anchor="end" font-size="11" fill="#6f8da3">${m}</text></g>`}}
+    if(V){
+      let gr='';
+      // gerekmeyen asal implikantlar: kesik gri çerçeve
+      if(KS.all)V.pis.filter(p=>!V.chosen.includes(p)).forEach(p=>K.kmapRuns(p,KS.n).forEach(q=>{gr+=`<rect x="${ox+q.c0*cs+3}" y="${oy+q.r0*cs+3}" width="${(q.c1-q.c0+1)*cs-6}" height="${(q.r1-q.r0+1)*cs-6}" rx="14" fill="none" stroke="#b8c7d2" stroke-width="2" stroke-dasharray="6 5"/>`}));
+      V.chosen.forEach((p,i)=>{const col=V.col(p),ins=6+i*3,es=V.ess.includes(p);
+        K.kmapRuns(p,KS.n).forEach(q=>{gr+=`<rect x="${ox+q.c0*cs+ins}" y="${oy+q.r0*cs+ins}" width="${(q.c1-q.c0+1)*cs-2*ins}" height="${(q.r1-q.r0+1)*cs-2*ins}" rx="13" fill="${col}" fill-opacity=".13" stroke="${col}" stroke-width="3"${es?'':' stroke-dasharray="9 5"'}/>`})});
+      // esas noktalar: kutunun sol üst köşesine yıldız
+      for(let ri=0;ri<R;ri++)for(let c=0;c<C;c++){const m=L.cell(ri,c),p=V.key[m];if(!p)continue;
+        gr+=`<text x="${ox+c*cs+13}" y="${oy+ri*cs+20}" text-anchor="middle" font-size="16" fill="${V.col(p)}">★</text>`}
+      g+=`<g pointer-events="none">${gr}</g>`;
+    }
+    svg.innerHTML=g;
+  }
+  function names_ui(){
+    $('kmNames').innerHTML=names().map((v,i)=>`<input type="text" class="sdin" data-kv="${i}" value="${esc(v)}" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${i+1}. değişkenin adı">`).join('');
+  }
+  function controls(){
+    document.querySelectorAll('[data-kn]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.kn===KS.n));
+    document.querySelectorAll('[data-km]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.km===KS.mode));
+    $('kmModeHint').textContent=KS.mode==='sop'?'1’leri gruplayınca her grup bir çarpım terimi olur, sonuç çarpımların toplamıdır (SOP): AB + C′ gibi.':'0’ları gruplayınca her grup bir toplam terimi olur, sonuç toplamların çarpımıdır (POS): (A + B)(C′) gibi. Gruptaki değişken 1 ise tümleyeni yazılır.';
+    $('kmAll').checked=KS.all;$('kmAll').parentElement.hidden=!sol;
+  }
+  function out(){
+    const o=$('kmOut');
+    if(!sol){o.innerHTML=stale?'<p class="kmstale">Tabloyu değiştirdin. Grupları yeniden görmek için Çöz’e bas.</p>':'';return}
+    const V=view(),sz=p=>1<<[...p].filter(c=>c==='-').length;
+    const F=V.pos?sol.pos:sol.sop,what=V.pos?'0':'1';
+    let list;
+    if(!V.need.length)list=`<p class="hint">Tabloda hiç ${what} yok, gruplanacak kutu kalmadı. Fonksiyon her zaman ${V.pos?'1':'0'}.</p>`;
+    else if(V.chosen.length===1&&!V.chosen[0].includes('0')&&!V.chosen[0].includes('1'))list=`<p class="hint">Bütün kutular ${what} (ya da X). Tek grup bütün tabloyu kapsıyor, fonksiyon her zaman ${what}.</p>`;
+    else list=`<ul class="sdpi">${V.pis.filter(p=>KS.all||V.chosen.includes(p)).map(p=>{const ch=V.chosen.includes(p),es=V.ess.includes(p),c=V.col(p),ks=V.need.filter(m=>V.key[m]===p);
+      return `<li><i class="${ch&&!es?'kmdash':''}" style="background:${ch?c+'33':'transparent'};border:2px solid ${ch?c:'#b8c7d2'}"></i>${esc(V.txt(p))} ${es?'<span class="sdtag">esas</span>':ch?'<span class="sdtag ch">seçildi</span>':'<span class="sdtag no">gerekmiyor</span>'}<small>${sz(p)} kutuluk grup · ${es?`${ks.join(', ')} numaralı kutuyu (★) sadece bu grup kapsıyor`:ch?'kalan kutuları kapsamak için seçildi':'kutularını başka gruplar zaten kapsıyor'}</small></li>`}).join('')}</ul>`;
+    const nes=V.ess.length,nch=V.chosen.length;
+    o.innerHTML=`<div class="sdcard"><h2>Asal implikantlar</h2>${list}
+      ${V.need.length&&nch?`<p class="sdsub" style="margin-top:10px">${V.pis.length} asal implikant bulundu, ${nes} tanesi esas. ${nch>nes?`Esaslar bütün ${what}’leri kapsamadığı için ${nch-nes} grup daha seçildi (kesik çizgili).`:'Esaslar bütün '+what+'’leri kapsıyor, başka grup gerekmedi.'} ★ işaretli kutular esas noktalar: o kutuyu tek bir asal implikant kapsıyor, bu yüzden o grup kesinlikle denkleme girer.</p>`:''}</div>
+      <div class="sdcard"><h2>Denklem</h2><div class="sdres">F = ${esc(F)}</div>
+      <div class="sdsub">${V.pos?'Toplamların çarpımı (POS)':'Çarpımların toplamı (SOP)'}${V.need.length&&nch?` · ${nch} terim`:''}</div>
+      <div class="sdsub" style="margin-top:10px">${V.pos?'Çarpımların toplamı (SOP)':'Toplamların çarpımı (POS)'}: F = ${esc(V.pos?sol.sop:sol.pos)}</div></div>`;
+  }
+  function solve(){
+    const N=1<<KS.n,ones=[],dc=[];for(let m=0;m<N;m++){const v=val(m);if(v==='1')ones.push(m);else if(v==='X')dc.push(m)}
+    // minterm listesiyle çöz, metinleri sonra kullanıcının değişken adlarıyla yaz
+    sol=K.simplify('m('+ones.join(',')+')',dc.join(','),KS.n);
+    const tt=(arr,kind,sep)=>arr.map(p=>K.termText(p,names(),kind)).join(sep);
+    sol.sop=sol.ones.length?(sol.zeros.length?tt(sol.chosen,'sop',' + '):'1'):'0';
+    sol.pos=sol.zeros.length?(sol.ones.length?tt(sol.posTerms,'pos',''):'0'):'1';
+    stale=false;draw();controls();out();
+  }
+  function all(){controls();names_ui();draw();out()}
+  window.kmRender=()=>{if(K)return all();import('./lib/bool.js').then(m=>{K=m;all()})};
+  const toggle=m=>{const v=val(m),nv=v==='0'?'1':v==='1'?'X':'0';if(nv==='0')delete KS.cells[m];else KS.cells[m]=nv;if(sol){sol=null;stale=true}save();draw();controls();out();
+    const el=$('kmSvg').querySelector(`[data-m="${m}"]`);if(el&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#kmSvg'))el.focus({preventScroll:true});sfx&&sfx('tick')};
+  $('kmSvg').addEventListener('click',e=>{const c=e.target.closest('[data-m]');if(c)toggle(+c.dataset.m)});
+  $('kmSvg').addEventListener('keydown',e=>{const c=e.target.closest('[data-m]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(+c.dataset.m)}});
+  $('kmN').addEventListener('click',e=>{const b=e.target.closest('[data-kn]');if(!b||+b.dataset.kn===KS.n)return;KS.n=+b.dataset.kn;
+    const N=1<<KS.n;for(const m of Object.keys(KS.cells))if(+m>=N)delete KS.cells[m];sol=null;stale=false;save();all()});
+  $('kmMode').addEventListener('click',e=>{const b=e.target.closest('[data-km]');if(!b)return;KS.mode=b.dataset.km;save();controls();draw();out()});
+  $('kmAll').addEventListener('change',e=>{KS.all=e.target.checked;save();draw();out()});
+  $('kmNames').addEventListener('change',e=>{const i=e.target.closest('[data-kv]');if(!i)return;const k=+i.dataset.kv,v=i.value.trim().replace(/\s+/g,'');
+    const ok=/^[A-Za-zÇĞİÖŞÜçğıöşü][A-Za-z0-9ÇĞİÖŞÜçğıöşü]{0,2}$/.test(v),dup=names().some((x,j)=>j!==k&&x===v);
+    if(!ok||dup){toast(!v?'Değişken adı boş olamaz':dup?'İki değişkene aynı adı veremezsin':'Değişken adı harfle başlamalı, en fazla 3 karakter');i.value=KS.names[k];return}
+    KS.names[k]=v;save();if(sol)solve();else draw()});
+  $('kmGo').addEventListener('click',()=>{if(K)solve()});
+  $('kmClr').addEventListener('click',()=>{KS.cells={};sol=null;stale=false;save();all()});
+}
+
 // ---- şema çiz: sembollerle çizilen devreyi breadboard'a kurar ----
 const EKEY='sanal-deney-sema',EG=56,ECOL=9,EROW=13;
 const ED=Object.assign({parts:[],nid:1},(()=>{try{return JSON.parse(localStorage.getItem(EKEY))||{}}catch(e){return {}}})());
@@ -3990,11 +4106,12 @@ $('gAkimDemo').addEventListener('click',()=>{
 // ---- sayfalar: ana menü, deney masası, araçlar (şema çiz, sadeleştirme, katalog), ayarlar ----
 let navFromMenu=false;
 function route(){
-  let h=location.hash.slice(1);if(!['masa','araclar','sema','sade','katalog','renk','hesap','ayarlar','yardim','yardim-breadboard','yardim-akim','yardim-gerilim','yardim-direnc'].includes(h))h='menu';
+  let h=location.hash.slice(1);if(!['masa','araclar','sema','sade','karno','katalog','renk','hesap','ayarlar','yardim','yardim-breadboard','yardim-akim','yardim-gerilim','yardim-direnc'].includes(h))h='menu';
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+h);
   if(h==='masa'){render();drawScope()}
   if(h==='ayarlar')renderSettings();
   if(h==='katalog')ktRender();
+  if(h==='karno'&&window.kmRender)kmRender();
   if(h==='renk'&&window.rkRender)rkRender();
   if(h.startsWith('yardim-'))guideFigs();
   if(h==='sema'&&window.schEdRender)schEdRender();
@@ -4003,7 +4120,7 @@ function route(){
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){navFromMenu=true;location.hash=g.dataset.go;return}
-  if(e.target.closest('[data-back]')){if(navFromMenu)history.back();else location.replace(location.hash.startsWith('#yardim-')?'#yardim':['#sade','#katalog','#sema','#renk','#hesap'].includes(location.hash)?'#araclar':'#menu')}
+  if(e.target.closest('[data-back]')){if(navFromMenu)history.back();else location.replace(location.hash.startsWith('#yardim-')?'#yardim':['#sade','#karno','#katalog','#sema','#renk','#hesap'].includes(location.hash)?'#araclar':'#menu')}
 });
 
 // 3D görünümün devreyi okuyabilmesi için köprü

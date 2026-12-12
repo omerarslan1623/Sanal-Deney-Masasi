@@ -218,12 +218,14 @@ export function simplify(fnText, dcText = '', nvars = 0) {
     r.steps = steps(r.chosen, q.from, vars);
   }
   // POS (sıfırlar üzerinden)
+  r.posPis = []; r.posEss = []; r.posTerms = [];
   if (!zeros.length) r.pos = '1';
-  else if (!ones.length) r.pos = '0';
+  else if (!ones.length) { r.pos = '0'; r.posPis = ['-'.repeat(n)]; r.posEss = r.posPis; r.posTerms = r.posPis; }
   else {
     const q = primes([...zeros, ...dc], n);
     const pis = q.primes.filter((p) => zeros.some((m) => covers(p, m, n)));
     const c = cover(pis, zeros, n);
+    r.posPis = pis.sort((a, b) => lits(a) - lits(b) || order(a, b)); r.posEss = c.ess;
     r.posTerms = [...c.ess, ...c.pick].sort((a, b) => lits(a) - lits(b) || order(b, a));
     r.pos = r.posTerms.map((p) => termText(p, vars, 'pos')).join('');
   }
