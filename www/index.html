@@ -2695,8 +2695,17 @@ function tap(d,e){
     if(ui.multi||e.shiftKey||e.ctrlKey||e.metaKey){const n=new Set(ui.ss);n.has(id)?n.delete(id):n.add(id);setSel([...n]);render();return}
     setSel([id]);if(p&&p.type==='sw'){p.on=!p.on;commit()}else{if(p)sfx(p.type);render()}return}
   if(d.probe&&ui.tool==='select')return;
-  if(d.hole)onHole(d.hole.r,d.hole.c);
+  if(d.hole){onHole(d.hole.r,d.hole.c);return}
+  // deliksiz boş bir yere (kenar, oluk, raylar arası) dokununca seçim kalkar: kablo odak modundan çıkılır
+  if(ui.tool==='select'&&(ui.ss.size||ui.strip)){setSel([]);ui.strip=null;render()}
 }
+// masanın tahta dışındaki boş yerlerine dokunmak da seçimi kaldırır (düğme, kutu, parça bilgisi paneli hariç)
+document.addEventListener('click',e=>{
+  if(!(ui.ss.size||ui.strip)||ui.drag||$('v-masa').hidden)return;
+  const t=e.target;if(!(t instanceof Element)||!$('v-masa').contains(t))return;
+  if(t.closest('#bb,#info,button,a,input,select,textarea,label,summary,output,canvas,[role=dialog],.modal,.seg,.disp'))return;
+  setSel([]);ui.strip=null;render();
+});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='resv')ui.resVal=+t.value;
