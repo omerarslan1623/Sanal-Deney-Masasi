@@ -229,6 +229,19 @@ function init(B) {
       return M.setY(Math.min(22, dist * 0.3) + 8);
     }
 
+    if (p.type === 'btn') {
+      // kare gövdeli buton: basılıyken başlık içeri girer ve yeşil halka yanar; dokununca basılır/bırakılır
+      const H = 5, on = !!p.on;
+      legs(a, b, H, M.clone().addScaledVector(dir, -8).setY(H), M.clone().addScaledVector(dir, 8).setY(H));
+      const body = mesh(new THREE.BoxGeometry(18, 9, 18), mat('#2b2b2b', { roughness: 0.6 })); body.rotation.y = -Math.atan2(dir.z, dir.x);
+      body.position.copy(M).setY(H + 4.5); body.userData.swId = p.id; partsG.add(body);
+      const cap = mesh(new THREE.CylinderGeometry(5.6, 5.6, on ? 1.5 : 5, 20), mat(on ? '#8f2a1c' : '#e0452b', { roughness: 0.35 }));
+      cap.position.copy(M).setY(H + 9 + (on ? 0.75 : 2.5)); cap.userData.swId = p.id; partsG.add(cap);
+      if (on) { const ring = mesh(new THREE.TorusGeometry(6.6, 0.9, 8, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#53e08a' }), false); ring.position.copy(M).setY(H + 9.3); ring.userData.swId = p.id; partsG.add(ring); }
+      blockAlong(M, dir, 9, 9, 0, H + 14);
+      return M.setY(H + 14);
+    }
+
     if (p.type === 'res') {
       const H = 8, Lb = Math.max(12, Math.min(28, dist - 8));
       const ia = M.clone().addScaledVector(dir, -Lb / 2).setY(H), ib = M.clone().addScaledVector(dir, Lb / 2).setY(H);
@@ -445,6 +458,24 @@ function init(B) {
     if (any) partsG.add(glow('#ff3b30', new THREE.Vector3((xa + xb) / 2 - 6, bh + 4, (za + zb) / 2), 70, 0.35));
     if (p.burnt) addSmoke(new THREE.Vector3((xa + xb) / 2, bh + 6, (za + zb) / 2));
     return new THREE.Vector3((xa + xb) / 2, bh, (za + zb) / 2);
+  }
+
+  // potansiyometre: 3 bacak yan yana, mavi gövde 1. bacak tarafından bakınca sürgünün konumunu gösteren beyaz topuz
+  function potPart(p, d) {
+    const y0 = 4, Hb = 14, z0 = B.hy(p.a.r), zb = z0 - 6, xa = B.hx(p.a.c), xb = B.hx(p.b.c), xm = (xa + xb) / 2, W = xb - xa + 18;
+    const pos = Math.min(1, Math.max(0, typeof p.pos === 'number' ? p.pos : 0.5));
+    const hot = !p.burnt && Math.max(Math.abs(d.i12 || 0), Math.abs(d.i23 || 0)) > Math.sqrt(0.25 / p.value);
+    [xa, xm, xb].forEach((x) => { const pin = mesh(new THREE.CylinderGeometry(0.9, 0.9, 9, 8), METAL, false); pin.position.set(x, -0.5, z0); partsG.add(pin); });
+    const body = mesh(new THREE.BoxGeometry(W, Hb, 24), mat(p.burnt ? '#2a1d14' : hot ? '#e8742c' : '#2f6fd6', hot ? { emissive: '#ff5a1f', emissiveIntensity: 0.5 } : { roughness: 0.5 }));
+    body.position.set(xm, y0 + Hb / 2, zb); partsG.add(body);
+    block(xm, zb, W / 2, 12, 0, y0 + Hb + 5);
+    const knob = mesh(new THREE.CylinderGeometry(9, 9, 4, 28), mat(p.burnt ? '#4a4a4a' : '#f4f4f0', { roughness: 0.4 }));
+    knob.position.set(xm, y0 + Hb + 2, zb); partsG.add(knob);
+    const ang = (-135 + 270 * pos) * Math.PI / 180;
+    const slot = mesh(new THREE.BoxGeometry(2.2, 1.2, 7.5), mat('#2c3e50'), false);
+    slot.position.set(xm + Math.sin(ang) * 3.6, y0 + Hb + 4.3, zb - Math.cos(ang) * 3.6); slot.rotation.y = Math.PI - ang; partsG.add(slot);
+    if (p.burnt) addSmoke(new THREE.Vector3(xm, y0 + Hb + 8, zb));
+    return new THREE.Vector3(xm, y0 + Hb, zb);
   }
 
   function swPart(p) {
@@ -742,11 +773,12 @@ function init(B) {
       if (p.type === 'ic') at = icPart(p, d);
       else if (p.type === 'seg') at = segPart(p, d);
       else if (p.type === 'sw') at = swPart(p);
+      else if (p.type === 'pot') at = potPart(p, d);
       else at = twoLead(p, d);
       for (let i = n0; i < partsG.children.length; i++) partsG.children[i].userData.pid = p.id;
       // kablonun yolu fizikle çizildiği için ortası bir şey anlatmaz: takılı olduğu iki deliği halkaya al
       if (danger.includes(p.id) && p.type === 'wire') [p.a, p.b].forEach((q) => addDanger(P(q.r, q.c, 1), 9));
-      else if (danger.includes(p.id) && at) addDanger(at.clone().setY(1), p.type === 'ic' || p.type === 'seg' ? 40 : 18);
+      else if (danger.includes(p.id) && at) addDanger(at.clone().setY(1), p.type === 'ic' || p.type === 'seg' || p.type === 'pot' ? 40 : 18);
     }
     drawWires();
     for (const k in probeG) probeG[k] = null;
