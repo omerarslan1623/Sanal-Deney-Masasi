@@ -251,6 +251,28 @@ function init(B) {
       return M.setY(H);
     }
 
+    if (p.type === 'diode') {
+      // 1N4001 siyah plastik + gri bant, 1N4148 ve zener turuncu cam + siyah bant; bant katot (b) tarafında
+      const D = (B.DIODES && B.DIODES[p.model]) || { imax: 1 };
+      const H = 7, Lb = Math.max(10, Math.min(18, dist - 10)), glass = p.model !== '1n4001', z = D.vz > 0;
+      const ia = M.clone().addScaledVector(dir, -Lb / 2).setY(H), ib = M.clone().addScaledVector(dir, Lb / 2).setY(H);
+      legs(a, b, H, ia, ib);
+      const hot = !p.burnt && (z ? Math.abs(d.p || 0) > D.pmax : Math.abs(d.i || 0) > D.imax);
+      const bodyCol = p.burnt ? '#2a1d14' : glass ? (hot ? '#ff9a3c' : '#e8762c') : (hot ? '#5a3a2a' : '#232323');
+      const R = glass ? 3.4 : 4.2;
+      const bm = mat(bodyCol, glass && !p.burnt ? { transparent: true, opacity: 0.88, roughness: 0.15, metalness: 0.05 } : hot ? { emissive: '#ff5a1f', emissiveIntensity: 0.5 } : { roughness: 0.45 });
+      const body = alongDir(mesh(new THREE.CylinderGeometry(R, R, Lb, 18), bm), dir);
+      body.position.copy(M).setY(H);
+      partsG.add(body);
+      blockAlong(M, dir, Lb / 2, R, H - R, H + R);
+      if (!p.burnt) {
+        const band = alongDir(mesh(new THREE.CylinderGeometry(R + 0.12, R + 0.12, Lb * 0.16, 18), mat(glass ? '#151515' : '#c9ccd1', glass ? {} : { metalness: 0.5, roughness: 0.4 }), false), dir);
+        band.position.copy(M).addScaledVector(dir, Lb * 0.3).setY(H);
+        partsG.add(band);
+      } else addSmoke(M.clone().setY(H + 6));
+      return M.setY(H);
+    }
+
     if (p.type === 'led') {
       const L = B.LEDS[p.color];
       const br = p.burnt ? 0 : B.ledBr(d.i || 0);

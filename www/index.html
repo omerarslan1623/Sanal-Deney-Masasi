@@ -805,7 +805,7 @@ function setCols(n){COLS=n===60?60:30}
 function netOf(r,c){if(r===0||r===12)return 1;if(r===1||r===13)return 0;return r<=6?2+c:2+COLS+c}
 const RW=0.05,RSH=1,RD=15,GMIN=1e-9,FUSE=0.2,PMAX=0.25,LEDMAX=0.02,LEDBURN=0.035;
 const RPU=50000,RQ=2500,RSW=100,RINT=0.02,RSIG=50,RL0=0.5;
-const NONLIN=['led','ic','seg','sw'];
+const NONLIN=['led','ic','seg','sw','diode'];
 const TTL={vhi:3.4,rhi:100,vlo:0.2,rlo:25};
 const LEDS={
   red:{name:'Kırmızı',vf:1.8,col:'#ff3b30'},
@@ -814,6 +814,20 @@ const LEDS={
   blue:{name:'Mavi',vf:3.0,col:'#2f8cff'},
   white:{name:'Beyaz',vf:3.1,col:'#f4f7ff'}
 };
+// Diyotlar parçalı doğrusal: iletimde V = v0 + rd·I, zener ters yönde V = vz + rz·(I − 5 mA).
+// imax: ortalama ileri akım sınırı (1N4001 1 A, 1N4148 200 mA), pmax: zener güç sınırı, piv: ters gerilim dayanımı.
+const DIODES={
+  '1n4001':{name:'1N4001',desc:'Doğrultma diyodu, 1 A',v0:0.68,rd:0.25,imax:1,piv:50},
+  '1n4148':{name:'1N4148',desc:'Küçük sinyal diyodu, 200 mA',v0:0.65,rd:3,imax:0.2,piv:100},
+  'z3v3':{name:'Zener 3,3 V',desc:'Zener diyot, 3,3 V, 0,5 W',v0:0.7,rd:1,vz:3.3,rz:20,pmax:0.5},
+  'z4v7':{name:'Zener 4,7 V',desc:'Zener diyot, 4,7 V, 0,5 W',v0:0.7,rd:1,vz:4.7,rz:15,pmax:0.5},
+  'z5v1':{name:'Zener 5,1 V',desc:'Zener diyot, 5,1 V, 0,5 W',v0:0.7,rd:1,vz:5.1,rz:10,pmax:0.5},
+  'z6v2':{name:'Zener 6,2 V',desc:'Zener diyot, 6,2 V, 0,5 W',v0:0.7,rd:1,vz:6.2,rz:5,pmax:0.5},
+  'z9v1':{name:'Zener 9,1 V',desc:'Zener diyot, 9,1 V, 0,5 W',v0:0.7,rd:1,vz:9.1,rz:8,pmax:0.5},
+  'z12':{name:'Zener 12 V',desc:'Zener diyot, 12 V, 0,5 W',v0:0.7,rd:1,vz:12,rz:12,pmax:0.5}
+};
+const IZT=0.005,isZener=p=>!!DIODES[p.model]&&DIODES[p.model].vz>0,dioOf=p=>DIODES[p.model]||DIODES['1n4001'];
+const zv0=D=>D.vz-D.rz*IZT;
 const SEGVF=1.8;
 const Q2=[[1,2,3],[4,5,6],[9,10,8],[12,13,11]];
 const NOR=[[2,3,1],[5,6,4],[8,9,10],[11,12,13]];
@@ -995,7 +1009,7 @@ function build(S,ledOn,mode,ohmTest,ctx,dt){
       if(ohmTest&&p.type!=='ind')continue;
       const a=nodeA(p),b=nodeB(p);
       if(p.type==='vdc'){if(S.supply.on){G(a,b,1/RINT);I(b,a,p.value/RINT)}}
-      else if(p.type==='sig')G(a,b,1/RSIG);
+      else if(p.type==='sig'){G(a,b,1/RSIG);const sv=ctx.sigV&&ctx.sigV[p.id];if(sv)I(b,a,sv/RSIG)}
       else if(dt&&!ohmTest){G(a,b,dt/p.value);I(a,b,p.il||0)}
       else G(a,b,1/RL0);
       continue;
@@ -1028,6 +1042,12 @@ function build(S,ledOn,mode,ohmTest,ctx,dt){
       if(!ohmTest&&ledOn[p.id]){G(a,b,1/RD);I(b,a,LEDS[p.color].vf/RD)}
       else G(a,b,GMIN);
     }
+    else if(p.type==='diode'){
+      const D=dioOf(p),st=ohmTest?0:ledOn[p.id]||0;
+      if(st===1){G(a,b,1/D.rd);I(b,a,D.v0/D.rd)}
+      else if(st===-1){G(a,b,1/D.rz);I(a,b,zv0(D)/D.rz)}
+      else G(a,b,GMIN);
+    }
   }
   const m=S.meter;
   if(m.red&&m.black){
@@ -1057,8 +1077,8 @@ function solveE(E){
   let isrc=0;for(const e of E)if(e.k==='v'&&e.main)isrc=-x[e.row];
   return {V,isrc};
 }
-function analog(S,ctx,dt){
-  const ledOn={};let mode='CV',sol;
+function analog(S,ctx,dt,init){
+  const ledOn=init?Object.assign({},init):{};let mode='CV',sol;
   for(let o=0;o<4;o++){
     for(let it=0;it<60;it++){
       sol=solveE(build(S,ledOn,mode,false,ctx,dt));let ch=false;
@@ -1067,6 +1087,11 @@ function analog(S,ctx,dt){
         if(p.type==='led'){
           const vak=sol.V(nodeA(p))-sol.V(nodeB(p)),vf=LEDS[p.color].vf,on=!!ledOn[p.id];
           if(!on&&vak>vf){ledOn[p.id]=true;ch=true}else if(on&&vak<vf){ledOn[p.id]=false;ch=true}
+        }else if(p.type==='diode'){
+          const D=dioOf(p),vak=sol.V(nodeA(p))-sol.V(nodeB(p)),st=ledOn[p.id]||0;
+          const zt=D.vz>0?zv0(D):Infinity;
+          const nst=vak>D.v0?1:-vak>zt?-1:0;
+          if(nst!==st){ledOn[p.id]=nst;ch=true}
         }else if(p.type==='seg'){
           const va=sol.V(segNode(p,'com'));
           for(const s of SEGS){const key=p.id+':'+s,vak=va-sol.V(segNode(p,s)),on=!!ledOn[key];
@@ -1134,9 +1159,11 @@ function simulate(S,opt){
     if(!p.burnt){
       if(p.type==='wire')i=v/RW;else if(p.type==='res')i=v/p.value;
       else if(p.type==='cap')i=dt?p.value/dt*(v-(p.vc||0)):0;
+      else if(p.type==='diode'){const D=dioOf(p),st=ledOn[p.id]||0;i=st===1?(v-D.v0)/D.rd:st===-1?(v+zv0(D))/D.rz:v*GMIN}
       else i=ledOn[p.id]?(v-LEDS[p.color].vf)/RD:v*GMIN;
     }
     parts[p.id]={v,i,p:v*i,on:!!ledOn[p.id]};
+    if(p.type==='diode')parts[p.id].st=p.burnt?0:ledOn[p.id]||0;
   }
   if(dt)for(const p of S.parts){if(p.burnt)continue;if(p.type==='cap')p.vc=parts[p.id].v;else if(p.type==='ind')p.il=parts[p.id].i}
   const meter={},m=S.meter;
@@ -1151,7 +1178,16 @@ function simulate(S,opt){
   let ac=null;const sigs=S.parts.filter(p=>p.type==='sig'&&!p.burnt);
   if(sigs.length&&S.supply.on){
     const f=sigs[0].freq;
-    if(S.parts.some(p=>!p.burnt&&NONLIN.includes(p.type)))ac={ok:false,f};
+    if(S.parts.some(p=>!p.burnt&&(p.type==='ic'||p.type==='seg')))ac={ok:false,f};
+    else if(S.parts.some(p=>!p.burnt&&NONLIN.includes(p.type))){
+      // LED, diyot ya da anahtar varsa fazörle çözülemez: bir periyot zaman içinde örneklenir
+      const T=acTime(S,f,ctx);ac={ok:true,td:true,f,wave:T.wave};
+      for(const id in T.parts){const q=T.parts[id],d=parts[id];if(!d)continue;
+        Object.assign(d,{v:q.v,i:q.i,p:q.p,on:q.on,vmin:q.vmin,vmax:q.vmax,ipk:q.ipk,ac:{v:[q.vac*Math.SQRT2,0],i:[q.iac*Math.SQRT2,0]}});
+        if(q.st!==undefined)d.st=q.st}
+      for(const k of ['ch1','ch2'])if(T.wave[k])scope[k]=T.wave[k].reduce((a,b)=>a+b,0)/T.wave[k].length;
+      if(T.meter){meter.v=T.meter.v;if((m.mode==='A'||m.mode==='Aac')&&m.fuse)meter.i=T.meter.v/RSH;meter.vac=T.meter.vac;meter.iac=m.mode==='Aac'&&m.fuse?T.meter.vac/RSH:0}
+    }
     else{
       const A=acSolve(S,f),w=2*Math.PI*f,cm=(x,y)=>[x[0]*y[0]-x[1]*y[1],x[0]*y[1]+x[1]*y[0]],sc_=(x,k)=>[x[0]*k,x[1]*k];
       ac={ok:true,f,scope:{}};
@@ -1172,6 +1208,53 @@ function simulate(S,opt){
     }
   }
   return {mode,vP:S.supply.on?sol.V(1):0,isup,parts,meter,scope,osc,ac,nodeV:n=>sol.V(n)};
+}
+// Tek bir iki uçlu parçanın akımı (a'dan b'ye), zaman örneklemesinde kullanılır
+function partCur(S,p,v,ledOn,dt,sv){
+  if(p.type==='wire')return v/RW;if(p.type==='res')return v/p.value;
+  if(p.type==='cap')return dt?p.value/dt*(v-(p.vc||0)):v*GMIN;
+  if(p.type==='ind')return dt?(p.il||0)+dt/p.value*v:v/RL0;
+  if(p.type==='vdc')return S.supply.on?(p.value-v)/RINT:0;
+  if(p.type==='sig')return ((sv||0)-v)/RSIG;
+  if(p.type==='diode'){const D=dioOf(p),st=ledOn[p.id]||0;return st===1?(v-D.v0)/D.rd:st===-1?(v+zv0(D))/D.rz:v*GMIN}
+  if(p.type==='led')return ledOn[p.id]?(v-LEDS[p.color].vf)/RD:v*GMIN;
+  return 0;
+}
+// Sinyal jeneratörlü, doğrusal olmayan (LED/diyot/anahtar) devre: bir periyot boyunca örnekleyerek çözer.
+// Kondansatör ya da bobin varsa devre oturana kadar birkaç periyot koşar, son periyodu kaydeder.
+// Ortalama = multimetrenin DC okuması, ortalamadan sapmanın etkin değeri = AC okuması.
+function acTime(S,f,ctx){
+  const sigs=S.parts.filter(p=>p.type==='sig'&&!p.burnt);
+  const dyn=S.parts.some(p=>!p.burnt&&(p.type==='cap'||p.type==='ind'));
+  const N=dyn?100:160,per=dyn?20:1,dt=1/f/N;
+  const two=S.parts.filter(p=>!p.burnt&&['wire','res','cap','ind','vdc','sig','diode','led'].includes(p.type));
+  const save=S.parts.map(p=>[p,p.vc,p.il]);
+  const acc={};two.forEach(p=>acc[p.id]={v:[],i:[],on:false,fw:false,rv:false});
+  const sc=S.scope||{},wave={},m=S.meter,mv=[];
+  for(const k of ['ch1','ch2'])if(sc[k])wave[k]=[];
+  const nr=m.red&&m.black?netOf(m.red.r,m.red.c):null,nk=nr!==null?netOf(m.black.r,m.black.c):null;
+  let init=null;ctx.sigV={};
+  for(let k=0;k<per*N;k++){
+    const t=(k+1)*dt;for(const g of sigs)ctx.sigV[g.id]=g.amp*Math.sin(2*Math.PI*g.freq*t);
+    const r=analog(S,ctx,dyn?dt:0,init);init=r.ledOn;const sol=r.sol,rec=k>=(per-1)*N;
+    for(const p of two){
+      const v=sol.V(nodeA(p))-sol.V(nodeB(p)),i=partCur(S,p,v,r.ledOn,dyn?dt:0,ctx.sigV[p.id]);
+      if(dyn){if(p.type==='cap')p.vc=v;else if(p.type==='ind')p.il=i}
+      if(!rec)continue;
+      const a=acc[p.id];a.v.push(v);a.i.push(i);const st=r.ledOn[p.id];
+      if(st)a.on=true;if(st===1||st===true)a.fw=true;if(st===-1)a.rv=true;
+    }
+    if(rec){for(const c in wave)wave[c].push(sol.V(netOf(sc[c].r,sc[c].c)));if(nr!==null)mv.push(sol.V(nr)-sol.V(nk))}
+  }
+  delete ctx.sigV;
+  for(const [p,vc,il] of save){p.vc=vc;p.il=il}
+  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,acr=(a,mu)=>Math.sqrt(a.reduce((x,y)=>x+(y-mu)*(y-mu),0)/a.length);
+  const parts={};
+  for(const p of two){const a=acc[p.id],vm=mean(a.v),im=mean(a.i);
+    parts[p.id]={v:vm,i:im,p:mean(a.v.map((v,j)=>v*a.i[j])),vac:acr(a.v,vm),iac:acr(a.i,im),vmin:Math.min(...a.v),vmax:Math.max(...a.v),ipk:Math.max(...a.i.map(Math.abs)),on:a.on};
+    if(p.type==='diode')parts[p.id].st=a.fw?1:a.rv?-1:0}
+  const meter=mv.length?{v:mean(mv),vac:acr(mv,mean(mv))}:null;
+  return {wave,parts,meter};
 }
 function acSolve(S,f){
   const w=2*Math.PI*f,E=[],Y=(a,b,yr,yi)=>E.push({k:'y',a,b,yr,yi}),J=(a,b,jr,ji)=>E.push({k:'j',a,b,jr,ji});
@@ -1456,16 +1539,17 @@ const fmtL=v=>t2(v*1e3)+' mH';
 const fmtF=f=>f>=1e3?t2(f/1e3)+' kHz':t2(f)+' Hz';
 const mag=z=>Math.hypot(z[0],z[1]),deg=z=>Math.atan2(z[1],z[0])*180/Math.PI;
 const fmtT=t=>t>=1?t2(t)+' s':t2(t*1000)+' ms';
-const pname=p=>p.type==='vdc'?t2(p.value)+' V DC kaynak':p.type==='sig'?'Sinyal jeneratörü':p.type==='ind'?fmtL(p.value)+' bobin':p.type==='cap'?fmtC(p.value)+' kondansatör':p.type==='seg'?'7 segment display':p.type==='res'?fmtR(p.value)+' direnç':p.type==='led'?LEDS[p.color].name+' LED':p.type==='ic'?ICS[p.chip].name:p.type==='sw'?'Giriş anahtarı':'Kablo';
+const pname=p=>p.type==='vdc'?t2(p.value)+' V DC kaynak':p.type==='sig'?'Sinyal jeneratörü':p.type==='ind'?fmtL(p.value)+' bobin':p.type==='cap'?fmtC(p.value)+' kondansatör':p.type==='seg'?'7 segment display':p.type==='res'?fmtR(p.value)+' direnç':p.type==='led'?LEDS[p.color].name+' LED':p.type==='diode'?(isZener(p)?dioOf(p).name+' diyot':dioOf(p).name+' diyot'):p.type==='ic'?ICS[p.chip].name:p.type==='sw'?'Giriş anahtarı':'Kablo';
 
 const DEF=()=>({parts:[],supply:{on:false,v:5,ilim:0.5},meter:{mode:'off',red:null,black:null,fuse:true},scope:{ch1:null,ch2:null,td:13,vd:4},cols:30,protect:true,nid:1});
 let S=DEF();
 try{const s=JSON.parse(localStorage.getItem('sanal-deney-v1'));if(s&&s.parts)S=Object.assign(DEF(),s)}catch(e){}
 setCols(S.cols);
-const ui={ss:new Set(),multi:false,tool:'select',resVal:330,capVal:100e-9,vdcVal:5,indVal:4.7e-3,sigAmp:5,sigF:1000,ledColor:'red',wireCol:'auto',chip:'7408',pending:null,sel:null,strip:null,msgs:[],danger:[],res:null};
+const ui={ss:new Set(),multi:false,tool:'select',resVal:330,capVal:100e-9,vdcVal:5,indVal:4.7e-3,sigAmp:5,sigF:1000,ledColor:'red',dioModel:'1n4001',wireCol:'auto',chip:'7408',pending:null,sel:null,strip:null,msgs:[],danger:[],res:null};
 
 const FINE=matchMedia('(pointer:fine)').matches;
 const TICON={
+  diode:'<path d="M0 9h24" stroke="#b7bcc2" stroke-width="1.6"/><rect x="6" y="5" width="12" height="8" rx="1.6" fill="#262626"/><rect x="14" y="5" width="2.2" height="8" fill="#c9ccd1"/>',
   select:'<path d="M8 2l10 8-4.6.8 2.6 4.8-2 1-2.6-4.8L8 15z" fill="#fff" stroke="#10202c" stroke-width="1.2" stroke-linejoin="round"/>',
   wire:'<path d="M3 13C7 0 15 18 21 4" stroke="#e0452b" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="3" cy="13" r="2" fill="#cfd5db"/><circle cx="21" cy="4" r="2" fill="#cfd5db"/>',
   res:'<path d="M0 9h24" stroke="#b7bcc2" stroke-width="1.6"/><rect x="5" y="5" width="14" height="8" rx="3.5" fill="#e7cf9d"/><rect x="8" y="5" width="1.8" height="8" fill="#f07a10"/><rect x="11" y="5" width="1.8" height="8" fill="#f07a10"/><rect x="14" y="5" width="1.8" height="8" fill="#7a4a21"/>',
@@ -1484,13 +1568,13 @@ const TICON={
   clear:'<path d="M5 5h14M10 5V3h4v2M7 5l1 12h8l1-12M10.5 8v6M13.5 8v6" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 const tIcon=k=>`<svg class="ticon" viewBox="0 0 24 18" aria-hidden="true">${TICON[k]||''}</svg>`;
-const TOOLS=[['select','Seç'],['wire','Kablo'],['res','Direnç'],['led','LED'],['cap','Kondansatör'],['ind','Bobin'],['vdc','DC kaynak'],['sig','Sinyal jeneratörü'],['ic','Entegre'],['seg','Display'],['sw','Giriş anahtarı'],['red','Kırmızı uç','#e0452b'],['black','Siyah uç','#222'],['ch1','CH1','#f2c230'],['ch2','CH2','#22c3e6']];
-const TGROUPS=[['Seçim',['select']],['Parçalar',['wire','res','led','cap','ind']],['Kaynaklar ve girişler',['vdc','sig','sw']],['Entegre ve display',['ic','seg']],['Ölçü uçları',['red','black','ch1','ch2']]];
+const TOOLS=[['select','Seç'],['wire','Kablo'],['res','Direnç'],['led','LED'],['diode','Diyot'],['cap','Kondansatör'],['ind','Bobin'],['vdc','DC kaynak'],['sig','Sinyal jeneratörü'],['ic','Entegre'],['seg','Display'],['sw','Giriş anahtarı'],['red','Kırmızı uç','#e0452b'],['black','Siyah uç','#222'],['ch1','CH1','#f2c230'],['ch2','CH2','#22c3e6']];
+const TGROUPS=[['Seçim',['select']],['Parçalar',['wire','res','led','diode','cap','ind']],['Kaynaklar ve girişler',['vdc','sig','sw']],['Entegre ve display',['ic','seg']],['Ölçü uçları',['red','black','ch1','ch2']]];
 const PROBES={red:['#d8321f','+'],black:['#1c1c1c','COM'],ch1:['#d9a400','CH1'],ch2:['#139fc0','CH2']};
 const probeObj=k=>k==='ch1'||k==='ch2'?S.scope:S.meter;
 const getProbe=k=>probeObj(k)[k];
 const setProbe=(k,v)=>{probeObj(k)[k]=v};
-const HINTS={select:FINE?'Parçaya tıkla, değerleri görünür. Tutup sürükleyerek taşı. Birden fazla parça için Shift ile tıkla ya da boş yerden sürükleyip çerçeve çiz. Delete tuşu seçilenleri siler.':'Parçaya dokun, değerleri görünür. Taşımak için yarım saniye basılı tut, sonra sürükle. Birden fazla parça seçmek için Çoklu seçim’i aç.',wire:'Kablonun iki ucu için sırayla iki deliğe dokun.',res:'Direncin iki bacağı için sırayla iki deliğe dokun.',led:'Önce uzun bacak (+, anot), sonra kısa bacak (−, katot) için deliğe dokun.',ic:'Entegre ortadaki kanalın üstüne oturur. Sol ucunun geleceği sütundaki bir deliğe dokun. Çentik solda, 1. bacak sol altta. Besleme bacakları: 14 bacaklılarda 14 (VCC) ve 7 (GND), 74LS76’da 5 ve 13, 74LS47’de 16 ve 8, 555’te 8 ve 1.',cap:'Kondansatörün iki bacağı için sırayla iki deliğe dokun.',ind:'Bobinin iki bacağı için sırayla iki deliğe dokun.',vdc:'İkinci güç kaynağı. Önce + ucu, sonra − ucu için deliğe dokun. Ana güç kaynağının AÇIK/KAPALI düğmesiyle birlikte çalışır.',sig:'Sinüs veren sinyal jeneratörü. Önce sinyal ucu (+), sonra toprak ucu (−) için deliğe dokun. Frekansı ve genliği parçaya dokunarak değiştirebilirsin.',seg:'Display ortadaki kanalın üstüne oturur. Sol ucunun geleceği sütundaki bir deliğe dokun. Üst sıra: g, f, ortak anot (+), a, b. Alt sıra: e, d, ortak anot (+), c, nokta.',ch1:'Osiloskobun CH1 ucunu takacağın deliğe dokun. Toprak ucu − raya bağlı sayılır.',ch2:'Osiloskobun CH2 ucunu takacağın deliğe dokun. Toprak ucu − raya bağlı sayılır.',sw:'Anahtarı takacağın deliğe dokun. 0 V ya da 5 V verir. Seç aracıyla üstüne dokununca 0 ile 1 arasında değişir.',red:'Multimetrenin kırmızı ucunu takacağın deliğe dokun.',black:'Multimetrenin siyah (COM) ucunu takacağın deliğe dokun.'};
+const HINTS={select:FINE?'Parçaya tıkla, değerleri görünür. Tutup sürükleyerek taşı. Birden fazla parça için Shift ile tıkla ya da boş yerden sürükleyip çerçeve çiz. Delete tuşu seçilenleri siler.':'Parçaya dokun, değerleri görünür. Taşımak için yarım saniye basılı tut, sonra sürükle. Birden fazla parça seçmek için Çoklu seçim’i aç.',wire:'Kablonun iki ucu için sırayla iki deliğe dokun.',res:'Direncin iki bacağı için sırayla iki deliğe dokun.',led:'Önce uzun bacak (+, anot), sonra kısa bacak (−, katot) için deliğe dokun.',diode:'Önce anot için, sonra bantlı uç (katot) için deliğe dokun. Diyot akımı anottan katoda geçirir. Zener’i gerilim sabitlemek için ters bağla: bantlı uç + tarafa.',ic:'Entegre ortadaki kanalın üstüne oturur. Sol ucunun geleceği sütundaki bir deliğe dokun. Çentik solda, 1. bacak sol altta. Besleme bacakları: 14 bacaklılarda 14 (VCC) ve 7 (GND), 74LS76’da 5 ve 13, 74LS47’de 16 ve 8, 555’te 8 ve 1.',cap:'Kondansatörün iki bacağı için sırayla iki deliğe dokun.',ind:'Bobinin iki bacağı için sırayla iki deliğe dokun.',vdc:'İkinci güç kaynağı. Önce + ucu, sonra − ucu için deliğe dokun. Ana güç kaynağının AÇIK/KAPALI düğmesiyle birlikte çalışır.',sig:'Sinüs veren sinyal jeneratörü. Önce sinyal ucu (+), sonra toprak ucu (−) için deliğe dokun. Frekansı ve genliği parçaya dokunarak değiştirebilirsin.',seg:'Display ortadaki kanalın üstüne oturur. Sol ucunun geleceği sütundaki bir deliğe dokun. Üst sıra: g, f, ortak anot (+), a, b. Alt sıra: e, d, ortak anot (+), c, nokta.',ch1:'Osiloskobun CH1 ucunu takacağın deliğe dokun. Toprak ucu − raya bağlı sayılır.',ch2:'Osiloskobun CH2 ucunu takacağın deliğe dokun. Toprak ucu − raya bağlı sayılır.',sw:'Anahtarı takacağın deliğe dokun. 0 V ya da 5 V verir. Seç aracıyla üstüne dokununca 0 ile 1 arasında değişir.',red:'Multimetrenin kırmızı ucunu takacağın deliğe dokun.',black:'Multimetrenin siyah (COM) ucunu takacağın deliğe dokun.'};
 
 function setSel(ids){ui.ss=new Set(ids);ui.sel=ui.ss.size===1?[...ui.ss][0]:null}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2200)}
@@ -1519,6 +1603,19 @@ function problems(r){
       else if(d.i>LEDMAX)P.push({sev:'warn',id:p.id,title:pname(p)+' zorlanıyor',body:`${fmtI(d.i)} geçiyor, 20 mA’i aşıyor. Seri direnci biraz büyüt.`});
       else if(-d.v>5)P.push({sev:'warn',id:p.id,title:pname(p)+' ters bağlı',body:`LED’e ters yönde ${fmtV(-d.v)} geliyor, bu LED’e zarar verebilir. Uzun bacak (+) kaynağın + tarafına bakmalı.`});
       else if(-d.v>0.5)P.push({sev:'info',id:p.id,title:pname(p)+' ters takılmış',body:'Bu yüzden yanmıyor. LED’i çıkarıp ters çevirerek tak: önce uzun bacak (+), sonra kısa bacak (−).'});
+    }else if(p.type==='diode'){
+      const D=dioOf(p),z=isZener(p),vrev=-Math.min(d.v,d.vmin===undefined?d.v:d.vmin),td=!!(r.ac&&r.ac.td);
+      if(z){
+        const pw=Math.abs(d.p),sug=nextStd(Math.max(S.supply.v-D.vz,0.5)/0.02);
+        if(pw>1.5*D.pmax)P.push({sev:'burn',fatal:true,id:p.id,title:pname(p)+' '+yan,body:`Üzerinde ${fmtP(pw)} güç harcanıyor, bu zener en fazla 0,5 W’a dayanır. Zener’e mutlaka seri bir direnç bağla: ${t2(S.supply.v)} V için yaklaşık ${fmtR(sug)} uygun olur.`,apply:()=>p.burnt=true});
+        else if(pw>D.pmax)P.push({sev:'warn',id:p.id,title:pname(p)+' ısınıyor',body:`${fmtP(pw)} harcıyor, sınırı 0,5 W. Seri direnci büyüt.`});
+        else if(!td&&d.st===1&&d.i>1e-4)P.push({sev:'info',id:p.id,title:pname(p)+' düz yönde bağlı',body:`Şu an normal bir diyot gibi çalışıyor ve üzerine sadece ${fmtV(d.v)} düşüyor. Gerilimi ${D.name.replace('Zener ','')}’ta sabitlemek için zener’i ters çevir: bantlı uç (katot) + tarafa baksın.`});
+      }else{
+        if(vrev>D.piv)P.push({sev:'burn',fatal:true,id:p.id,title:pname(p)+' '+yan,body:`Diyota ters yönde ${fmtV(vrev)} geliyor, ${D.name} en fazla ${D.piv} V ters gerilime dayanır.`,apply:()=>p.burnt=true});
+        else if(d.i>2*D.imax)P.push({sev:'burn',fatal:true,id:p.id,title:pname(p)+' '+yan,body:`Üzerinden ${fmtI(d.i)} geçiyor, ${D.name} en fazla ${fmtI(D.imax)} taşıyabilir. Devreye seri bir direnç ekle.`,apply:()=>p.burnt=true});
+        else if(d.i>D.imax)P.push({sev:'warn',id:p.id,title:pname(p)+' ısınıyor',body:`${fmtI(d.i)} geçiyor, sınırı ${fmtI(D.imax)}. Seri direnci büyüt`+(p.model==='1n4148'?' ya da daha güçlü 1N4001 kullan.':'.')});
+        else if(!td&&-d.v>0.5)P.push({sev:'info',id:p.id,title:pname(p)+' ters yönde bağlı',body:'Diyot bu yönde akım geçirmez. İletmesi için bantlı ucu (katot) kaynağın − tarafına, diğer ucu (anot) + tarafına bakmalı.'});
+      }
     }else if(Math.abs(d.i)>2)P.push({sev:'warn',id:p.id,title:'Kablo ısınıyor',body:`Kablodan ${fmtI(d.i)} geçiyor. Breadboard kabloları bu kadar akım için uygun değil.`});
   }
   const m=S.meter;
@@ -1544,7 +1641,7 @@ function problems(r){
     }
     if(m.mode==='O'&&S.supply.on)P.push({sev:'warn',meterFb:true,title:'Devre enerjiliyken direnç ölçülmez',body:'Önce güç kaynağını kapat, sonra ölç. Yoksa ölçüm yanlış çıkar, multimetre de zarar görebilir.'});
   }
-  if(r.ac&&!r.ac.ok)P.push({sev:'info',title:'AC analizi yapılamıyor',body:'Sinyal jeneratörlü devrelerde AC çözüm sadece direnç, kondansatör ve bobinden oluşan devrelerde çalışıyor. LED, entegre ya da anahtar varsa jeneratör 50 Ω’luk bir direnç gibi davranır.'});
+  if(r.ac&&!r.ac.ok)P.push({sev:'info',title:'AC analizi yapılamıyor',body:'Sinyal jeneratörlü devrelerde entegre ya da 7 segment display varken AC çözüm yapılamıyor; jeneratör 50 Ω’luk bir direnç gibi davranır.'});
   if(r.osc&&!isDynamic())P.push({sev:'warn',title:'Devre kararsız',body:'Kapıların çıkışları sürekli değişiyor, devre bir sonuca oturmuyor. Bir geri besleme döngüsü salınım yapıyor olabilir.'});
   if(!m.fuse)P.push({sev:'info',title:'Multimetrenin sigortası atmış',body:'mA kademesi çalışmıyor. Multimetre panelinden sigortayı değiştir.'});
   return P;
@@ -1706,6 +1803,8 @@ function schSym(p,x,yc,flip){
   else if(t==='led'){const s=flip?-1:1,ty=yc-8*s,by=yc+8*s;
     g=`<path d="M${x} ${yc-25}V${yc+25}" ${sw}/><path d="M${x-9} ${ty}H${x+9}L${x} ${by}Z" fill="#fff" stroke="${k}" stroke-width="1.6"/><path d="M${x-9} ${by}H${x+9}" ${sw}/>`+
       [0,8].map(o=>`<path d="M${x+11} ${yc-4+o}l9 -7m-4 0h4v4" stroke="${k}" stroke-width="1.3" fill="none"/>`).join('')}
+  else if(t==='diode'){const s=flip?-1:1,ty=yc-8*s,by=yc+8*s,z=isZener(p);
+    g=`<path d="M${x} ${yc-25}V${yc+25}" ${sw}/><path d="M${x-9} ${ty}H${x+9}L${x} ${by}Z" fill="#fff" stroke="${k}" stroke-width="1.6"/>`+(z?`<path d="M${x-13} ${by-4*s}L${x-9} ${by}H${x+9}L${x+13} ${by+4*s}" ${sw}/>`:`<path d="M${x-9} ${by}H${x+9}" ${sw}/>`)}
   else if(t==='cap'){
     if(p.value<1e-6)g=`<path d="M${x} ${yc-25}V${yc-4}M${x-12} ${yc-4}H${x+12}M${x-12} ${yc+4}H${x+12}M${x} ${yc+4}V${yc+25}" ${sw}/>`;
     else{const s=flip?-1:1;g=`<path d="M${x} ${yc-25}V${yc-4}M${x} ${yc+4}V${yc+25}" ${sw}/><path d="M${x-12} ${yc-4*s}H${x+12}" ${sw}/><path d="M${x-12} ${yc+7*s}Q${x} ${yc+1*s} ${x+12} ${yc+7*s}" ${sw}/>`+schTxt(x-16,yc-6*s+4,'+',{fs:12,fw:700})}}
@@ -1720,6 +1819,7 @@ function schLabel(p,nm){
   if(p.type==='res')return [n,fmtR(p.value)];if(p.type==='cap')return [n,fmtC(p.value)];if(p.type==='ind')return [n,fmtL(p.value)];
   if(p.type==='vdc')return [n,t2(p.value)+' V'];if(p.type==='sig')return ['Vs',t2(p.amp)+' V, '+fmtF(p.freq)];
   if(p.type==='led')return [n.replace(/ \(.*\)$/,''),LEDS[p.color].name+(p.label?' ('+p.label+')':'')];
+  if(p.type==='diode')return [n,dioOf(p).name.replace('Zener ','')];
   return [n,''];
 }
 function schSvg(body,x0,y0,x1,y1){const P=24,W=Math.ceil(x1-x0+2*P),H=Math.ceil(y1-y0+2*P);
@@ -1922,9 +2022,9 @@ function partNames(){
   const cnt={},pre={res:'R',led:'LED',cap:'C',ind:'L',vdc:'V',sig:'Sinyal jeneratörü',sw:'Anahtar',seg:'Display'},nm={};
   for(const p of S.parts){
     if(p.type==='wire')continue;
-    const k=p.type==='ic'?ICS[p.chip].name:pre[p.type];cnt[k]=(cnt[k]||0)+1;nm[p.id]=[k,cnt[k]];
+    const k=p.type==='ic'?ICS[p.chip].name:p.type==='diode'?(isZener(p)?'DZ':'D'):pre[p.type];cnt[k]=(cnt[k]||0)+1;nm[p.id]=[k,cnt[k]];
   }
-  const out={};for(const [id,[k,i]] of Object.entries(nm)){const single=cnt[k]===1&&!['R','C','L','V','LED'].includes(k);out[id]=single?k:k+i}
+  const out={};for(const [id,[k,i]] of Object.entries(nm)){const single=cnt[k]===1&&!['R','C','L','V','LED','D','DZ'].includes(k);out[id]=single?k:k+i}
   for(const p of S.parts)if(p.type==='sw'&&p.label)out[p.id]=p.label+' anahtarı';else if(p.type==='led'&&p.label)out[p.id]+=' ('+p.label+')';
   return out;
 }
@@ -1933,7 +2033,7 @@ function reportHtml(){
   // malzeme listesi
   const mat={};const add=k=>{mat[k]=(mat[k]||0)+1};
   for(const p of S.parts){
-    if(p.type==='res')add('Direnç, '+fmtR(p.value));else if(p.type==='led')add(LEDS[p.color].name+' LED');
+    if(p.type==='res')add('Direnç, '+fmtR(p.value));else if(p.type==='led')add(LEDS[p.color].name+' LED');else if(p.type==='diode')add(isZener(p)?dioOf(p).name+' diyot':dioOf(p).name+' diyot');
     else if(p.type==='cap')add('Kondansatör, '+fmtC(p.value));else if(p.type==='ind')add('Bobin, '+fmtL(p.value));
     else if(p.type==='vdc')add('DC kaynak, '+t2(p.value)+' V');else if(p.type==='sig')add('Sinyal jeneratörü');
     else if(p.type==='ic')add(ICS[p.chip].name+' entegre ('+ICS[p.chip].desc+')');else if(p.type==='seg')add('7 segment display (ortak anot)');
@@ -1950,12 +2050,13 @@ function reportHtml(){
       if(!ac&&I(d)>1e-6&&notes.length<4){const Rm=V(d)/I(d);notes.push(`${nm[p.id]} direnci üzerinde ${fmtV(V(d))} gerilim ve ${fmtI(I(d))} akım ölçüldü. Gerilimi akıma bölünce yaklaşık ${fmtR(Math.round(Rm))} çıkıyor. Bu, direncin değeriyle ${Math.abs(Rm-p.value)/p.value<0.02?'aynı, yani Ohm kanunu sağlanıyor':'tam tutmuyor'}.`)}}
     else if(p.type==='led'){rows.push([nm[p.id],LEDS[p.color].name,fmtV(d.v||0),fmtI(Math.max(d.i||0,0)),p.burnt?'Yanmış':ledLit(d)?'Işık veriyor':d.on?'Sönük (akım çok az)':'Sönük']);
       if(!S.parts.some(q=>q.type==='sw'))notes.push(p.burnt?`${nm[p.id]} yandı.`:ledLit(d)?`${nm[p.id]} ışık veriyor, üzerinden ${fmtI(Math.max(d.i,0))} akım geçiyor.`:d.on?`${nm[p.id]} iletimde ama üzerinden sadece ${fmtI(Math.max(d.i,0))} geçiyor, bu kadar az akımla ışık görünmez.`:`${nm[p.id]} ışık vermiyor.`)}
+    else if(p.type==='diode'){const st=p.burnt?'Yanmış':d.st===1?'İletimde':d.st===-1?'Zener bölgesinde':'Kesimde';rows.push([nm[p.id],dioOf(p).name,fmtV(d.v||0),fmtI(d.i||0),st])}
     else if(p.type==='cap')rows.push([nm[p.id],fmtC(p.value),fmtV(V(d)),ac?fmtI(I(d)):'–','–']);
     else if(p.type==='ind')rows.push([nm[p.id],fmtL(p.value),ac?fmtV(V(d)):'–',fmtI(I(d)),'–']);
     else if(p.type==='vdc')rows.push([nm[p.id],t2(p.value)+' V',on?t2(p.value)+' V':'kapalı',fmtI(d.i||0),'–']);
     else if(p.type==='ic')rows.push([nm[p.id],'Besleme',fmtV(d.vcc||0),'–',p.burnt?'Yanmış':d.powered?'Çalışıyor':'Beslenmiyor']);
   }
-  const lastCol=S.parts.some(p=>p.type==='led'||p.type==='ic')?(S.parts.some(p=>p.type==='res')?'Güç / durum':'Durum'):'Güç';
+  const lastCol=S.parts.some(p=>p.type==='led'||p.type==='ic'||p.type==='diode')?(S.parts.some(p=>p.type==='res')?'Güç / durum':'Durum'):'Güç';
   const measT=rows.length?`<table><thead><tr><th>Parça</th><th>Değer</th><th>Gerilim${ac?' (etkin)':''}</th><th>Akım${ac?' (etkin)':''}</th><th>${lastCol}</th></tr></thead><tbody>${rows.map(x=>`<tr>${x.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p>Ölçülecek parça yok.</p>';
   // aletler
   const inst=[`Güç kaynağı ${t2(S.supply.v)} V gerilime ve ${fmtI(S.supply.ilim)} akım sınırına ayarlandı. ${on?`Devre kaynaktan ${fmtI(r.isup)} akım çekti.`:'Ölçüm sırasında kaynağın çıkışı kapalıydı.'}`];
@@ -2033,11 +2134,12 @@ function onHole(r,c){
   const p=Object.assign({id:S.nid++},newPart(t,ui.pending,{r,c}));
   S.parts.push(p);ui.pending=null;ui.strip=null;ui.hover=null;commit();
 }
-const TWOLEG=['wire','res','led','cap','ind','vdc','sig'];
+const TWOLEG=['wire','res','led','diode','cap','ind','vdc','sig'];
 function newPart(t,a,b){
   const p={type:t,a,b};
   if(t==='res')p.value=ui.resVal;
   if(t==='led')p.color=ui.ledColor;
+  if(t==='diode')p.model=ui.dioModel;
   if(t==='cap')p.value=ui.capVal;
   if(t==='ind')p.value=ui.indVal;
   if(t==='vdc')p.value=ui.vdcVal;
@@ -2152,6 +2254,14 @@ function drawPart(p){
       if(!p.burnt)g+=b.map((c,i)=>`<rect x="${-9+i*5}" y="-5.5" width="2.6" height="11" fill="${c}"/>`).join('')+`<rect x="7" y="-5.5" width="2.6" height="11" fill="#c9a227"/>`;
       g+='</g>';
       if(p.burnt)g+=`<g class="smoke" transform="translate(${mx} ${my-6})"><circle r="4"/><circle r="4"/><circle r="4"/></g>`;
+    }else if(p.type==='diode'){
+      // gövde: 1N4001 siyah plastik + gri bant, 1N4148 ve zener turuncu cam + siyah bant. Bant katot (b) tarafında.
+      const D=dioOf(p),glass=p.model!=='1n4001',z=isZener(p),hot=!p.burnt&&(z?Math.abs(d.p)>D.pmax:Math.abs(d.i)>D.imax);
+      const body=p.burnt?'#2a1d14':glass?(hot?'#ff9a3c':'#e8762c'):(hot?'#5a3a2a':'#262626'),band=p.burnt?'#2a1d14':glass?'#1a1a1a':'#c9ccd1';
+      g+=`<g transform="translate(${mx} ${my}) rotate(${ang})"><rect x="-12" y="-5" width="24" height="10" rx="${glass?5:2.5}" fill="${body}" stroke="rgba(0,0,0,.35)"/>`+(glass&&!p.burnt?`<rect x="-9" y="-3" width="14" height="2" rx="1" fill="#fff" opacity=".35"/>`:'')+`<rect x="5" y="-5" width="3.6" height="10" fill="${band}"/></g>`;
+      const zn=D.name.replace('Zener ','').replace(' V',''),lab=z?(zn.includes(',')?zn.replace(',','V'):zn+'V'):D.name.replace('1N','');
+      g+=`<text x="${mx}" y="${my+17}" font-size="8.5" font-weight="700" fill="#2c3e50" text-anchor="middle">${z?'Z ':''}${lab}</text>`;
+      if(p.burnt)g+=`<g class="smoke" transform="translate(${mx} ${my-6})"><circle r="4"/><circle r="4"/><circle r="4"/></g>`;
     }else{
       const L=LEDS[p.color],br=p.burnt?0:ledBr(d.i);
       if(br>0.02)g+=`<circle cx="${mx}" cy="${my}" r="${12+br*8}" fill="${L.col}" opacity="${0.18+br*0.4}" filter="url(#glow)"/>`;
@@ -2249,6 +2359,7 @@ function render(){
   if(ui.tool==='wire')o=`<span class="hint" style="margin:0">Kablo rengi:</span>`+['auto',...WNAMES.map(w=>w[0])].map(c=>wswatch(c,ui.wireCol===c,'data-wcol')).join('');
   if(ui.tool==='res')o=`<label for="resv">Değer</label><select id="resv">${RESV.map(v=>`<option value="${v}" ${v===ui.resVal?'selected':''}>${fmtR(v)}</option>`).join('')}</select>`;
   if(ui.tool==='ic')o=`<label for="chipc">Entegre</label><select id="chipc">${Object.entries(ICS).filter(([k])=>!HIDDEN_ICS.includes(k)).map(([k,C])=>`<option value="${k}" ${k===ui.chip?'selected':''}>${C.name}: ${C.desc}</option>`).join('')}</select><button class="btn" id="ktGo">Entegre kataloğu</button>`;
+  if(ui.tool==='diode')o=`<label for="dioc">Model</label><select id="dioc">${Object.entries(DIODES).map(([k,D])=>`<option value="${k}" ${k===ui.dioModel?'selected':''}>${D.name}</option>`).join('')}</select>`;
   if(ui.tool==='led')o=`<label for="ledc">Renk</label><select id="ledc">${Object.entries(LEDS).map(([k,L])=>`<option value="${k}" ${k===ui.ledColor?'selected':''}>${L.name}</option>`).join('')}</select>`;
   if(ui.tool==='red'||ui.tool==='black')o=`<button class="btn" id="probesOff">Uçları çıkar</button>`;
   if(ui.tool==='ch1'||ui.tool==='ch2')o=`<button class="btn" id="scOff">Osiloskop uçlarını çıkar</button>`;
@@ -2277,7 +2388,7 @@ function renderDmm(){
   else if(m.mode==='V'){big=r.v.toFixed(Math.abs(r.v)<10?3:2);unit='V';note='Gerilim, ölçülen parçaya paralel ölçülür.'+(S.supply.on&&Math.abs(r.v)>=0.1?' Multimetrenin içinden de çok küçük bir akım geçer: yaklaşık '+fmtI(Math.abs(r.v)*1e-7)+'.':'')}
   else if(m.mode==='A'){if(!m.fuse){big='FUSE';note='Sigorta atmış.'}else{big=(r.i*1000).toFixed(1);unit='mA';note='Akım ölçerken multimetre devreye seri bağlanır.'}}
   else if(m.mode==='Vac'||m.mode==='Aac'){const ac=ui.res.ac;
-    if(!ac||!ac.ok){big='----';note=ac?'AC ölçüm sadece direnç, kondansatör ve bobinli devrelerde yapılabiliyor.':'Devrede çalışan bir sinyal jeneratörü yok.'}
+    if(!ac||!ac.ok){big='----';note=ac?'Entegre ya da 7 segment display olan sinyal jeneratörlü devrelerde AC ölçüm yapılamıyor.':'Devrede çalışan bir sinyal jeneratörü yok.'}
     else if(m.mode==='Vac'){big=r.vac.toFixed(r.vac<10?3:2);unit='V~';note='Etkin (RMS) değer. Tepe değeri bunun 1,41 katıdır.'}
     else if(!m.fuse){big='FUSE';note='Sigorta atmış.'}
     else{big=(r.iac*1000).toFixed(2);unit='mA~';note='Etkin (RMS) akım. Multimetre devreye seri bağlanır.'}}
@@ -2299,6 +2410,11 @@ function renderInfo(){
   const d=ui.res.parts[p.id]||{v:0,i:0,p:0};let dl='',extra='';
   if(p.type==='res'){dl=`<dt>Gerilim</dt><dd>${fmtV(Math.abs(d.v))}</dd><dt>Akım</dt><dd>${fmtI(d.i)}</dd>`+(d.ac?`<dt>AC gerilim (etkin)</dt><dd>${fmtV(mag(d.ac.v)/Math.SQRT2)}</dd><dt>AC akım (etkin)</dt><dd>${fmtI(mag(d.ac.i)/Math.SQRT2)}</dd>`:'')+`<dt>Güç</dt><dd>${fmtP(d.p)} / 0,25 W</dd>`;
     const pc=Math.min(100,d.p/PMAX*100);extra=`<div class="bar"><i style="width:${pc}%;background:${pc>=100?'var(--burn)':pc>70?'var(--warn)':'var(--ok)'}"></i></div><div class="opts"><label for="selv">Değer</label><select id="selv">${RESV.map(v=>`<option value="${v}" ${v===p.value?'selected':''}>${fmtR(v)}</option>`).join('')}</select></div>`}
+  else if(p.type==='diode'){const D=dioOf(p),z=isZener(p),td=!!(ui.res.ac&&ui.res.ac.td);
+    const st=p.burnt?'Yanmış':d.st===1?(td?'Pozitif yarım periyotlarda iletiyor':'İletimde: akım anottan katoda geçiyor'):d.st===-1?(td?'Periyodun bir kısmında zener bölgesinde':`Zener bölgesinde: gerilim ${D.name.replace('Zener ','')} civarında sabit`):(-d.v>0.3?'Kesimde: ters yönde, akım geçmiyor':'Kesimde: gerilim iletim için yetersiz');
+    dl=`<dt>Tür</dt><dd>${esc(D.desc)}</dd><dt>Gerilim (anot − katot)</dt><dd>${fmtV(d.v)}${td?' (ortalama)':''}</dd><dt>Akım</dt><dd>${fmtI(d.i)}${td?' (ortalama)':''}</dd>`+(td?`<dt>Tepe akım</dt><dd>${fmtI(d.ipk||0)}</dd>`:'')+(z?`<dt>Güç</dt><dd>${fmtP(Math.abs(d.p))} / 0,5 W</dd>`:'')+`<dt>Durum</dt><dd>${st}</dd>`;
+    const pc=Math.min(100,z?Math.abs(d.p)/D.pmax*100:Math.abs(d.i)/D.imax*100);
+    extra=`<div class="bar"><i style="width:${pc}%;background:${pc>=100?'var(--burn)':pc>70?'var(--warn)':'var(--ok)'}"></i></div><p class="hint" style="font-size:14px;margin:8px 0 0">Gövdedeki bant katodu (−) gösterir.${z?' Zener gerilimi sabitlemek için ters bağlanır ve mutlaka seri bir dirençle kullanılır.':' Diyot akımı sadece anottan katoda geçirir; iletimdeyken üzerine yaklaşık 0,7 V düşer.'}</p><div class="opts"><label for="seldio">Model</label><select id="seldio">${Object.entries(DIODES).map(([k,M])=>`<option value="${k}" ${k===p.model?'selected':''}>${M.name}</option>`).join('')}</select></div>`}
   else if(p.type==='led'){const st=p.burnt?'Yanmış':ledLit(d)?'Işık veriyor':d.on?'Sönük: akım ışık için çok az':d.v<-0.5?'Ters takılı':'Sönük';
     dl=`<dt>Gerilim</dt><dd>${fmtV(d.v)}</dd><dt>Akım</dt><dd>${fmtI(Math.max(d.i,0))}</dd><dt>Durum</dt><dd>${st}</dd>`;
     const pc=Math.min(100,Math.max(d.i,0)/LEDMAX*100);
@@ -2491,7 +2607,14 @@ function loadPreset(pr){const prot=S.protect;S=DEF();S.protect=prot;S.cols=pr.co
 // Düzenlenen hazır liste kendi kopyasına döner; sonradan koda eklenen örnekler bu kopyanın sonuna kendiliğinden eklenir.
 // Hazır devreler adla (ref: "liste|ad") tutulur, kullanıcının eklediği devreler verisiyle (d) tutulur.
 const LKEY='sanal-deney-listeler',LOPENKEY='sanal-deney-liste-acik';
-const BUILTIN=[{key:'p1',title:'Hazır örnekler: elektrik devreleri',items:PRESETS},{key:'p2',title:'Hazır örnekler: sayısal mantık',items:PRESETS2},{key:'p3',title:'Hazır örnekler: Sena Hoca Lab',items:SENA}];
+// Diyot ve zener deneyleri. Multimetre diyotun iki ucuna bağlı: doğru bağlıyken ~0,7 V, ters bağlıyken kaynağın gerilimi görünür.
+const DIYOT=[
+  ['Diyot doğru bağlı (LED yanar)',()=>({parts:[P('wire',[0,1],[2,1],{col:'#e0452b'}),P('diode',[3,1],[3,5],{model:'1n4001'}),P('res',[4,5],[4,9],{value:330}),P('led',[3,9],[3,12],{color:'red'}),P('wire',[4,12],[1,12],{col:'#2b2b2b'})],meter:{mode:'V',red:{r:6,c:1},black:{r:6,c:5},fuse:true}})],
+  ['Diyot ters bağlı (LED yanmaz)',()=>({parts:[P('wire',[0,1],[2,1],{col:'#e0452b'}),P('diode',[3,5],[3,1],{model:'1n4001'}),P('res',[4,5],[4,9],{value:330}),P('led',[3,9],[3,12],{color:'red'}),P('wire',[4,12],[1,12],{col:'#2b2b2b'})],meter:{mode:'V',red:{r:6,c:1},black:{r:6,c:5},fuse:true}})],
+  ['Zener regülatör (12 V → 5,1 V)',()=>({parts:[P('wire',[0,1],[2,1],{col:'#e0452b'}),P('res',[3,1],[3,5],{value:470}),P('diode',[4,8],[4,5],{model:'z5v1'}),P('wire',[5,8],[1,8],{col:'#2b2b2b'}),P('res',[6,5],[6,11],{value:1000}),P('wire',[5,11],[1,11],{col:'#2b2b2b'})],supply:{v:12},meter:{mode:'V',red:{r:2,c:5},black:{r:1,c:16},fuse:true}})],
+  ['Yarım dalga doğrultucu',()=>({parts:[P('sig',[6,2],[1,2],{amp:10,freq:50}),P('diode',[3,2],[3,7],{model:'1n4001'}),P('res',[4,7],[4,12],{value:1000}),P('wire',[5,12],[1,12],{col:'#2b2b2b'})],meter:{mode:'V',red:{r:6,c:7},black:{r:6,c:12},fuse:true},scope:{td:11,vd:6,ch1:{r:2,c:2},ch2:{r:2,c:7}}})]
+];
+const BUILTIN=[{key:'p1',title:'Hazır örnekler: elektrik devreleri',items:PRESETS},{key:'p2',title:'Hazır örnekler: sayısal mantık',items:PRESETS2},{key:'p3',title:'Hazır örnekler: Sena Hoca Lab',items:SENA},{key:'p4',title:'Hazır örnekler: diyot ve zener',items:DIYOT}];
 const escH=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const luid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const bOf=k=>BUILTIN.find(b=>b.key===k);
@@ -2729,6 +2852,7 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='resv')ui.resVal=+t.value;
   if(t.id==='ledc')ui.ledColor=t.value;
+  if(t.id==='dioc'&&DIODES[t.value])ui.dioModel=t.value;
   if(t.id==='chipc')ui.chip=t.value;
   if(t.id==='capv')ui.capVal=+t.value;
   if(t.id==='indv')ui.indVal=+t.value;
@@ -2738,6 +2862,7 @@ document.addEventListener('change',e=>{
   const p=S.parts.find(q=>q.id===ui.sel);
   if(t.id==='selv'&&p){p.value=+t.value;commit()}
   if(t.id==='selc'&&p){p.color=t.value;commit()}
+  if(t.id==='seldio'&&p&&DIODES[t.value]){p.model=t.value;ui.dioModel=t.value;commit()}
   if(t.id==='selcap'&&p){p.value=+t.value;commit()}
   if(t.id==='selind'&&p){p.value=+t.value;commit()}
   if(t.id==='selvdc'&&p){p.value=+t.value;commit()}
@@ -2761,6 +2886,20 @@ function drawScope(){
   g.strokeStyle='rgba(120,220,160,.4)';g.beginPath();g.moveTo(0,y(0));g.lineTo(W,y(0));g.stroke();
   g.fillStyle='rgba(160,220,180,.7)';g.font='11px Archivo,sans-serif';g.fillText('0 V',4,y(0)-4);
   const dyn=isDynamic()&&scBuf.length>1,txt=[];
+  if(ac&&ac.td){
+    // zaman örneklemesi: bir periyodun örnekleri ekran boyunca tekrarlanır
+    const T=1/ac.f;
+    [['ch1','#f2c230'],['ch2','#22c3e6']].forEach(([k,col])=>{
+      const a=ac.wave&&ac.wave[k];if(!S.scope[k]||!a||!a.length)return;const n=a.length;
+      g.strokeStyle=col;g.lineWidth=2;g.beginPath();
+      for(let i=0;i<=600;i++){const t=win*i/600,u=((t/T)%1)*n,j=Math.floor(u)%n,fr=u-Math.floor(u),v=a[j]*(1-fr)+a[(j+1)%n]*fr,X=i/600*W;i?g.lineTo(X,y(v)):g.moveTo(X,y(v))}
+      g.stroke();
+      const lo=Math.min(...a),hi=Math.max(...a),avg=a.reduce((x,z)=>x+z,0)/n;
+      txt.push(`${k.toUpperCase()}: ${t2(lo)} … ${t2(hi)} V · ${t2(hi-lo)} Vpp · ortalama ${t2(avg)} V · f = ${fmtF(ac.f)}`);
+    });
+    $('scRd').textContent=txt.length?txt.join('\n'):'Uç takılı değil.';$('scRd').style.whiteSpace='pre-line';
+    return;
+  }
   if(ac){
     const w=2*Math.PI*ac.f,ph={};
     [['ch1','#f2c230'],['ch2','#22c3e6']].forEach(([k,col])=>{
@@ -2875,7 +3014,7 @@ function cleanShared(o){
   const hole=q=>q&&typeof q==='object'&&int(q.r,0,13)&&int(q.c,0,COLS2-1)?{r:q.r,c:q.c}:null;
   const num=(v,lo,hi)=>typeof v==='number'&&isFinite(v)&&v>=lo&&v<=hi?v:null;
   const lab=v=>typeof v==='string'?v.replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü ′'+\-_.]/g,'').slice(0,12):undefined;
-  const TYPES=['wire','res','led','cap','ind','vdc','sig','ic','seg','sw'];
+  const TYPES=['wire','res','led','diode','cap','ind','vdc','sig','ic','seg','sw'];
   const parts=[];let id=1;
   for(const p of Array.isArray(o.parts)?o.parts.slice(0,400):[]){
     if(!p||!TYPES.includes(p.type))continue;
@@ -2884,6 +3023,7 @@ function cleanShared(o){
     if(p.type==='wire')q.col=typeof p.col==='string'&&/^#[0-9a-fA-F]{3,8}$/.test(p.col)?p.col:'#1f6fd1';
     if(['res','cap','ind','vdc'].includes(p.type)){const v=num(p.value,1e-15,1e9);if(v===null)continue;q.value=v}
     if(p.type==='led'){if(!Object.prototype.hasOwnProperty.call(LEDS,p.color))continue;q.color=p.color}
+    if(p.type==='diode'){if(!Object.prototype.hasOwnProperty.call(DIODES,p.model))continue;q.model=p.model}
     if(p.type==='sig'){q.freq=num(p.freq,0.001,1e7)??1000;q.amp=num(p.amp,0,100)??1}
     if(p.type==='ic'){if(!Object.prototype.hasOwnProperty.call(ICS,p.chip))continue;q.chip=p.chip;q.a={r:6,c:a.c};q.b={r:6,c:a.c};if(a.c+ICS[p.chip].n/2>COLS2)continue}
     if(p.type==='seg'){q.a={r:6,c:a.c};q.b={r:6,c:a.c};if(a.c+5>COLS2)continue}
@@ -3174,19 +3314,19 @@ function kirchhoff(){
   const used=S.parts.filter(p=>!p.burnt);
   for(const p of used)if(p.type==='wire'||p.type==='ind'){const a=nodeA(p),b=nodeB(p);if(par[a]===undefined)par[a]=a;if(par[b]===undefined)par[b]=b;uni(a,b)}
   const G=n=>{if(par[n]===undefined)par[n]=n;return find(n)};
-  const cnt={},name={},els=[];let nr=0,nl=0,ne=0;
+  const cnt={},name={},els=[];let nr=0,nl=0,ne=0,nd=0;
   const loc=n=>n===0?'− ray':n===1?'+ ray':n<2+COLS?`üst yarı ${n-1}. sütun`:`alt yarı ${n-1-COLS}. sütun`;
   // aynı yarıdaki sütunları tek yerde toplar: "üst yarı: 19. ve 23. sütun"
   const locs=ns=>{const g={},o=[];ns.forEach(n=>{if(n<2){o.push(loc(n));return}const h=n<2+COLS?'üst yarı':'alt yarı';(g[h]=g[h]||[]).push(n<2+COLS?n-1:n-1-COLS)});
     for(const [h,c] of Object.entries(g))o.push(c.length===1?`${h} ${c[0]}. sütun`:`${h}: ${c.slice(0,-1).map(x=>x+'.').join(', ')} ve ${c[c.length-1]}. sütun`);return o.join(', ')};
   for(const p of used){
-    if(!['res','led','vdc'].includes(p.type))continue;
+    if(!['res','led','vdc','diode'].includes(p.type))continue;
     const d=r.parts[p.id];if(!d)continue;
     const a=G(nodeA(p)),b=G(nodeB(p));
-    const nm=p.type==='res'?'R'+(++nr):p.type==='led'?(p.label?'LED '+p.label:'LED'+(++nl)):'E'+(++ne);
-    els.push({p,a,b,nm,v:d.v,i:p.type==='vdc'?-d.i:d.i,val:p.type==='res'?fmtR(p.value):p.type==='led'?LEDS[p.color].name+(ledLit(d)?', yanıyor':', sönük'):t2(p.value)+' V'});
+    const nm=p.type==='res'?'R'+(++nr):p.type==='led'?(p.label?'LED '+p.label:'LED'+(++nl)):p.type==='diode'?'D'+(++nd):'E'+(++ne);
+    els.push({p,a,b,nm,v:d.v,i:p.type==='vdc'?-d.i:d.i,val:p.type==='res'?fmtR(p.value):p.type==='led'?LEDS[p.color].name+(ledLit(d)?', yanıyor':', sönük'):p.type==='diode'?dioOf(p).name+(d.st===1?', iletimde':d.st===-1?', zener bölgesinde':', kesimde'):t2(p.value)+' V'});
   }
-  if(!els.length)return {err:'Hesap için devrede en az bir direnç, LED ya da DC kaynak olmalı.'};
+  if(!els.length)return {err:'Hesap için devrede en az bir direnç, LED, diyot ya da DC kaynak olmalı.'};
   els.push({src:true,a:G(1),b:G(0),nm:'Kaynak',v:r.vP,i:-r.isup,val:t2(r.vP)+' V'}); // akım a’dan b’ye: kaynağın içinden − uçtan + uca aktığı için eksi
   for(const e of els){cnt[e.a]=(cnt[e.a]||0)+1;cnt[e.b]=(cnt[e.b]||0)+1}
   // düğüm adları: toprak 0, kaynağın + ucu V+, diğerleri soldan sağa N1, N2…
@@ -3200,6 +3340,7 @@ function kirchhoff(){
   if(used.some(p=>p.type==='cap'))warn.push('Kondansatörler DC’de açık devre sayıldı.');
   if(used.some(p=>p.type==='ind'))warn.push('Bobinler DC’de kısa devre (kablo gibi) sayıldı.');
   if(used.some(p=>p.type==='led'))warn.push('LED’in akımı doğrusal olmadığı için simülasyondan alındı.');
+  if(used.some(p=>p.type==='diode'))warn.push('Diyotun akımı doğrusal olmadığı için simülasyondan alındı.');
   // düğüm gerilimleri
   const nodeRows=nodes.sort((x,y)=>(name[x]==='0'?-2:name[x]==='V+'?-1:+name[x].slice(1))-(name[y]==='0'?-2:name[y]==='V+'?-1:+name[y].slice(1))).map(n=>({n:nn(n),v:V(n),where:locs(Object.keys(par).map(Number).filter(m=>find(m)===n).slice(0,3))||loc(n)}));
   // KAY: bilinmeyen her düğüm için çıkan akımların toplamı 0
@@ -3778,6 +3919,7 @@ const SFX={
   wire:()=>{tone(950,0.035,'triangle',0.13);tone(1500,0.03,'triangle',0.09,0,0.035)},
   res:()=>tone(430,0.08,'triangle',0.2,300),
   led:()=>tone(1150,0.1,'sine',0.15,1900),
+  diode:()=>tone(900,0.08,'sine',0.12,1400),
   cap:()=>tone(620,0.07,'sine',0.17,260),
   ind:()=>tone(230,0.13,'sawtooth',0.06,170),
   ic:()=>{tone(170,0.06,'square',0.07);tone(250,0.05,'square',0.06,0,0.055)},
@@ -3865,7 +4007,7 @@ document.addEventListener('click',e=>{
 });
 
 // 3D görünümün devreyi okuyabilmesi için köprü
-window.SDM={ledBr,get S(){return S},get ui(){return ui},get flow(){return !!SET.flow},setFlow(v){SET.flow=!!v;saveSet();$('flowBtn').setAttribute('aria-pressed',SET.flow);$('flowBtn').textContent=SET.flow?'Akışı gizle':'Akışı göster';render()},cols:()=>COLS,hx,hy,BW,ICS,LEDS,PMAX,PROBES,icPin,pinsOf,bands,outLevels,getProbe,t2,fmtC,fmtL,fmtF,
+window.SDM={ledBr,DIODES,get S(){return S},get ui(){return ui},get flow(){return !!SET.flow},setFlow(v){SET.flow=!!v;saveSet();$('flowBtn').setAttribute('aria-pressed',SET.flow);$('flowBtn').textContent=SET.flow?'Akışı gizle':'Akışı göster';render()},cols:()=>COLS,hx,hy,BW,ICS,LEDS,PMAX,PROBES,icPin,pinsOf,bands,outLevels,getProbe,t2,fmtC,fmtL,fmtF,
   toggle(id){const p=S.parts.find(q=>q.id===id);if(p&&p.type==='sw'){p.on=!p.on;commit()}},
   power(){S.supply.on=!S.supply.on;commit()},
   toast,
