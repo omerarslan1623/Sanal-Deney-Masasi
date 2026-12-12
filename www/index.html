@@ -168,6 +168,7 @@ main{max-width:1240px;margin:0 auto;padding:12px max(4vw,14px) 40px;display:grid
 .board{background:#f5f3ec;border-radius:14px;box-shadow:0 10px 0 #c9c4b5,0 18px 30px rgba(0,0,0,.35);padding:6px;touch-action:pan-x pan-y;overflow-x:auto}
 .board svg{display:block;width:100%;min-width:700px;height:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 .ghost{opacity:.85;filter:drop-shadow(0 6px 5px rgba(0,0,0,.4))}.ghost.bad{opacity:.35}.ghost *{pointer-events:none!important}
+#pv{pointer-events:none}#pv .ghost{opacity:.55}#pv .ghost.bad{opacity:.45;filter:drop-shadow(0 0 5px #ff3b30)}
 svg.dragging{cursor:grabbing}
 .boardwrap{display:grid;gap:6px}.swipe{font-size:14px;color:var(--mute);margin:0}@media(min-width:760px){.swipe{display:none}.swipe.always{display:inline}}
 .hole{fill:#3b3b3b}.hhit{fill:transparent;cursor:pointer}
@@ -2025,9 +2026,14 @@ function onHole(r,c){
   }
   if(occupied(r,c)){toast('Bu delik dolu, başka bir delik seç');return}
   if(t==='sw'){S.parts.push({id:S.nid++,type:'sw',a:{r,c},b:{r,c},on:false});commit();return}
-  if(!ui.pending){ui.pending={r,c};ui.strip=netOf(r,c);sfx('tick');render();return}
+  if(!ui.pending){ui.pending={r,c};ui.hover={r,c};ui.strip=netOf(r,c);sfx('tick');render();return}
   if(ui.pending.r===r&&ui.pending.c===c){ui.pending=null;ui.strip=null;render();return}
-  const p={id:S.nid++,type:t,a:ui.pending,b:{r,c}};
+  const p=Object.assign({id:S.nid++},newPart(t,ui.pending,{r,c}));
+  S.parts.push(p);ui.pending=null;ui.strip=null;ui.hover=null;commit();
+}
+const TWOLEG=['wire','res','led','cap','ind','vdc','sig'];
+function newPart(t,a,b){
+  const p={type:t,a,b};
   if(t==='res')p.value=ui.resVal;
   if(t==='led')p.color=ui.ledColor;
   if(t==='cap')p.value=ui.capVal;
@@ -2035,8 +2041,16 @@ function onHole(r,c){
   if(t==='vdc')p.value=ui.vdcVal;
   if(t==='sig'){p.amp=ui.sigAmp;p.freq=ui.sigF}
   if(t==='wire')p.col=ui.wireCol!=='auto'?ui.wireCol:WCOL[S.parts.filter(q=>q.type==='wire').length%WCOL.length];
-  S.parts.push(p);ui.pending=null;ui.strip=null;commit();
+  return p;
 }
+// bilgisayarda: ilk uç konduktan sonra ikinci uç fareyi takip eder (yarı saydam önizleme)
+function pvHtml(){
+  const a=ui.pending,b=ui.hover;
+  if(!a||!b||!TWOLEG.includes(ui.tool)||ui.drag||(a.r===b.r&&a.c===b.c))return '';
+  const bad=occupied(b.r,b.c);
+  return `<g class="ghost${bad?' bad':''}">${drawPart(Object.assign({id:'pv'},newPart(ui.tool,a,b)))}</g>`+(bad?`<circle cx="${hx(b.c)}" cy="${hy(b.r)}" r="10" fill="none" stroke="#e0302a" stroke-width="3"/><path d="M${hx(b.c)-5} ${hy(b.r)-5}l10 10m0-10l-10 10" stroke="#e0302a" stroke-width="2.6" stroke-linecap="round"/>`:'');
+}
+const drawPv=()=>{const g=$('pv');if(g)g.innerHTML=pvHtml()};
 
 function drawBoard(){
   let s='';
@@ -2210,7 +2224,7 @@ function renderBoard(){
     for(const k of ui.short.probes){const q=getProbe(k);if(q)sg+=`<circle cx="${hx(q.c)}" cy="${hy(q.r)}" r="13" fill="#ff2a12" filter="url(#glow)"/>`}
     if(sg)sg=`<g class="shortglow">${sg}</g>`;
   }
-  svg.innerHTML=`<defs><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs>`+drawBoard()+sg+`<g class="parts${wireFocus()?' wfocus':''}">${partsHtml}</g>`+wireEnds()+flowHtml()+prb;
+  svg.innerHTML=`<defs><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs>`+drawBoard()+sg+`<g class="parts${wireFocus()?' wfocus':''}">${partsHtml}</g><g id="pv">${pvHtml()}</g>`+wireEnds()+flowHtml()+prb;
   flowStart();
 }
 const selBusy=()=>{const a=document.activeElement;return !!a&&(a.tagName==='SELECT'||a.tagName==='INPUT')&&!!a.closest('#opts,#info')};
@@ -2389,6 +2403,7 @@ const quiet=()=>{ui.justDragged=true;setTimeout(()=>ui.justDragged=false,400)};
     }
     const D=ui.drag;
     if(!D){
+      if(e.pointerType==='mouse'&&ui.pending){const h=nearestHole(svgPt(e));if(!ui.hover||h.r!==ui.hover.r||h.c!==ui.hover.c){ui.hover=h;drawPv()}}
       if(!pan)return;
       const dx=e.clientX-pan.x,dy=e.clientY-pan.y;pan.x=e.clientX;pan.y=e.clientY;
       if(!pan.moved&&Math.hypot(e.clientX-pan.sx,e.clientY-pan.sy)>8)pan.moved=true;
@@ -2427,6 +2442,7 @@ const quiet=()=>{ui.justDragged=true;setTimeout(()=>ui.justDragged=false,400)};
     if(d&&!gest&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<10)tap(d,e);
   });
   svg.addEventListener('pointercancel',()=>{down=null;endMq();panEnd();end(false)});
+  svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&ui.hover){ui.hover=null;drawPv()}});
   svg.addEventListener('touchmove',e=>{if((ui.drag||(mq&&mq.on))&&e.cancelable)e.preventDefault()},{passive:false});
   svg.addEventListener('contextmenu',e=>{if(e.target.closest('[data-id],[data-probe]'))e.preventDefault()});
 }
@@ -2435,6 +2451,7 @@ document.addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName))return;
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='z'||e.key==='Z'||e.key==='y'||e.key==='Y')){e.preventDefault();(e.key==='y'||e.key==='Y'||e.shiftKey)?redo():undo();return}
   if((e.key==='Delete'||e.key==='Backspace')&&ui.ss.size){e.preventDefault();deleteSel()}
+  else if(e.key==='Escape'&&ui.pending){ui.pending=null;ui.hover=null;ui.strip=null;render()}
   else if(e.key==='Escape'&&ui.ss.size){setSel([]);render()}
 });
 const P=(t,a,b,x)=>Object.assign({type:t,a:{r:a[0],c:a[1]},b:{r:b[0],c:b[1]}},x);
