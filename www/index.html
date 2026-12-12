@@ -1444,7 +1444,9 @@ const fmtR=v=>v>=1e6?t2(v/1e6)+' MΩ':v>=1e3?t2(v/1e3)+' kΩ':t2(v)+' Ω';
 const fmtV=v=>t2(v)+' V';
 // LED'in gözle görülür ışık verdiği en küçük akım. Masada ve 3D'de LED bu akımın altında sönük çizilir (parlaklık √(i/4 mA) > 0,02),
 // yazılar da aynı sınırı kullanır: voltmetre seri bağlıyken LED iletimde ama 0,3 µA ile ışık görünmez.
-const LEDLIT=1.6e-6,ledLit=d=>!!d&&d.on&&d.i>=LEDLIT;
+// 20 µA altında LED tamamen sönük: gerçekte bu kadar az akımla LED'in ışığı ancak karanlıkta zar zor seçilir.
+// Parlaklık (0..1) 2D, 3D ve 7 segment display'de aynı fonksiyondan gelir.
+const LEDLIT=20e-6,ledLit=d=>!!d&&d.on&&d.i>=LEDLIT,ledBr=i=>i>=LEDLIT?Math.min(1,Math.sqrt(i/0.004)):0;
 const fmtI=i=>{const a=Math.abs(i);return a>=1?t2(a)+' A':a>=1e-3?t2(a*1e3)+' mA':t2(a*1e6)+' µA'};
 const fmtP=p=>Math.abs(p).toFixed(2).replace('.',',')+' W';
 const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
@@ -2097,7 +2099,7 @@ function drawSeg(p,d,cls,dang){
   if(cls.includes(' sel'))g+=selRect(xa-5,ya-5,xb-xa+10,yb-ya+10);
   if(dang)g+=dangRect(xa-6,ya-6,xb-xa+12,yb-ya+12);
   g+=`<rect x="${xa}" y="${ya}" width="${xb-xa}" height="${yb-ya}" rx="4" fill="${p.burnt?'#2a1d14':'#19191b'}" stroke="#000"/>`;
-  const br=s=>p.burnt||!d?0:Math.min(1,Math.sqrt(Math.max(0,d.seg[s]||0)/0.004));
+  const br=s=>p.burnt||!d?0:ledBr(d.seg[s]||0);
   for(const [s,[[x1,y1],[x2,y2]]] of Object.entries(SEGG)){const b=br(s);g+=`<line x1="${cx+x1}" y1="${cy+y1}" x2="${cx+x2}" y2="${cy+y2}" stroke="${b>0.02?'#ff3b30':'#3d1717'}" stroke-opacity="${b>0.02?0.45+0.55*b:1}" stroke-width="6" stroke-linecap="round"/>`}
   const bd=br('dp');g+=`<circle cx="${cx+24}" cy="${cy+25}" r="3.4" fill="${bd>0.02?'#ff3b30':'#3d1717'}"/>`;
   ['g','f','+','a','b'].forEach((t,i)=>g+=`<text x="${hx(p.a.c+i)}" y="${ya+9}" font-size="7.5" fill="#8b8f96" text-anchor="middle">${t}</text>`);
@@ -2151,7 +2153,7 @@ function drawPart(p){
       g+='</g>';
       if(p.burnt)g+=`<g class="smoke" transform="translate(${mx} ${my-6})"><circle r="4"/><circle r="4"/><circle r="4"/></g>`;
     }else{
-      const L=LEDS[p.color],br=p.burnt?0:Math.min(1,Math.sqrt(Math.max(0,d.i)/0.004));
+      const L=LEDS[p.color],br=p.burnt?0:ledBr(d.i);
       if(br>0.02)g+=`<circle cx="${mx}" cy="${my}" r="${12+br*8}" fill="${L.col}" opacity="${0.18+br*0.4}" filter="url(#glow)"/>`;
       g+=`<circle cx="${mx}" cy="${my}" r="8" fill="${p.burnt?'#4a4a4a':L.col}" opacity="${p.burnt?1:0.55+br*0.45}" stroke="rgba(0,0,0,.35)"/>`;
       if(p.burnt)g+=`<path d="M${mx-4} ${my-4}l8 8M${mx+4} ${my-4}l-8 8" stroke="#ddd" stroke-width="1.6"/>`;
@@ -3863,7 +3865,7 @@ document.addEventListener('click',e=>{
 });
 
 // 3D görünümün devreyi okuyabilmesi için köprü
-window.SDM={get S(){return S},get ui(){return ui},get flow(){return !!SET.flow},setFlow(v){SET.flow=!!v;saveSet();$('flowBtn').setAttribute('aria-pressed',SET.flow);$('flowBtn').textContent=SET.flow?'Akışı gizle':'Akışı göster';render()},cols:()=>COLS,hx,hy,BW,ICS,LEDS,PMAX,PROBES,icPin,pinsOf,bands,outLevels,getProbe,t2,fmtC,fmtL,fmtF,
+window.SDM={ledBr,get S(){return S},get ui(){return ui},get flow(){return !!SET.flow},setFlow(v){SET.flow=!!v;saveSet();$('flowBtn').setAttribute('aria-pressed',SET.flow);$('flowBtn').textContent=SET.flow?'Akışı gizle':'Akışı göster';render()},cols:()=>COLS,hx,hy,BW,ICS,LEDS,PMAX,PROBES,icPin,pinsOf,bands,outLevels,getProbe,t2,fmtC,fmtL,fmtF,
   toggle(id){const p=S.parts.find(q=>q.id===id);if(p&&p.type==='sw'){p.on=!p.on;commit()}},
   power(){S.supply.on=!S.supply.on;commit()},
   toast,

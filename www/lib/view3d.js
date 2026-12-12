@@ -253,7 +253,7 @@ function init(B) {
 
     if (p.type === 'led') {
       const L = B.LEDS[p.color];
-      const br = p.burnt ? 0 : Math.min(1, Math.sqrt(Math.max(0, d.i || 0) / 0.004));
+      const br = p.burnt ? 0 : B.ledBr(d.i || 0);
       const H = 12;
       block(M.x, M.z, 7.6, 7.6, 0, H + 17);
       legs(a, b, H, M.clone().addScaledVector(dir, -2.6).setY(H), M.clone().addScaledVector(dir, 2.6).setY(H));
@@ -399,7 +399,7 @@ function init(B) {
   function segPart(p, d) {
     const xa = B.hx(p.a.c) - 13, xb = B.hx(p.a.c + 4) + 13, za = B.hy(6) - 13, zb = B.hy(7) + 13;
     const bw = xb - xa, bd = zb - za, bh = 12, k = 5;
-    const br = (s) => (p.burnt || !d || !d.seg ? 0 : Math.min(1, Math.sqrt(Math.max(0, d.seg[s] || 0) / 0.004)));
+    const br = (s) => (p.burnt || !d || !d.seg ? 0 : B.ledBr(d.seg[s] || 0));
     const tex = canvasTex(Math.round(bw * k), Math.round(bd * k), (g, W, H) => {
       g.fillStyle = p.burnt ? '#2a1d14' : '#19191b'; g.fillRect(0, 0, W, H);
       const cx = (bw / 2 - 6) * k, cy = (bd / 2) * k;
